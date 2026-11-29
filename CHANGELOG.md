@@ -9,6 +9,14 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+### Changed
+
+- **The supported Kibana pins move to 9.5.7 and 9.4.10, the latest patch on each line.** The set
+  of lines and the client's API are unchanged, and the move needed no change to the client or its
+  tests. Both pins were run live end to end; the result is in
+  `docs/evidence/multi-version-9.4.10-9.5.7.md`. `kibana.SUPPORTED_VERSIONS` names the new pins
+  from the next release on.
+
 ### Fixed
 
 - **Cloud sessions no longer lose Docker to a stale containerd pidfile.** The same snapshot
