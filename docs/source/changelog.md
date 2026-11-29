@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## Unreleased
 
+(v0.6.3)=
+## [0.6.3] - 2026-11-29
+
+### Changed
+
+- **Supported and release-gated: Kibana 9.5.7 and 9.4.10**, the latest patch of each supported line. The set of lines is unchanged, and the client's API is unchanged. `kibana.SUPPORTED_VERSIONS` now names the new pins, so a project that takes its supported set from the installed `kibana-py` can move to them by requiring `kibana-py>=0.6.3`.
+
+See the [root CHANGELOG](https://github.com/pedro-angel/kibana-py/blob/main/CHANGELOG.md) for full detail.
+
 (v0.6.2)=
 ## [0.6.2] - 2026-11-14
 

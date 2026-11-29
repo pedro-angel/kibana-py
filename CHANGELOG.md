@@ -9,13 +9,16 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-11-29
+
 ### Changed
 
 - **The supported Kibana pins move to 9.5.7 and 9.4.10, the latest patch on each line.** The set
   of lines and the client's API are unchanged, and the move needed no change to the client or its
   tests. Both pins were run live end to end; the result is in
-  `docs/evidence/multi-version-9.4.10-9.5.7.md`. `kibana.SUPPORTED_VERSIONS` names the new pins
-  from the next release on.
+  `docs/evidence/multi-version-9.4.10-9.5.7.md`. `kibana.SUPPORTED_VERSIONS` now names the new
+  pins, so a project that takes its supported set from the installed `kibana-py` can move to them
+  by requiring `kibana-py>=0.6.3`.
 
 ### Fixed
 
@@ -1174,7 +1177,8 @@ Initial release of kibana-py, a Python client library for the Kibana REST API.
 
 ---
 
-[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.6.3...HEAD
+[0.6.3]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.3
 [0.6.2]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.2
 [0.6.1]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.1
 [0.6.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.0
