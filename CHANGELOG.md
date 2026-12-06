@@ -9,6 +9,15 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The `observability` extra now caps OpenTelemetry at `<1.46`.** opentelemetry-sdk 1.46.0
+  (2026-12-04) removed `LoggingHandler` from `opentelemetry.sdk._logs`, renamed
+  `ConsoleLogExporter` to `ConsoleLogRecordExporter` and dropped the `trace_id`/`span_id`/
+  `trace_flags` arguments of `LogRecord`. With 1.46 installed, OTel log forwarding disabled itself
+  at import and building a log record raised `TypeError`. The cap is temporary until the logs
+  integration moves to the new API.
+
 ## [0.6.3] - 2026-11-29
 
 ### Changed
