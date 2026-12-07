@@ -9,6 +9,18 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+### Changed
+
+- **The `observability` extra now supports OpenTelemetry 1.46 and later, and requires at least
+  1.39** ([#145](https://github.com/pedro-angel/kibana-py/pull/145)). The temporary `<1.46`
+  cap is lifted. Log forwarding uses the public `opentelemetry.logs` and
+  `opentelemetry.sdk.logs` modules and the public OTLP `log_exporter` modules where they exist (1.46 and later), falling back to the `_logs` and `_log_exporter`
+  modules on older releases, so no OpenTelemetry deprecation warning is raised on either. Log
+  records carry trace correlation through `LogRecord(context=...)` instead of the removed
+  `trace_id`/`span_id`/`trace_flags` arguments. Trace and span IDs on forwarded logs are unchanged.
+  The floor rises from 1.20 to 1.39, the first release with `ConsoleLogRecordExporter`. An
+  environment pinned below 1.39 must upgrade OpenTelemetry to install this release.
+
 ## [0.6.4] - 2026-12-07
 
 ### Changed
@@ -34,15 +46,6 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
   `noxfile.py` before running nox (`PROVISION_PYTHONS=0` opts out), so a host missing one
   no longer fails the matrix. `make test` now runs pytest with `-rs` so skip reasons reach
   the gate's log.
-- **The `observability` extra now supports OpenTelemetry 1.46 and later, and requires at least
-  1.39.** The temporary `<1.46` cap is lifted. Log forwarding uses the public
-  `opentelemetry.logs` and `opentelemetry.sdk.logs` modules and the public OTLP `log_exporter`
-  modules where they exist (1.46 and later), falling back to the `_logs` and `_log_exporter`
-  modules on older releases, so no OpenTelemetry deprecation warning is raised on either. Log
-  records carry trace correlation through `LogRecord(context=...)` instead of the removed
-  `trace_id`/`span_id`/`trace_flags` arguments. Trace and span IDs on forwarded logs are unchanged.
-  The floor rises from 1.20 to 1.39, the first release with `ConsoleLogRecordExporter`. An
-  environment pinned below 1.39 must upgrade OpenTelemetry to install this release.
 
 ### Fixed
 
