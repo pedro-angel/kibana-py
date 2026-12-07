@@ -75,17 +75,22 @@ class OTelLogHandler(logging.Handler):
         """Convert Python LogRecord to OpenTelemetry LogRecord format."""
         import time
 
-        from opentelemetry._logs import LogRecord
+        from opentelemetry import context as otel_context
+
+        from kibana.observability._imports import LogRecord
 
         attributes = self._extract_attributes(record)
         trace_context = self._get_trace_context()
 
+        # Trace correlation travels as the OpenTelemetry Context that holds the
+        # active span: the SDK derives trace_id/span_id/trace_flags from it.
+        # OpenTelemetry 1.46 removed LogRecord's trace_id/span_id/trace_flags
+        # arguments; `context=` has been accepted since 1.35. No valid span, no
+        # context -- the same "uncorrelated" record as before.
         return LogRecord(
             timestamp=int(record.created * 1_000_000_000),
             observed_timestamp=int(time.time_ns()),
-            trace_id=trace_context.get("trace_id"),
-            span_id=trace_context.get("span_id"),
-            trace_flags=trace_context.get("trace_flags"),
+            context=otel_context.get_current() if trace_context else None,
             severity_text=record.levelname,
             severity_number=self._map_log_level_to_severity(record.levelno),
             body=record.getMessage(),
@@ -276,10 +281,10 @@ def _setup_log_forwarding(
             try:
                 from kibana.observability._imports import (
                     BatchLogRecordProcessor,
-                    ConsoleLogExporter,
+                    ConsoleLogRecordExporter,
                 )
 
-                console_log_exporter = ConsoleLogExporter()
+                console_log_exporter = ConsoleLogRecordExporter()
                 console_log_processor = BatchLogRecordProcessor(console_log_exporter)
                 logger_provider.add_log_record_processor(console_log_processor)
                 logger.info("Console log exporter configured")

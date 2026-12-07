@@ -242,7 +242,12 @@ class _RecordingLogExporter:
         self.exported: list[str] = []
 
     def export(self, batch):  # noqa: ANN001
-        from opentelemetry.sdk._logs.export import LogExportResult
+        try:  # OpenTelemetry >= 1.46: public module, renamed enum
+            from opentelemetry.sdk.logs.export import (
+                LogRecordExportResult as LogExportResult,
+            )
+        except ModuleNotFoundError:
+            from opentelemetry.sdk._logs.export import LogExportResult
 
         self.exported.extend(str(item.log_record.body) for item in batch)
         return LogExportResult.SUCCESS
@@ -2310,9 +2315,8 @@ class TestOTelLogHandler:
         """Test _map_log_level_to_severity method."""
         import logging
 
-        from opentelemetry._logs import SeverityNumber
-
         from kibana.observability import OTEL_LOGS_AVAILABLE, OTelLogHandler
+        from kibana.observability._imports import SeverityNumber
 
         if not OTEL_LOGS_AVAILABLE:
             pytest.skip("OpenTelemetry logs not available")
@@ -2445,7 +2449,13 @@ class TestOTelLogHandler:
             with patch.object(
                 handler, "_get_trace_context", return_value={"trace_id": 123}
             ):
-                with patch("opentelemetry._logs.LogRecord") as mock_log_record:
+                with (
+                    patch("kibana.observability._imports.LogRecord") as mock_log_record,
+                    patch(
+                        "opentelemetry.context.get_current",
+                        return_value="active-context",
+                    ),
+                ):
                     handler._create_log_record(record)
 
                     mock_log_record.assert_called_once()
@@ -2458,12 +2468,37 @@ class TestOTelLogHandler:
                         abs(actual_timestamp - expected_timestamp) < 1000000
                     )  # Within 1ms
                     assert call_args["severity_text"] == "ERROR"
-                    from opentelemetry._logs import SeverityNumber
+                    from kibana.observability._imports import SeverityNumber
 
                     assert call_args["severity_number"] == SeverityNumber.ERROR
                     assert call_args["body"] == "Test message"
                     assert call_args["attributes"] == {"test": "attr"}
-                    assert call_args["trace_id"] == 123
+                    # Correlation rides on the active OTel Context (1.46 removed
+                    # LogRecord's trace_id/span_id/trace_flags arguments).
+                    assert call_args["context"] == "active-context"
+                    assert "trace_id" not in call_args
+
+    def test_create_log_record_without_span_has_no_context(self):
+        """No valid span -> no context, i.e. an uncorrelated record."""
+        from kibana.observability import OTEL_LOGS_AVAILABLE, OTelLogHandler
+
+        if not OTEL_LOGS_AVAILABLE:
+            pytest.skip("OpenTelemetry logs not available")
+
+        handler = OTelLogHandler()
+        record = logging.LogRecord(
+            name="test.logger",
+            level=logging.INFO,
+            pathname="test.py",
+            lineno=1,
+            msg="no span",
+            args=(),
+            exc_info=None,
+        )
+        with patch.object(handler, "_get_trace_context", return_value={}):
+            with patch("kibana.observability._imports.LogRecord") as mock_log_record:
+                handler._create_log_record(record)
+        assert mock_log_record.call_args[1]["context"] is None
 
     def test_close_disables_handler(self):
         """Test close method disables the handler."""
@@ -3316,14 +3351,14 @@ class TestImportGuardMatrix:
             + repr(getattr(m, "HTTPOTLPSpanExporter", "MISSING") is not None)
         )
         print("OTEL_LOGS_AVAILABLE=" + flag("OTEL_LOGS_AVAILABLE"))
-        # ConsoleLogExporter belongs to the logs try/except and must be *bound*
+        # ConsoleLogRecordExporter belongs to the logs try/except and must be *bound*
         # (to None) by the except-branch too -- an unbound name is the same
         # crash-on-import class as #68/#70, just one import away
         # (_logging.py imports it inside _setup_log_forwarding).
-        print("ConsoleLogExporter_present=" + repr(hasattr(m, "ConsoleLogExporter")))
+        print("ConsoleLogRecordExporter_present=" + repr(hasattr(m, "ConsoleLogRecordExporter")))
         print(
-            "ConsoleLogExporter_bound="
-            + repr(getattr(m, "ConsoleLogExporter", None) is not None)
+            "ConsoleLogRecordExporter_bound="
+            + repr(getattr(m, "ConsoleLogRecordExporter", None) is not None)
         )
         """)
 
@@ -3348,8 +3383,8 @@ class TestImportGuardMatrix:
                     "OTLPSpanExporter_bound": "True",
                     "HTTPOTLPSpanExporter_bound": "True",
                     "OTEL_LOGS_AVAILABLE": "True",
-                    "ConsoleLogExporter_present": "True",
-                    "ConsoleLogExporter_bound": "True",
+                    "ConsoleLogRecordExporter_present": "True",
+                    "ConsoleLogRecordExporter_bound": "True",
                 },
                 id="baseline-everything-present",
             ),
@@ -3362,8 +3397,8 @@ class TestImportGuardMatrix:
                     "OTLPSpanExporter_bound": "False",
                     "HTTPOTLPSpanExporter_bound": "True",
                     "OTEL_LOGS_AVAILABLE": "True",
-                    "ConsoleLogExporter_present": "True",
-                    "ConsoleLogExporter_bound": "True",
+                    "ConsoleLogRecordExporter_present": "True",
+                    "ConsoleLogRecordExporter_bound": "True",
                 },
                 id="issue68-grpc-exporter-absent-sdk-and-http-present",
             ),
@@ -3376,8 +3411,8 @@ class TestImportGuardMatrix:
                     "OTLPSpanExporter_bound": "True",
                     "HTTPOTLPSpanExporter_bound": "False",
                     "OTEL_LOGS_AVAILABLE": "True",
-                    "ConsoleLogExporter_present": "True",
-                    "ConsoleLogExporter_bound": "True",
+                    "ConsoleLogRecordExporter_present": "True",
+                    "ConsoleLogRecordExporter_bound": "True",
                 },
                 id="http-exporter-absent-sdk-and-grpc-present",
             ),
@@ -3392,7 +3427,7 @@ class TestImportGuardMatrix:
                 # come through untouched: that's the assertion this case exists
                 # to make (pre-fix, the logs except-branch wrongly clobbered it
                 # to None too).
-                ("opentelemetry.sdk._logs",),
+                ("opentelemetry.sdk._logs", "opentelemetry.sdk.logs"),
                 {
                     "OTEL_AVAILABLE": "True",
                     "GRPC_EXPORTER_AVAILABLE": "False",
@@ -3400,8 +3435,8 @@ class TestImportGuardMatrix:
                     "OTLPSpanExporter_bound": "False",
                     "HTTPOTLPSpanExporter_bound": "True",
                     "OTEL_LOGS_AVAILABLE": "False",
-                    "ConsoleLogExporter_present": "True",
-                    "ConsoleLogExporter_bound": "False",
+                    "ConsoleLogRecordExporter_present": "True",
+                    "ConsoleLogRecordExporter_bound": "False",
                 },
                 id="issue70-logs-absent-must-not-clobber-trace-exporters",
             ),
@@ -3414,8 +3449,8 @@ class TestImportGuardMatrix:
                     "OTLPSpanExporter_bound": "False",
                     "HTTPOTLPSpanExporter_bound": "False",
                     "OTEL_LOGS_AVAILABLE": "False",
-                    "ConsoleLogExporter_present": "True",
-                    "ConsoleLogExporter_bound": "False",
+                    "ConsoleLogRecordExporter_present": "True",
+                    "ConsoleLogRecordExporter_bound": "False",
                 },
                 id="sdk-entirely-absent-api-only",
             ),
@@ -3428,8 +3463,8 @@ class TestImportGuardMatrix:
                     "OTLPSpanExporter_bound": "False",
                     "HTTPOTLPSpanExporter_bound": "False",
                     "OTEL_LOGS_AVAILABLE": "False",
-                    "ConsoleLogExporter_present": "True",
-                    "ConsoleLogExporter_bound": "False",
+                    "ConsoleLogRecordExporter_present": "True",
+                    "ConsoleLogRecordExporter_bound": "False",
                 },
                 id="otel-entirely-absent",
             ),
@@ -3466,13 +3501,13 @@ class TestImportGuardMatrix:
                     "OTLPSpanExporter_bound": "False",
                     "HTTPOTLPSpanExporter_bound": "True",
                     "OTEL_LOGS_AVAILABLE": "True",
-                    "ConsoleLogExporter_present": "True",
-                    "ConsoleLogExporter_bound": "True",
+                    "ConsoleLogRecordExporter_present": "True",
+                    "ConsoleLogRecordExporter_bound": "True",
                 },
                 id="corrupt-grpc-exporter",
             ),
             pytest.param(
-                ("opentelemetry.sdk._logs",),
+                ("opentelemetry.sdk._logs", "opentelemetry.sdk.logs"),
                 {
                     "OTEL_AVAILABLE": "True",
                     "GRPC_EXPORTER_AVAILABLE": "False",
@@ -3480,8 +3515,8 @@ class TestImportGuardMatrix:
                     "OTLPSpanExporter_bound": "False",
                     "HTTPOTLPSpanExporter_bound": "True",
                     "OTEL_LOGS_AVAILABLE": "False",
-                    "ConsoleLogExporter_present": "True",
-                    "ConsoleLogExporter_bound": "False",
+                    "ConsoleLogRecordExporter_present": "True",
+                    "ConsoleLogRecordExporter_bound": "False",
                 },
                 id="corrupt-logs-sdk",
             ),
@@ -3494,8 +3529,8 @@ class TestImportGuardMatrix:
                     "OTLPSpanExporter_bound": "False",
                     "HTTPOTLPSpanExporter_bound": "False",
                     "OTEL_LOGS_AVAILABLE": "False",
-                    "ConsoleLogExporter_present": "True",
-                    "ConsoleLogExporter_bound": "False",
+                    "ConsoleLogRecordExporter_present": "True",
+                    "ConsoleLogRecordExporter_bound": "False",
                 },
                 id="corrupt-otel",
             ),
@@ -3574,8 +3609,8 @@ class TestImportGuardMatrix:
             "OTLPSpanExporter_bound": "False",
             "HTTPOTLPSpanExporter_bound": "True",
             "OTEL_LOGS_AVAILABLE": "True",
-            "ConsoleLogExporter_present": "True",
-            "ConsoleLogExporter_bound": "True",
+            "ConsoleLogRecordExporter_present": "True",
+            "ConsoleLogRecordExporter_bound": "True",
         }
 
         result = _run_with_blocked_imports(

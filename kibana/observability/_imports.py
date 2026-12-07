@@ -170,17 +170,47 @@ except Exception as e:
 
 # ---------- Log SDK availability ----------
 try:
-    from opentelemetry._logs import SeverityNumber, set_logger_provider  # noqa: F401
-    from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler  # noqa: F401
-    from opentelemetry.sdk._logs.export import (  # noqa: F401
-        BatchLogRecordProcessor,
-        ConsoleLogExporter,
-    )
+    # OpenTelemetry 1.46 made the logs API public (`opentelemetry.logs`,
+    # `opentelemetry.sdk.logs`) and deprecated the `_logs` modules; older
+    # releases (>=1.39, the supported floor) only have `_logs`. Prefer the public
+    # names and fall back, so neither range warns or breaks. ConsoleLogRecordExporter
+    # replaced ConsoleLogExporter in 1.39 and is the only name 1.46 still has.
+    try:
+        from opentelemetry.logs import (  # noqa: F401
+            LogRecord,
+            SeverityNumber,
+            set_logger_provider,
+        )
+        from opentelemetry.sdk.logs import LoggerProvider  # noqa: F401
+        from opentelemetry.sdk.logs.export import (  # noqa: F401
+            BatchLogRecordProcessor,
+            ConsoleLogRecordExporter,
+        )
+    except ModuleNotFoundError:
+        from opentelemetry._logs import (  # type: ignore[no-redef] # noqa: F401
+            LogRecord,
+            SeverityNumber,
+            set_logger_provider,
+        )
+        from opentelemetry.sdk._logs import (  # type: ignore[no-redef] # noqa: F401
+            LoggerProvider,
+        )
+        from opentelemetry.sdk._logs.export import (  # type: ignore[no-redef] # noqa: F401
+            BatchLogRecordProcessor,
+            ConsoleLogRecordExporter,
+        )
 
     try:
-        from opentelemetry.exporter.otlp.proto.grpc._log_exporter import (  # noqa: F401
-            OTLPLogExporter,
-        )
+        # Public module since OpenTelemetry 1.46 (the `_log_exporter` one is
+        # deprecated there); older releases only have `_log_exporter`.
+        try:
+            from opentelemetry.exporter.otlp.proto.grpc.log_exporter import (  # noqa: F401
+                OTLPLogExporter,
+            )
+        except ModuleNotFoundError:
+            from opentelemetry.exporter.otlp.proto.grpc._log_exporter import (  # type: ignore[no-redef] # noqa: F401
+                OTLPLogExporter,
+            )
 
         GRPC_LOG_EXPORTER_AVAILABLE = True
     except Exception as e:
@@ -193,9 +223,14 @@ try:
         GRPC_LOG_EXPORTER_AVAILABLE = False
 
     try:
-        from opentelemetry.exporter.otlp.proto.http._log_exporter import (  # noqa: F401
-            OTLPLogExporter as HTTPOTLPLogExporter,
-        )
+        try:
+            from opentelemetry.exporter.otlp.proto.http.log_exporter import (  # noqa: F401
+                OTLPLogExporter as HTTPOTLPLogExporter,
+            )
+        except ModuleNotFoundError:
+            from opentelemetry.exporter.otlp.proto.http._log_exporter import (  # type: ignore[no-redef] # noqa: F401
+                OTLPLogExporter as HTTPOTLPLogExporter,
+            )
 
         HTTP_LOG_EXPORTER_AVAILABLE = True
     except Exception as e:
@@ -213,16 +248,16 @@ except Exception as e:
     GRPC_LOG_EXPORTER_AVAILABLE = False
     HTTP_LOG_EXPORTER_AVAILABLE = False
     SeverityNumber = None  # type: ignore[misc, assignment]
+    LogRecord = None  # type: ignore[misc, assignment]
     set_logger_provider = None  # type: ignore[misc, assignment]
     BatchLogRecordProcessor = None  # type: ignore[misc, assignment]
     # Bound here for the same reason as every other name in this branch:
-    # `_logging.py`'s `_setup_log_forwarding` imports ConsoleLogExporter from
-    # this module, so leaving it unbound turns a missing logs SDK into an
+    # `_logging.py`'s `_setup_log_forwarding` imports ConsoleLogRecordExporter
+    # from this module, so leaving it unbound turns a missing logs SDK into an
     # ImportError at *call* time -- the same unbound-name defect as #68/#70,
     # just deferred by one import (#76).
-    ConsoleLogExporter = None  # type: ignore[misc, assignment]
+    ConsoleLogRecordExporter = None  # type: ignore[misc, assignment]
     LoggerProvider = None  # type: ignore[misc, assignment]
-    LoggingHandler = None  # type: ignore[misc, assignment]
     OTLPLogExporter = None  # type: ignore[misc, assignment]
     HTTPOTLPLogExporter = None  # type: ignore[misc, assignment]
     # NOTE: do not rebind OTLPSpanExporter / HTTPOTLPSpanExporter here — they
