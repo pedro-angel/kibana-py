@@ -9,6 +9,17 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+### Changed
+
+- **Re-running the release job now replaces the GitHub Release notes instead of appending
+  to them** ([#141](https://github.com/pedro-angel/kibana-py/pull/141)). `release.yml`
+  moves `softprops/action-gh-release` from v3.0.4 to v3.0.5, which with
+  `generate_release_notes: true` and no `body` replaces existing notes on a re-run, manual
+  edits included; v3.0.4 added a duplicate block. A first run is unchanged. Logged under the
+  [changelog policy](CONTRIBUTING.md#changelog-policy)'s release-pipeline-behavior carve-out:
+  it changes what a releaser recovering from a failed release sees. To keep hand-written
+  notes across a re-run, re-add them after the job, or supply `body`/`body_path`.
+
 ### Fixed
 
 - **The `observability` extra now caps OpenTelemetry at `<1.46`.** opentelemetry-sdk 1.46.0
