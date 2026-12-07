@@ -9,13 +9,16 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-07
+
 ### Changed
 
 - **The `observability` extra now supports OpenTelemetry 1.46 and later, and requires at least
   1.39** ([#145](https://github.com/pedro-angel/kibana-py/pull/145)). The temporary `<1.46`
   cap is lifted. Log forwarding uses the public `opentelemetry.logs` and
-  `opentelemetry.sdk.logs` modules and the public OTLP `log_exporter` modules where they exist (1.46 and later), falling back to the `_logs` and `_log_exporter`
-  modules on older releases, so no OpenTelemetry deprecation warning is raised on either. Log
+  `opentelemetry.sdk.logs` modules and the public OTLP `log_exporter` modules where they exist
+  (1.46 and later), falling back to the `_logs` and `_log_exporter` modules on older releases,
+  so no OpenTelemetry deprecation warning is raised on either. Log
   records carry trace correlation through `LogRecord(context=...)` instead of the removed
   `trace_id`/`span_id`/`trace_flags` arguments. Trace and span IDs on forwarded logs are unchanged.
   The floor rises from 1.20 to 1.39, the first release with `ConsoleLogRecordExporter`. An
@@ -23,7 +26,8 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ### Fixed
 
-- **Reconfiguring log forwarding no longer leaks a batch-export thread per call.** Each
+- **Reconfiguring log forwarding no longer leaks a batch-export thread per call**
+  ([#147](https://github.com/pedro-angel/kibana-py/pull/147)). Each
   `configure_opentelemetry(logs_enabled=True, ...)` call builds a new OpenTelemetry
   `LoggerProvider`. A reconfiguration detached the previous handlers but left their provider
   running, so ten calls left ten `OtelBatchLogRecordProcessor` threads, and records still queued
@@ -1235,7 +1239,8 @@ Initial release of kibana-py, a Python client library for the Kibana REST API.
 
 ---
 
-[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.6.4...HEAD
+[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.7.0
 [0.6.4]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.4
 [0.6.3]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.3
 [0.6.2]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.2
