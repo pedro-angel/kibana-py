@@ -55,7 +55,7 @@ python -c "import opentelemetry" 2>/dev/null || {
     pip install -e ".[observability]"
 }
 
-python -c "import opentelemetry._logs" 2>/dev/null || {
+python -c "import kibana.observability as o; assert o.OTEL_LOGS_AVAILABLE" 2>/dev/null || {
     print_error "OpenTelemetry logs not installed. Installing log exporters..."
     pip install opentelemetry-exporter-otlp-proto-grpc opentelemetry-exporter-otlp-proto-http
 }

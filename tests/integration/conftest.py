@@ -38,7 +38,10 @@ def flush_telemetry(timeout_ms: int = 5000) -> None:
         pass
 
     try:
-        from opentelemetry._logs import get_logger_provider
+        try:  # public module since OpenTelemetry 1.46
+            from opentelemetry.logs import get_logger_provider
+        except ModuleNotFoundError:
+            from opentelemetry._logs import get_logger_provider
 
         provider = get_logger_provider()
         if hasattr(provider, "force_flush"):

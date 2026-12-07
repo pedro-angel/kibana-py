@@ -19,6 +19,15 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
   [changelog policy](CONTRIBUTING.md#changelog-policy)'s release-pipeline-behavior carve-out:
   it changes what a releaser recovering from a failed release sees. To keep hand-written
   notes across a re-run, re-add them after the job, or supply `body`/`body_path`.
+- **The `observability` extra now supports OpenTelemetry 1.46 and later, and requires at least
+  1.39.** The temporary `<1.46` cap is lifted. Log forwarding uses the public
+  `opentelemetry.logs` and `opentelemetry.sdk.logs` modules and the public OTLP `log_exporter`
+  modules where they exist (1.46 and later), falling back to the `_logs` and `_log_exporter`
+  modules on older releases, so no OpenTelemetry deprecation warning is raised on either. Log
+  records carry trace correlation through `LogRecord(context=...)` instead of the removed
+  `trace_id`/`span_id`/`trace_flags` arguments. Trace and span IDs on forwarded logs are unchanged.
+  The floor rises from 1.20 to 1.39, the first release with `ConsoleLogRecordExporter`. An
+  environment pinned below 1.39 must upgrade OpenTelemetry to install this release.
 
 ### Fixed
 

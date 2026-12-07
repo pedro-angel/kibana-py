@@ -11,7 +11,11 @@ try:
     import importlib.util
 
     OTEL_AVAILABLE = importlib.util.find_spec("opentelemetry") is not None
-    OTEL_LOGS_AVAILABLE = importlib.util.find_spec("opentelemetry._logs") is not None
+    # public module since OpenTelemetry 1.46; `_logs` before (deprecated in 1.46)
+    OTEL_LOGS_AVAILABLE = (
+        importlib.util.find_spec("opentelemetry.logs") is not None
+        or importlib.util.find_spec("opentelemetry._logs") is not None
+    )
 except ImportError:
     OTEL_AVAILABLE = False
     OTEL_LOGS_AVAILABLE = False
