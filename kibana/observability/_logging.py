@@ -349,6 +349,37 @@ def _cleanup_log_handlers(handlers: list[logging.Handler]) -> None:
             logger.warning(f"Error cleaning up log handler: {e}")
 
 
+def _shutdown_replaced_log_providers(handlers: list[logging.Handler]) -> None:
+    """Shut down the LoggerProviders behind handlers a reconfiguration replaced.
+
+    Each ``configure_opentelemetry`` call builds a new LoggerProvider with its
+    own batch processor thread. Detaching the old handlers alone left every
+    replaced provider running until process exit -- one leaked thread per
+    reconfiguration, with any records still queued in it held back until then.
+    ``shutdown()`` flushes those records and stops the thread.
+
+    The process-global provider is skipped. ``set_logger_provider()`` accepts
+    only the first provider ever set, so the first configuration's provider is
+    the one unrelated code may hold loggers from; shutting it down would
+    silently drop their records to reclaim a single idle thread.
+    """
+    from kibana.observability._imports import get_logger_provider
+
+    global_provider = get_logger_provider() if get_logger_provider is not None else None
+    seen: list[Any] = []
+    for handler in handlers:
+        provider = getattr(handler, "_logger_provider", None)
+        if provider is None or provider is global_provider:
+            continue
+        if any(provider is done for done in seen):
+            continue
+        seen.append(provider)
+        try:
+            provider.shutdown()
+        except Exception as e:
+            logger.warning(f"Error shutting down a replaced log provider: {e}")
+
+
 def get_log_forwarding_status() -> dict[str, Any]:
     """Get the current status of log forwarding configuration."""
     import kibana.observability as _obs

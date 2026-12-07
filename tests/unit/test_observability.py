@@ -3045,6 +3045,87 @@ class TestLogForwardingSetup:
         finally:
             target.removeHandler(handler)
 
+    def test_shutdown_replaced_log_providers_skips_the_global_one(self):
+        """Each distinct replaced provider is shut down once; the global never.
+
+        The first configuration's provider is the process global (later
+        ``set_logger_provider`` calls are refused), so code outside kibana-py
+        may hold loggers from it and it must stay up.
+        """
+        from kibana.observability._logging import _shutdown_replaced_log_providers
+
+        global_provider, replaced = MagicMock(), MagicMock()
+        handlers = [
+            MagicMock(_logger_provider=replaced),
+            MagicMock(_logger_provider=replaced),
+            MagicMock(_logger_provider=global_provider),
+            MagicMock(_logger_provider=None),
+        ]
+        with patch(
+            "kibana.observability._imports.get_logger_provider",
+            return_value=global_provider,
+        ):
+            _shutdown_replaced_log_providers(handlers)
+
+        replaced.shutdown.assert_called_once_with()
+        global_provider.shutdown.assert_not_called()
+
+    def test_shutdown_replaced_log_providers_warns_and_continues(self, caplog):
+        """A provider that fails to shut down is reported, not raised."""
+        from kibana.observability._logging import _shutdown_replaced_log_providers
+
+        broken, healthy = MagicMock(), MagicMock()
+        broken.shutdown.side_effect = RuntimeError("exporter wedged")
+        handlers = [
+            MagicMock(_logger_provider=broken),
+            MagicMock(_logger_provider=healthy),
+        ]
+        with (
+            caplog.at_level(logging.WARNING, logger="kibana.observability"),
+            patch(
+                "kibana.observability._imports.get_logger_provider",
+                return_value=None,
+            ),
+        ):
+            _shutdown_replaced_log_providers(handlers)
+
+        healthy.shutdown.assert_called_once_with()
+        assert "exporter wedged" in caplog.text
+
+    def test_reconfiguring_does_not_leak_log_processor_threads(self):
+        """Reconfiguring keeps two log batch threads, not one per call.
+
+        Before the fix every ``configure_opentelemetry`` call left the previous
+        LoggerProvider's batch thread running until exit. Two stay by design:
+        the process-global provider (never shut down) and the current one.
+        Run in a subprocess so the process-global provider starts unset.
+        """
+        script = textwrap.dedent("""
+            import contextlib, io, threading
+            from kibana.observability import configure_opentelemetry
+
+            with contextlib.redirect_stdout(io.StringIO()):
+                for _ in range(6):
+                    configure_opentelemetry(
+                        enabled=True,
+                        service_name="leak-check",
+                        exporter="console",
+                        logs_enabled=True,
+                        logs_level="INFO",
+                        logs_loggers=["leak.check"],
+                    )
+            print(sum(t.name == "OtelBatchLogRecordProcessor"
+                      for t in threading.enumerate()))
+            """)
+        result = subprocess.run(
+            [sys.executable, "-c", script],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=True,
+        )
+        assert result.stdout.strip().splitlines()[-1] == "2", result.stderr
+
 
 @pytest.mark.skipif(not OTEL_AVAILABLE, reason="OpenTelemetry not installed")
 class TestLogForwardingStatus:
