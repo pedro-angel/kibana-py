@@ -54,7 +54,9 @@ stack-destroy: ## Destroy local Elastic Stack and delete all data (fresh start)
 
 .PHONY: test
 test: ## Run unit tests with coverage
-	$(VENV_BIN)/pytest tests/unit/ --cov=kibana --cov-fail-under=90
+	@# -rs lists each skip's reason, so the DoD gate can tell a declared missing host
+	@# capability ("capability:<name>") from an incomplete environment.
+	$(VENV_BIN)/pytest tests/unit/ --cov=kibana --cov-fail-under=90 -rs
 
 .PHONY: test-integration
 test-integration: stack-start ## Run integration tests (starts stack if needed)
@@ -74,17 +76,27 @@ test-benchmark: stack-start ## Run performance benchmarks
 # interpreters (e.g. via pyenv) to run the full matrix.
 .PHONY: test-python-matrix
 test-python-matrix: ## Run unit tests across all supported Python versions via nox (required before release)
-	@if command -v pyenv >/dev/null 2>&1; then \
+	@# Interpreters are provisioned with uv when it is installed (PROVISION_PYTHONS=0 opts
+	@# out), so a host missing one no longer NO-GOs the matrix for a reason that is not the
+	@# code's. The list comes from noxfile.py, the one place it is declared. If uv is absent
+	@# or the install fails, nox still runs with --error-on-missing-interpreters (fail-closed).
+	@UV_BIN=""; \
+	if [ "$(PROVISION_PYTHONS)" != 0 ] && command -v uv >/dev/null 2>&1; then \
+		NOX_PYTHONS="$$(sed -n 's/.*@nox.session(python=\[\(.*\)\]).*/\1/p' noxfile.py | tr -d '"' | tr ',' ' ')"; \
+		uv python install $$NOX_PYTHONS || echo "WARN: uv python install failed; using interpreters already on PATH"; \
+		UV_BIN="$$(uv python dir --bin):"; \
+	fi; \
+	if command -v pyenv >/dev/null 2>&1; then \
 		PYENV_VERSIONS="$$(pyenv versions --bare | awk '/^3\.(11|12|13|14)(\.|$$)/ {print $$1}' | paste -sd: -)"; \
 		if [ -n "$$PYENV_VERSIONS" ]; then \
 			PYENV_VERSION="$$PYENV_VERSIONS" \
-			PATH="$(VENV_BIN):$$(pyenv root)/bin:$$(pyenv root)/shims:$$PATH" \
+			PATH="$$UV_BIN$(VENV_BIN):$$(pyenv root)/bin:$$(pyenv root)/shims:$$PATH" \
 			$(VENV_BIN)/nox --error-on-missing-interpreters -s test; \
 		else \
-			PATH="$(VENV_BIN):$$PATH" $(VENV_BIN)/nox --error-on-missing-interpreters -s test; \
+			PATH="$$UV_BIN$(VENV_BIN):$$PATH" $(VENV_BIN)/nox --error-on-missing-interpreters -s test; \
 		fi; \
 	else \
-		PATH="$(VENV_BIN):$$PATH" $(VENV_BIN)/nox --error-on-missing-interpreters -s test; \
+		PATH="$$UV_BIN$(VENV_BIN):$$PATH" $(VENV_BIN)/nox --error-on-missing-interpreters -s test; \
 	fi
 
 # ---------------------------------------------------------------------------
@@ -148,7 +160,7 @@ fix: ## Apply auto-fixes via pinned pre-commit hooks (isort, black, ruff-check -
 # ---------------------------------------------------------------------------
 
 .PHONY: dod
-dod: ## Run the Definition-of-Done gate (GO/NO-GO over dod.config); FAIL_FAST=1 stops at the first NO-GO
+dod: ## Run the Definition-of-Done gate (GO/NO-GO/BLOCKED over dod.config); FAIL_FAST=1 stops at the first NO-GO
 	@# Criteria run cheapest first, so a formatting slip surfaces in seconds rather
 	@# than after the suites. FAIL_FAST=1 is for the loop before a release claim; the
 	@# claim itself wants the full picture, so it is opt-in. Only the value 1 enables it.

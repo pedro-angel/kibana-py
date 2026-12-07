@@ -9,6 +9,22 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+### Changed
+
+- **`make dod` has a third verdict, BLOCKED (exit 3), for criteria a host cannot certify.**
+  Nothing failed, but something the criterion needs is missing here, so it is never a GO.
+  Three causes block: a unit-suite skip whose reason starts `capability:<name>` (the IPv6
+  regression test for #83 in cloud sessions, which have no IPv6), a matrix interpreter that
+  could not be provisioned, and no reachable Docker daemon for the stack suites. Any other
+  skip still NO-GOs. A blocked `unit_green` or `matrix_green` turns GO from CI evidence when
+  every `Unit/Lint/Type Python <v>` job passed the same clean, pushed commit with 0 skips
+  (needs `gh`). Integration and benchmark get no CI evidence, because no workflow runs
+  their full suites.
+- **`make test-python-matrix` provisions its interpreters with `uv`** for every version in
+  `noxfile.py` before running nox (`PROVISION_PYTHONS=0` opts out), so a host missing one
+  no longer fails the matrix. `make test` now runs pytest with `-rs` so skip reasons reach
+  the gate's log.
+
 ### Fixed
 
 - **The `observability` extra now caps OpenTelemetry at `<1.46`.** opentelemetry-sdk 1.46.0

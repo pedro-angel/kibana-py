@@ -1459,6 +1459,8 @@ class TestAPMServerIntegration:
         # disable IPv6 entirely. This test exists to prove the probe *can* reach
         # an IPv6-only target, which is meaningless to assert on a host that
         # cannot even create one -- skip rather than fail or false-pass.
+        # The "capability:ipv6" prefix declares that to the DoD gate, which
+        # reports such a skip as BLOCKED rather than NO-GO (see dod.config).
         #
         # The guard covers socket CREATION as well as bind. A host with no IPv6
         # support at all fails one line earlier, at socket(AF_INET6, ...), with
@@ -1468,12 +1470,14 @@ class TestAPMServerIntegration:
         try:
             server = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
         except OSError as e:
-            pytest.skip(f"IPv6 unavailable on this host: {e}")
+            pytest.skip(f"capability:ipv6 -- IPv6 unavailable on this host: {e}")
         try:
             try:
                 server.bind(("::1", 0))
             except OSError as e:
-                pytest.skip(f"IPv6 loopback bind unavailable on this host: {e}")
+                pytest.skip(
+                    f"capability:ipv6 -- IPv6 loopback bind unavailable on this host: {e}"
+                )
             server.listen(1)
             port = server.getsockname()[1]
 

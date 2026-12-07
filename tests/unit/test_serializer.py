@@ -693,7 +693,9 @@ def _run_with_alarm_timeout(seconds: int, fn, *args, **kwargs):
     project's CI matrix doesn't include Windows -- see .github/workflows).
     """
     if not hasattr(signal, "alarm"):
-        pytest.skip("signal.alarm not available on this platform")
+        pytest.skip(
+            "capability:signal-alarm -- signal.alarm not available on this platform"
+        )
 
     class _HangTimeout(Exception):
         pass
