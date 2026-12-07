@@ -19,6 +19,19 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
   [changelog policy](CONTRIBUTING.md#changelog-policy)'s release-pipeline-behavior carve-out:
   it changes what a releaser recovering from a failed release sees. To keep hand-written
   notes across a re-run, re-add them after the job, or supply `body`/`body_path`.
+- **`make dod` has a third verdict, BLOCKED (exit 3), for criteria a host cannot certify.**
+  Nothing failed, but something the criterion needs is missing here, so it is never a GO.
+  Three causes block: a unit-suite skip whose reason starts `capability:<name>` (the IPv6
+  regression test for #83 in cloud sessions, which have no IPv6), a matrix interpreter that
+  could not be provisioned, and no reachable Docker daemon for the stack suites. Any other
+  skip still NO-GOs. A blocked `unit_green` or `matrix_green` turns GO from CI evidence when
+  every `Unit/Lint/Type Python <v>` job passed the same clean, pushed commit with 0 skips
+  (needs `gh`). Integration and benchmark get no CI evidence, because no workflow runs
+  their full suites.
+- **`make test-python-matrix` provisions its interpreters with `uv`** for every version in
+  `noxfile.py` before running nox (`PROVISION_PYTHONS=0` opts out), so a host missing one
+  no longer fails the matrix. `make test` now runs pytest with `-rs` so skip reasons reach
+  the gate's log.
 - **The `observability` extra now supports OpenTelemetry 1.46 and later, and requires at least
   1.39.** The temporary `<1.46` cap is lifted. Log forwarding uses the public
   `opentelemetry.logs` and `opentelemetry.sdk.logs` modules and the public OTLP `log_exporter`
