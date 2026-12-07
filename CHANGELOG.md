@@ -11,6 +11,14 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ### Changed
 
+- **Re-running the release job now replaces the GitHub Release notes instead of appending
+  to them** ([#141](https://github.com/pedro-angel/kibana-py/pull/141)). `release.yml`
+  moves `softprops/action-gh-release` from v3.0.4 to v3.0.5, which with
+  `generate_release_notes: true` and no `body` replaces existing notes on a re-run, manual
+  edits included; v3.0.4 added a duplicate block. A first run is unchanged. Logged under the
+  [changelog policy](CONTRIBUTING.md#changelog-policy)'s release-pipeline-behavior carve-out:
+  it changes what a releaser recovering from a failed release sees. To keep hand-written
+  notes across a re-run, re-add them after the job, or supply `body`/`body_path`.
 - **`make dod` has a third verdict, BLOCKED (exit 3), for criteria a host cannot certify.**
   Nothing failed, but something the criterion needs is missing here, so it is never a GO.
   Three causes block: a unit-suite skip whose reason starts `capability:<name>` (the IPv6
