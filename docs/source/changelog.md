@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## Unreleased
 
+(v0.7.0)=
+## [0.7.0] - 2026-12-07
+
+### Changed
+
+- **The `observability` extra supports OpenTelemetry 1.46 and later, and requires at least 1.39.** The temporary `<1.46` cap from 0.6.4 is lifted. Log forwarding uses OpenTelemetry's public logs API where it exists and raises no OpenTelemetry deprecation warning. Forwarded logs carry the same trace and span IDs as before. An environment pinned below OpenTelemetry 1.39 must upgrade it to install this release, which is why this is a minor release.
+
+### Fixed
+
+- **Reconfiguring log forwarding no longer leaks a thread per call.** Each `configure_opentelemetry(logs_enabled=True, ...)` call used to leave the previous log exporter running until the process exited, with any records still queued in it. Replaced exporters are now shut down, which sends those records. The first one stays up, because OpenTelemetry keeps it as the process-wide default.
+
+See the [root CHANGELOG](https://github.com/pedro-angel/kibana-py/blob/main/CHANGELOG.md) for full detail.
+
 (v0.6.4)=
 ## [0.6.4] - 2026-12-07
 
