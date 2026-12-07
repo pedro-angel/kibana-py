@@ -2,6 +2,8 @@
 # Definition-of-Done gate: tooling-certified GO/NO-GO over the criteria declared in
 # dod.config. The author (human or agent) never self-certifies "done" — this script
 # does. Run it before claiming completion and ALWAYS before a release.
+# Verdicts: GO (exit 0), NO-GO (1), BLOCKED (3: nothing failed, but something could
+# not be certified on this host -- see run_suite). Only GO certifies.
 #
 # Each criterion delegates to its make leaf, so the command strings live exactly
 # once, in the Makefile recipes (this repo's leaves use $(VENV_BIN) variables, which
@@ -13,7 +15,8 @@
 # available. CI runs the fast criteria on every PR; this gate is the superset a
 # human runs where the infrastructure lives.
 #
-# Portable POSIX sh; zero deps beyond make and the project venv.
+# Portable POSIX sh; zero deps beyond make and the project venv. `gh` is optional: it
+# only lets CI evidence certify a criterion this host had to report as BLOCKED.
 # Concept adapted from cmanaha/extended-superpowers (MIT).
 set -u
 # The criteria delegate to child `make` invocations: a leaked MAKEFLAGS from a
@@ -85,9 +88,90 @@ run() {
 # session only -- a coarse >=1-passed guard against an empty matrix, with
 # per-interpreter coverage guaranteed separately by #29. Portable: no grep -o/-a.
 # #30
+#
+# BLOCKED is the third outcome: the criterion could not be certified on THIS host
+# because a capability it needs is missing, not because the code failed. It is
+# never a GO -- the verdict is BLOCKED (exit 3) unless something certifies the
+# criterion elsewhere -- but it is not a NO-GO either, so a sandbox that lacks a
+# capability (cloud sessions have no IPv6 at all) still gets a usable verdict
+# instead of one everybody learns to ignore. Three things block:
+#   - every skip in a no-skip suite is a declared capability skip: its reason
+#     starts "capability:<name>" (`make test` runs pytest -rs, so reasons are in
+#     the log). Any other skip still means an incomplete env and stays NO-GO.
+#   - every failed nox session failed only because its interpreter is missing
+#     (the matrix provisions interpreters with uv first, so this is rare).
+#   - Docker is unreachable, for the suites that need the local stack.
+# A blocked unit_green/matrix_green is certified by CI evidence when it exists:
+# see ci_certify below.
+blocked=0
+block() {
+  # $1 criterion, $2 why it is blocked
+  if note=$(ci_certify "$1"); then
+    echo "  GO    $1  (blocked here: $2; certified by CI: $note)"
+  else
+    blocked=1
+    echo "  BLOCKED $1  ($2; not certified by CI: $note)"
+  fi
+}
+
+# CI evidence. GitHub's runners have what a cloud sandbox lacks (IPv6, every
+# supported interpreter), and test.yml runs the unit suite on each supported Python
+# for every commit on main and every PR. So a blocked unit_green/matrix_green is GO
+# when, for the exact commit being certified, every "Unit/Lint/Type Python <v>" check
+# run (one per version in noxfile.py) concluded success AND each job's pytest
+# summary shows 0 skipped -- a skip there would mean CI did not certify the test
+# either. Only certifies a clean, committed tree (CI tested the commit, not your
+# edits). integration/benchmark get no CI evidence: no workflow runs their full
+# suites (integration-probe takes a -k selection; release.yml runs -m "not flaky"),
+# so accepting either would certify less than the criterion asks.
+# Needs `gh` with API access; without it a blocked criterion stays BLOCKED.
+ci_certify() {
+  case "$1" in unit_green|matrix_green) : ;; *) echo "no CI job runs this suite in full"; return 1 ;; esac
+  command -v gh >/dev/null 2>&1 || { echo "gh not installed"; return 1; }
+  if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    echo "working tree has uncommitted changes"; return 1
+  fi
+  sha=$(git rev-parse HEAD)
+  repo=$(git config --get remote.origin.url | sed 's#\.git$##; s#.*[/:]\([^/:]*/[^/]*\)$#\1#')
+  versions=$(sed -n 's/.*@nox.session(python=\[\(.*\)\]).*/\1/p' noxfile.py | tr -d '" ' | tr ',' ' ')
+  [ -n "$versions" ] || { echo "no supported Pythons found in noxfile.py"; return 1; }
+  runs=$(gh api "repos/$repo/commits/$sha/check-runs?per_page=100" \
+    --jq '.check_runs[] | select(.name | startswith("Unit/Lint/Type Python ")) | "\(.name|ltrimstr("Unit/Lint/Type Python "))|\(.status)|\(.conclusion)|\(.id)"' 2>/dev/null) \
+    || { echo "could not read check runs for $sha"; return 1; }
+  for v in $versions; do
+    row=$(printf '%s\n' "$runs" | grep "^$v|" | head -1)
+    [ -n "$row" ] || { echo "no Unit/Lint/Type Python $v run on $sha"; return 1; }
+    case "$row" in "$v|completed|success|"*) : ;; *) echo "Unit/Lint/Type Python $v is not a completed success on $sha"; return 1 ;; esac
+    job=${row##*|}
+    ci_summary=$(gh api "repos/$repo/actions/jobs/$job/logs" 2>/dev/null | grep -E '[0-9]+ passed' | tail -1)
+    [ -n "$ci_summary" ] || { echo "no pytest summary in the Python $v job log"; return 1; }
+    case "$ci_summary" in *skipped*) echo "the Python $v job skipped tests too"; return 1 ;; esac
+  done
+  echo "Unit/Lint/Type passed with 0 skips on Python $(printf '%s' "$versions" | sed 's/ /, /g') at $(printf '%s' "$sha" | cut -c1-7)"
+}
+
+# Sum of the counts of declared capability skips in a pytest -rs log, and their names.
+capability_skip_count() {
+  grep -E '^SKIPPED \[[0-9]+\] .*: capability:' "$1" | sed 's/^SKIPPED \[\([0-9]*\)\].*/\1/' |
+    awk '{ s += $1 } END { print s + 0 }'
+}
+capability_names() {
+  grep -E '^SKIPPED \[[0-9]+\] .*: capability:' "$1" | sed 's/.*: \(capability:[A-Za-z0-9_-]*\).*/\1/' |
+    sort -u | paste -sd, -
+}
+
 run_suite() {
   name="$1"; allow_skips="$2"; shift 2
   if ! "$@" >"$logdir/$name.log" 2>&1; then
+    # A nox matrix whose only failures are missing interpreters is blocked, not failed.
+    sessions_failed=$(grep -cE '^nox > Session .* failed' "$logdir/$name.log")
+    interp_missing=$(grep -cE '^nox > Session .* failed: Python interpreter .* not found' "$logdir/$name.log")
+    if [ "$sessions_failed" -gt 0 ] && [ "$sessions_failed" -eq "$interp_missing" ]; then
+      missing=$(grep -E '^nox > Session .* failed: Python interpreter .* not found' "$logdir/$name.log" |
+        sed 's/.*Python interpreter \([^ ]*\) not found.*/\1/' | paste -sd, -)
+      block "$name" "interpreter(s) $missing missing; log: $logdir/$name.log"
+      return
+    fi
     echo "  NO-GO $name  (log: $logdir/$name.log)"
     fail
     return
@@ -100,11 +184,25 @@ run_suite() {
     echo "  NO-GO $name  (exit 0 but 0 tests passed -- empty/all-skipped run; log: $logdir/$name.log)"
     fail
   elif [ "$allow_skips" = no ] && [ "$skipped" -gt 0 ]; then
-    echo "  NO-GO $name  (exit 0, $passed passed, but $skipped skipped in a no-skip suite; log: $logdir/$name.log)"
-    fail
+    if [ "$(capability_skip_count "$logdir/$name.log")" -eq "$skipped" ]; then
+      block "$name" "$passed passed, $skipped skipped for a missing host $(capability_names "$logdir/$name.log"); log: $logdir/$name.log"
+    else
+      echo "  NO-GO $name  (exit 0, $passed passed, but $skipped skipped in a no-skip suite; log: $logdir/$name.log)"
+      fail
+    fi
   else
     echo "  GO    $name  ($passed passed, $skipped skipped)"
   fi
+}
+
+# The stack suites need Docker; without a reachable daemon they are blocked, not failed.
+run_stack_suite() {
+  name="$1"; shift
+  if ! docker info >/dev/null 2>&1; then
+    block "$name" "Docker daemon unreachable, the local stack cannot start"
+    return
+  fi
+  run_suite "$name" "$@"
 }
 
 echo "Definition-of-Done gate ($cfg)"
@@ -143,12 +241,18 @@ if req matrix_green;           then run_suite matrix_green      yes make test-py
 # --- the suites that need a live stack (docker) -----------------------------
 # benchmark before integration: 14 tests against 772. Both start the stack through
 # stack-start, so neither depends on the other having left one running.
-if req benchmark_green;        then run_suite benchmark_green   yes make test-benchmark; fi
-if req integration_green;      then run_suite integration_green yes make test-integration; fi
+if req benchmark_green;        then run_stack_suite benchmark_green   yes make test-benchmark; fi
+if req integration_green;      then run_stack_suite integration_green yes make test-integration; fi
 
-if [ "$nogo" -eq 0 ]; then
-  echo "VERDICT: GO"
-else
+# Exit codes: 0 GO, 1 NO-GO, 2 usage/config error, 3 BLOCKED. NO-GO outranks BLOCKED:
+# a real failure is reported as one whatever else could not run.
+if [ "$nogo" -ne 0 ]; then
   echo "VERDICT: NO-GO (fix the criteria above, or mark them n/a in $cfg as a visible decision)"
   exit 1
+elif [ "$blocked" -ne 0 ]; then
+  echo "VERDICT: BLOCKED (nothing failed, but the criteria above could not be certified on this"
+  echo "  host -- not a GO: certify them where the capability exists, or push and let CI certify)"
+  exit 3
+else
+  echo "VERDICT: GO"
 fi
