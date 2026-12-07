@@ -21,6 +21,17 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
   The floor rises from 1.20 to 1.39, the first release with `ConsoleLogRecordExporter`. An
   environment pinned below 1.39 must upgrade OpenTelemetry to install this release.
 
+### Fixed
+
+- **Reconfiguring log forwarding no longer leaks a batch-export thread per call.** Each
+  `configure_opentelemetry(logs_enabled=True, ...)` call builds a new OpenTelemetry
+  `LoggerProvider`. A reconfiguration detached the previous handlers but left their provider
+  running, so ten calls left ten `OtelBatchLogRecordProcessor` threads, and records still queued
+  in a replaced provider were held until process exit. Replaced providers are now shut down,
+  which flushes their queued records. The first provider is the process-global one (OpenTelemetry
+  refuses to replace it), so it stays up for code that holds loggers from it. A process now keeps
+  at most two log export threads however often it reconfigures.
+
 ## [0.6.4] - 2026-12-07
 
 ### Changed

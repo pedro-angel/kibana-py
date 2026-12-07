@@ -179,6 +179,7 @@ try:
         from opentelemetry.logs import (  # noqa: F401
             LogRecord,
             SeverityNumber,
+            get_logger_provider,
             set_logger_provider,
         )
         from opentelemetry.sdk.logs import LoggerProvider  # noqa: F401
@@ -190,6 +191,7 @@ try:
         from opentelemetry._logs import (  # type: ignore[no-redef] # noqa: F401
             LogRecord,
             SeverityNumber,
+            get_logger_provider,
             set_logger_provider,
         )
         from opentelemetry.sdk._logs import (  # type: ignore[no-redef] # noqa: F401
@@ -249,6 +251,7 @@ except Exception as e:
     HTTP_LOG_EXPORTER_AVAILABLE = False
     SeverityNumber = None  # type: ignore[misc, assignment]
     LogRecord = None  # type: ignore[misc, assignment]
+    get_logger_provider = None  # type: ignore[misc, assignment]
     set_logger_provider = None  # type: ignore[misc, assignment]
     BatchLogRecordProcessor = None  # type: ignore[misc, assignment]
     # Bound here for the same reason as every other name in this branch:

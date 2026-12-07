@@ -346,17 +346,18 @@ def configure_opentelemetry(
     # is why this cleanup branch never fired and every repeat call stacked
     # another handler on the "kibana" logger (#76).
     #
-    # Known residual: the LoggerProvider behind the handlers being detached is
-    # NOT shut down here, so its batch processor thread lives (idle, with no
-    # handler feeding it) until process exit. That is deliberate, not an
-    # oversight: `set_logger_provider()` also refuses every call after the
-    # first, so the provider built by the *first* configuration is the process
-    # global that unrelated code may hold loggers from — shutting it down on
-    # reconfigure would break those callers to reclaim one idle thread.
+    # The LoggerProviders behind the detached handlers are shut down too, so
+    # each reconfiguration does not leak a batch processor thread -- except
+    # the process-global one: `set_logger_provider()` refuses every call after
+    # the first, so the first configuration's provider is the global that
+    # unrelated code may hold loggers from, and it stays up (see
+    # `_shutdown_replaced_log_providers`).
     import kibana.observability._logging as _logging_mod
 
     if _logging_mod._created_log_handlers:
-        _obs._cleanup_log_handlers(_logging_mod._created_log_handlers)
+        replaced = _logging_mod._created_log_handlers
+        _obs._cleanup_log_handlers(replaced)
+        _logging_mod._shutdown_replaced_log_providers(replaced)
         _logging_mod._created_log_handlers = []
 
     if logs_enabled:
