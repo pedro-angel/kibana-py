@@ -9,6 +9,8 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-07
+
 ### Changed
 
 - **Re-running the release job now replaces the GitHub Release notes instead of appending
@@ -1219,7 +1221,8 @@ Initial release of kibana-py, a Python client library for the Kibana REST API.
 
 ---
 
-[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.6.3...HEAD
+[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.6.4...HEAD
+[0.6.4]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.4
 [0.6.3]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.3
 [0.6.2]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.2
 [0.6.1]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.1

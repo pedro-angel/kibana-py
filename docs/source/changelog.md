@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## Unreleased
 
+(v0.6.4)=
+## [0.6.4] - 2026-12-07
+
+### Fixed
+
+- **The `observability` extra now caps OpenTelemetry at `<1.46`.** OpenTelemetry 1.46.0 removed and renamed parts of the logs API that log forwarding uses, so with 1.46 installed, log forwarding disabled itself at import and building a log record raised `TypeError`. A fresh `pip install kibana-py[observability]` now resolves to a working 1.45.x. The cap is temporary until log forwarding moves to the new API.
+
+See the [root CHANGELOG](https://github.com/pedro-angel/kibana-py/blob/main/CHANGELOG.md) for full detail.
+
 (v0.6.3)=
 ## [0.6.3] - 2026-11-29
 
