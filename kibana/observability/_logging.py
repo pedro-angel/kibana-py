@@ -291,7 +291,14 @@ def _setup_log_forwarding(
             except Exception as e:
                 logger.error(f"Failed to configure console log exporter: {e}")
 
-        _obs.set_logger_provider(logger_provider)
+        # Only while no global provider exists. OpenTelemetry keeps the first
+        # provider ever set and answers every later call with a warning, so
+        # setting on every reconfiguration only printed "Overriding of current
+        # LoggerProvider is not allowed" -- and when another module (an OTel
+        # distro, `opentelemetry-instrument`, the application) set it first,
+        # the call could never succeed anyway.
+        if _global_logger_provider_is_unset():
+            _obs.set_logger_provider(logger_provider)
 
         numeric_level = getattr(logging, logs_level, logging.WARNING)
 
@@ -349,6 +356,23 @@ def _cleanup_log_handlers(handlers: list[logging.Handler]) -> None:
             logger.warning(f"Error cleaning up log handler: {e}")
 
 
+def _global_logger_provider_is_unset() -> bool:
+    """Whether OpenTelemetry's process-global LoggerProvider is still unset.
+
+    Until a provider is set, ``get_logger_provider()`` returns a
+    ``ProxyLoggerProvider`` placeholder. That class is not exported publicly
+    (checked on 1.39 and 1.46), so it is recognised by name rather than by a
+    private import that could move between releases. ``get_logger_provider()``
+    also loads a provider named by ``OTEL_PYTHON_LOGGER_PROVIDER``, which then
+    counts as set -- correctly, since the environment chose it.
+    """
+    from kibana.observability._imports import get_logger_provider
+
+    if get_logger_provider is None:
+        return False
+    return type(get_logger_provider()).__name__ == "ProxyLoggerProvider"
+
+
 def _shutdown_replaced_log_providers(handlers: list[logging.Handler]) -> None:
     """Shut down the LoggerProviders behind handlers a reconfiguration replaced.
 
@@ -359,8 +383,9 @@ def _shutdown_replaced_log_providers(handlers: list[logging.Handler]) -> None:
     ``shutdown()`` flushes those records and stops the thread.
 
     The process-global provider is skipped. ``set_logger_provider()`` accepts
-    only the first provider ever set, so the first configuration's provider is
-    the one unrelated code may hold loggers from; shutting it down would
+    only the first provider ever set, so whichever provider holds that role --
+    the first configuration's, or one another module set before kibana-py --
+    is the one unrelated code may hold loggers from; shutting it down would
     silently drop their records to reclaim a single idle thread.
     """
     from kibana.observability._imports import get_logger_provider

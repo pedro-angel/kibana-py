@@ -348,10 +348,8 @@ def configure_opentelemetry(
     #
     # The LoggerProviders behind the detached handlers are shut down too, so
     # each reconfiguration does not leak a batch processor thread -- except
-    # the process-global one: `set_logger_provider()` refuses every call after
-    # the first, so the first configuration's provider is the global that
-    # unrelated code may hold loggers from, and it stays up (see
-    # `_shutdown_replaced_log_providers`).
+    # the process-global one, which unrelated code may hold loggers from and
+    # which therefore stays up (see `_shutdown_replaced_log_providers`).
     import kibana.observability._logging as _logging_mod
 
     if _logging_mod._created_log_handlers:
