@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Python 3.15 support.** kibana-py is now tested on Python 3.15 and lists it as supported. The minimum stays Python 3.11.
+- **Contributor guidance for coding agents and an independent PR review.** `AGENTS.md` holds this repository's working rules, `REVIEW.md` its review rules, and `.claude/agents/pr-reviewer.md` a read-only reviewer agent; a review with no blocking findings is now part of the merge gate.
 
 (v0.7.1)=
 ## [0.7.1] - 2026-12-08

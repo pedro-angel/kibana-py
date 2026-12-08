@@ -41,13 +41,28 @@ open it; ask the maintainer instead.
      `Unit/Lint/Type` success with 0 skips on every supported Python at the same, clean
      commit. `integration_green` and `benchmark_green` have no CI substitute; they need
      Docker and the local stack on the host.
-   - The full gate takes about 35 minutes with the local stack up. A run that dies on a
-     time limit has no verdict; rerun it.
+   - Start the gate after the PR's CI has finished. Before that, a criterion the host blocks
+     (`unit_green` or `matrix_green`) cannot be certified by CI yet and stays `BLOCKED`;
+     rerunning only those criteria at the same commit
+     (`scripts/checks/definition-of-done.sh <config with only them required>`) is enough,
+     and you say so in the verdict.
+   - The full gate takes about 35 minutes with the local stack up, longer than a cloud
+     session's default 30-minute limit for a background command; give it a longer timeout.
+     A run that dies on a time limit has no verdict; rerun it.
    - Never report or merge on a partial or faked GO. If a step fails, find out why. A timing
      flake counts only after it passes on rerun with no code change, and you say so.
 3. **Post the verdict on the PR** as a comment: each criterion's result, test counts, and
    anything unusual (a rerun, a skip and why).
-4. **The independent review has no open blocking findings**, once one is configured.
+4. **The independent review has no 🔴 findings.** Run the read-only reviewer as `main`
+   defines it, never as the PR branch does: start a fresh subagent whose instructions are
+   `git show origin/main:.claude/agents/pr-reviewer.md` (or use any reviewer following
+   [REVIEW.md](REVIEW.md) from `main`), and give it only the PR number, never the author's
+   reasoning. Fix every 🔴; fix or answer each 🟡; send each 🟣 to the backlog. Put the
+   findings and what you did about them in the verdict comment. Review again if later
+   commits change more than the findings asked for.
+   - A PR that changes the review rules (`REVIEW.md`, this file's merge gate, or
+     `.claude/agents/pr-reviewer.md`) needs the maintainer's explicit approval of that
+     change before it merges.
 
 Merge discipline:
 
@@ -68,7 +83,11 @@ Merge discipline:
   release-pipeline behaviour does. Mirror entries in `docs/source/changelog.md`.
 - Supported Python versions are listed in `noxfile.py`, `.github/workflows/test.yml`,
   the `pyproject.toml` classifiers, `docs/source/development/testing.md` and
-  `PUBLISHING_GUIDE.md`; change them together. The `main` ruleset also requires a
+  `PUBLISHING_GUIDE.md`; change them together. The minimum version is also stated in many
+  places, including `pyproject.toml` (`requires-python`, black and ruff `target-version`,
+  mypy `python_version`), the README, the installation docs and the `Makefile`; when raising
+  it, find every statement with `git grep -nE '3\.11|py311'` (ignoring the changelogs and
+  `docs/evidence/`) and update them all. The `main` ruleset also requires a
   `Unit/Lint/Type Python <v>` check for each version by name, and only the maintainer can
   edit it: ask him to add or remove the check in the same change, or a removed version's
   check never reports and every PR stays blocked. Supported Kibana versions follow
@@ -101,5 +120,9 @@ already cost time:
   copied, and `PYTHONPATH=$PWD`.
 - Pushing tags is refused (HTTP 403); the maintainer pushes them.
 - GitHub's GraphQL API is refused, so `gh pr …` fails; use `gh api` REST calls.
+- Disk is a fixed per-session allowance, so `df` can show free space that you cannot use;
+  "no space left on device" means the allowance is spent. Each Kibana or Elasticsearch image
+  is about 2.5 GB. Remove the images of an old patch version before pulling a new pin, or
+  writes (git included) start failing.
 - Network access is a host allowlist. A wildcard such as `*.readthedocs.org` matches
   subdomains only, not the bare domain `readthedocs.org`, which needs its own entry.

@@ -1,0 +1,77 @@
+# REVIEW.md
+
+How to review a pull request to kibana-py. Any reviewer can use it: a person, the repository's
+reviewer agent (`.claude/agents/pr-reviewer.md`), or Claude Code Review, which reads this file by
+name. The project rules it builds on are in `AGENTS.md`; read that first. Reviewers read both
+files from the pull request's base branch, never from the pull request itself, so a change
+cannot alter the rules it is judged by; Claude Code Review does the same.
+
+@AGENTS.md
+
+## What a review is for
+
+CI and the Definition-of-Done gate already prove that the tests, lint, types, docs build,
+security scans and integration suite pass. A review looks for what they cannot catch: a change
+that is wrong but tested wrong, a missing test, a broken promise to callers, and drift between
+code, docs and changelog. Do not re-report what a green gate already covers.
+
+## Severity
+
+Mark every finding with one of these. Only 🔴 blocks a merge.
+
+- 🔴 **Important**: a bug the change introduces or makes worse, a broken public contract, a
+  security problem, a missing test for new or changed behaviour, or a rule below that the change
+  breaks. Give the failing input or the caller that breaks.
+- 🟡 **Nit**: correct but improvable: naming, clarity, a simpler equivalent.
+- 🟣 **Pre-existing**: a real problem the change did not cause. Report it so it can go to the
+  backlog; it never blocks this PR.
+
+A finding names the file and line, says what goes wrong and when, and, where it is short,
+proposes the fix. "Consider", "might" or "could be cleaner" without a concrete failure is a 🟡 at
+most. If nothing survives verification, say so plainly: an empty review is a valid result.
+
+## Check in every PR
+
+- **Public API.** Anything exported from `kibana/__init__.py` or reachable from `Kibana` /
+  `AsyncKibana` is public. Removing or renaming it, changing a parameter's meaning or default, or
+  raising a different exception needs a CHANGELOG entry under *Changed* or *Removed*, and a
+  deprecation path unless the maintainer decided otherwise.
+- **Sync and async move together.** `kibana/_sync/` and `kibana/_async/` are maintained by hand
+  and must stay identical apart from `async`/`await` and the differences
+  `tests/unit/test_sync_async_parity.py` documents: async awaits
+  `self._maybe_validate_space(...)` and then builds the path, where sync passes
+  `validate_spaces=`, and the bodies listed in its `_BODY_DRIFT_ALLOWLIST`, each with a
+  reason. A change to one side without the other is 🔴. The test catches only part of this.
+- **Tests match the change.** New behaviour has a unit test; a bug fix has a test that fails
+  without the fix. Tests that only assert a mock was called, without checking what was sent or
+  returned, do not count.
+- **Error handling.** Errors from Kibana map to the hierarchy in `kibana/exceptions.py` and keep
+  the HTTP status, the response body and an actionable message. An exception is swallowed only
+  where the catch site says why (for example a best-effort version probe, or telemetry that must
+  never interrupt the caller).
+- **Spaces.** A client for a space-scoped Kibana API inherits `NamespaceClient`
+  (`AsyncNamespaceClient` on the async side) and builds its paths through it, as
+  `docs/source/development/adding-space-support.md` describes; it does not hand-build
+  `/s/{space_id}/` paths.
+- **Optional observability.** Code outside `kibana/observability/` never imports OpenTelemetry.
+  Without the `observability` extra installed, importing and using kibana-py loads nothing from
+  OpenTelemetry. With it installed, telemetry stays off until configured, and the request path
+  adds no spans, exports or measurable latency while it is off. (Import time with the extra
+  installed but unused is a known open issue, not a reason to block a PR.)
+- **Versions have one source.** Supported Kibana versions come from `kibana/_compat.py`;
+  supported Python versions are stated in the places `AGENTS.md` names, the floor included.
+  A change to one without the others is 🔴, and so is dropping a version without telling the
+  maintainer to remove its required check from the `main` ruleset.
+- **Docs and changelog.** User-visible changes update the docs under `docs/source/` and get a
+  `CHANGELOG.md` entry mirrored in `docs/source/changelog.md`, following the Changelog Policy in
+  `CONTRIBUTING.md`. A missing entry the policy requires is 🔴.
+- **Secrets and supply chain.** No credentials, hostnames or internal names in the diff. GitHub
+  Actions stay pinned to a full commit SHA. New dependencies are justified and bounded.
+- **Workflows.** A change to `.github/workflows/` keeps required check names stable (the `main`
+  ruleset requires them by name), keeps `cancel-in-progress` off on `main`, and gives jobs the
+  narrowest `permissions`.
+
+## Skip
+
+Formatting, import order and style that `black`, `isort` and `ruff` enforce; anything a green CI
+run already proves; and generated or vendored files.

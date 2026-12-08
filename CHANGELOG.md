@@ -17,6 +17,16 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
   definition-of-done gate's CI evidence. The unit suite passes unchanged on 3.15.2, and every
   dependency installs from published wheels. The minimum stays Python 3.11.
 
+- **`AGENTS.md`, `REVIEW.md` and a read-only PR reviewer agent**
+  ([#154](https://github.com/pedro-angel/kibana-py/pull/154),
+  [#156](https://github.com/pedro-angel/kibana-py/pull/156)). `AGENTS.md` holds the rules for
+  working on this repository that are specific to it: roles, the merge gate, merge discipline,
+  the release hand-off and cloud-session gotchas. Claude Code and other coding agents read it
+  natively. `REVIEW.md` holds tool-neutral review rules graded 🔴 blocking, 🟡 nit and 🟣
+  pre-existing, limited to what CI and `make dod` cannot catch. `.claude/agents/pr-reviewer.md`
+  is a reviewer agent with no edit tools that gets only the PR number, reviews the PR head and
+  returns verified findings. A review with no 🔴 findings is now a step of the merge gate.
+
 ## [0.7.1] - 2026-12-08
 
 ### Fixed
