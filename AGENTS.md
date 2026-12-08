@@ -41,13 +41,22 @@ open it; ask the maintainer instead.
      `Unit/Lint/Type` success with 0 skips on every supported Python at the same, clean
      commit. `integration_green` and `benchmark_green` have no CI substitute; they need
      Docker and the local stack on the host.
-   - The full gate takes about 35 minutes with the local stack up. A run that dies on a
-     time limit has no verdict; rerun it.
+   - Start the gate after the PR's CI has finished. Before that, CI cannot certify
+     `unit_green` yet and the gate reports it `BLOCKED`; rerunning only that criterion at
+     the same commit (`scripts/checks/definition-of-done.sh <config with only
+     unit_green required>`) is enough, and you say so in the verdict.
+   - The full gate takes about 35 minutes with the local stack up, longer than a cloud
+     session's default 30-minute limit for a background command; give it a longer timeout.
+     A run that dies on a time limit has no verdict; rerun it.
    - Never report or merge on a partial or faked GO. If a step fails, find out why. A timing
      flake counts only after it passes on rerun with no code change, and you say so.
 3. **Post the verdict on the PR** as a comment: each criterion's result, test counts, and
    anything unusual (a rerun, a skip and why).
-4. **The independent review has no open blocking findings**, once one is configured.
+4. **The independent review has no 🔴 findings.** Run the read-only reviewer
+   (`.claude/agents/pr-reviewer.md`, or any reviewer following [REVIEW.md](REVIEW.md)) with
+   only the PR number, never the author's reasoning. Fix every 🔴; fix or answer each 🟡;
+   send each 🟣 to the backlog. Put the findings and what you did about them in the verdict
+   comment. Review again if later commits change more than the findings asked for.
 
 Merge discipline:
 
@@ -101,5 +110,8 @@ already cost time:
   copied, and `PYTHONPATH=$PWD`.
 - Pushing tags is refused (HTTP 403); the maintainer pushes them.
 - GitHub's GraphQL API is refused, so `gh pr …` fails; use `gh api` REST calls.
+- Disk is a fixed allowance of about 21 GiB, and each Kibana or Elasticsearch image is
+  about 2.5 GB. Remove the images of an old patch version before pulling a new pin, or
+  writes (git included) start failing.
 - Network access is a host allowlist. A wildcard such as `*.readthedocs.org` matches
   subdomains only, not the bare domain `readthedocs.org`, which needs its own entry.
