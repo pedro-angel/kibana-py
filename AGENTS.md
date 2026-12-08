@@ -78,9 +78,11 @@ Merge discipline:
   release-pipeline behaviour does. Mirror entries in `docs/source/changelog.md`.
 - Supported Python versions are listed in `noxfile.py`, `.github/workflows/test.yml`,
   the `pyproject.toml` classifiers, `docs/source/development/testing.md` and
-  `PUBLISHING_GUIDE.md`; change them together. The minimum version is also stated in
-  `pyproject.toml` (`requires-python`, black and ruff `target-version`, mypy
-  `python_version`), `README.md` and `CONTRIBUTING.md`; raising it changes all of them. The `main` ruleset also requires a
+  `PUBLISHING_GUIDE.md`; change them together. The minimum version is also stated in many
+  places, including `pyproject.toml` (`requires-python`, black and ruff `target-version`,
+  mypy `python_version`), the README, the installation docs and the `Makefile`; when raising
+  it, find every statement with `git grep -nE '3\.11|py311'` (ignoring the changelogs and
+  `docs/evidence/`) and update them all. The `main` ruleset also requires a
   `Unit/Lint/Type Python <v>` check for each version by name, and only the maintainer can
   edit it: ask him to add or remove the check in the same change, or a removed version's
   check never reports and every PR stays blocked. Supported Kibana versions follow
