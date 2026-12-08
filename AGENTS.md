@@ -36,9 +36,11 @@ open it; ask the maintainer instead.
    `make dod` (criteria in `dod.config`, script in `scripts/checks/definition-of-done.sh`).
    - Verdicts are `GO`, `NO-GO` and `BLOCKED` (exit 3). `BLOCKED` means the host cannot run
      a criterion; it is never a pass.
-   - `unit_green` on a host without a capability (for example no IPv6) is certified by CI:
-     the gate accepts a `Unit/Lint/Type` success with 0 skips on every supported Python at
-     the same commit.
+   - `unit_green` and `matrix_green` can be certified by CI when the host blocks them (a
+     missing capability such as IPv6, or a missing Python interpreter): the gate accepts a
+     `Unit/Lint/Type` success with 0 skips on every supported Python at the same, clean
+     commit. `integration_green` and `benchmark_green` have no CI substitute; they need
+     Docker and the local stack on the host.
    - The full gate takes about 35 minutes with the local stack up. A run that dies on a
      time limit has no verdict; rerun it.
    - Never report or merge on a partial or faked GO. If a step fails, find out why. A timing
@@ -58,13 +60,18 @@ Merge discipline:
 ## Changes
 
 - Commit subjects use conventional-commit style (`feat:`, `fix:`, `docs:`, `ci(checks):`,
-  `chore:`); the body says why.
+  `chore:`); the body says why. Every commit carries a provenance trailer
+  (`Signed-off-by:`, `Co-Authored-By:`, `Refs:` or `Evidence:`), which a commit-msg hook
+  checks; see [CONTRIBUTING.md](CONTRIBUTING.md#5-commit-changes).
 - `CHANGELOG.md` follows the [Changelog Policy](CONTRIBUTING.md#changelog-policy):
   user-facing and contributor-tool changes get an entry, CI-only plumbing does not,
   release-pipeline behaviour does. Mirror entries in `docs/source/changelog.md`.
 - Supported Python versions are listed in `noxfile.py`, `.github/workflows/test.yml`,
-  the `pyproject.toml` classifiers and `docs/source/development/testing.md`; change them
-  together. Supported Kibana versions follow
+  the `pyproject.toml` classifiers, `docs/source/development/testing.md` and
+  `PUBLISHING_GUIDE.md`; change them together. The `main` ruleset also requires a
+  `Unit/Lint/Type Python <v>` check for each version by name, and only the maintainer can
+  edit it: ask him to add or remove the check in the same change, or a removed version's
+  check never reports and every PR stays blocked. Supported Kibana versions follow
   [version-support.md](docs/source/development/version-support.md).
 
 ## Releases
@@ -85,13 +92,14 @@ The environment is described in
 [cloud-environment.md](docs/source/development/cloud-environment.md). Gotchas that have
 already cost time:
 
-- **Do not `source elastic-start-local/.env` before running tests.** Its empty
-  `ES_LOCAL_API_KEY` wins over the real key in `.env.local`, because
-  `examples/utils.py` loads both with `os.environ.setdefault`. The tests load the files
-  themselves.
+- **Do not export `elastic-start-local/.env` into your shell** (`set -a; source …` or
+  `export $(cat …)`) before running tests. Its empty `ES_LOCAL_API_KEY` then wins over the
+  real key in `.env.local`, because `examples/utils.py` loads both with
+  `os.environ.setdefault`, and an exported variable is already set. The tests load the
+  files themselves.
 - A git worktree needs `.venv` symlinked, `elastic-start-local/.env` and `.env.local`
   copied, and `PYTHONPATH=$PWD`.
 - Pushing tags is refused (HTTP 403); the maintainer pushes them.
 - GitHub's GraphQL API is refused, so `gh pr …` fails; use `gh api` REST calls.
-- Network access is an exact-host allowlist. A wildcard such as `*.readthedocs.org` does
-  not match the bare domain `readthedocs.org`.
+- Network access is a host allowlist. A wildcard such as `*.readthedocs.org` matches
+  subdomains only, not the bare domain `readthedocs.org`, which needs its own entry.
