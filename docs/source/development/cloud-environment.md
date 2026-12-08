@@ -368,8 +368,8 @@ its response envelope in 9.5" — a measured difference rather than a reading of
 - **Session expiry**: idle sessions are reclaimed. Reopening one provisions a fresh VM with the
   conversation history restored but no running stack.
 - **Push scope**: the GitHub proxy permits `git push` only to the session's current working
-  branch, and rejects GraphQL operations outside a pinned set for pull-request workflows. Use
-  `gh api repos/{owner}/{repo}/...` where a GraphQL-only API would otherwise be needed.
+  branch, and refuses GitHub's GraphQL API, so `gh pr …`, `gh issue …` and `gh repo view` fail.
+  Use the REST API through `gh api repos/{owner}/{repo}/...` instead.
 - **Architecture**: sessions are x86_64 Ubuntu 24.04 regardless of your own machine. Results
   from an aarch64 laptop are not a substitute for a run here, and vice versa.
 - **No IPv6, at all.** The Firecracker kernel is built without it: there is no
