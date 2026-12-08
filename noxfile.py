@@ -3,7 +3,7 @@
 import nox
 
 
-@nox.session(python=["3.11", "3.12", "3.13", "3.14"])
+@nox.session(python=["3.11", "3.12", "3.13", "3.14", "3.15"])
 def test(session):
     """Run unit tests with pytest across all supported Python versions."""
     session.install(".[dev,all]")

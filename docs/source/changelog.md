@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## Unreleased
 
+### Added
+
+- **Python 3.15 support.** kibana-py is now tested on Python 3.15 and lists it as supported. The minimum stays Python 3.11.
+
 (v0.7.1)=
 ## [0.7.1] - 2026-12-08
 
