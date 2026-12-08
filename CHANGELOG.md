@@ -9,10 +9,13 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-08
+
 ### Fixed
 
 - **Reconfiguring log forwarding no longer prints OpenTelemetry's "Overriding of current
-  LoggerProvider is not allowed" warning on every call.** OpenTelemetry keeps the first global
+  LoggerProvider is not allowed" warning on every call**
+  ([#149](https://github.com/pedro-angel/kibana-py/pull/149)). OpenTelemetry keeps the first global
   `LoggerProvider` ever set, but each `configure_opentelemetry(logs_enabled=True, ...)` call tried
   to set its own. kibana-py now sets the global only while none is set. If another module (an
   OpenTelemetry distro, `opentelemetry-instrument`, or the application) set one first, kibana-py
@@ -1249,7 +1252,8 @@ Initial release of kibana-py, a Python client library for the Kibana REST API.
 
 ---
 
-[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.7.1
 [0.7.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.7.0
 [0.6.4]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.4
 [0.6.3]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.3
