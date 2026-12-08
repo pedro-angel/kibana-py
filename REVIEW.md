@@ -35,24 +35,31 @@ most. If nothing survives verification, say so plainly: an empty review is a val
   raising a different exception needs a CHANGELOG entry under *Changed* or *Removed*, and a
   deprecation path unless the maintainer decided otherwise.
 - **Sync and async move together.** `kibana/_sync/` and `kibana/_async/` are maintained by hand
-  and must stay identical apart from `async`/`await`. A change to one without the other is 🔴.
-  `tests/unit/test_sync_async_parity.py` catches only part of this.
+  and must stay identical apart from `async`/`await` and the differences
+  `tests/unit/test_sync_async_parity.py` documents: async awaits
+  `self._maybe_validate_space(...)` and then builds the path, where sync passes
+  `validate_spaces=`, and the bodies listed in its `_BODY_DRIFT_ALLOWLIST`, each with a
+  reason. A change to one side without the other is 🔴. The test catches only part of this.
 - **Tests match the change.** New behaviour has a unit test; a bug fix has a test that fails
   without the fix. Tests that only assert a mock was called, without checking what was sent or
   returned, do not count.
 - **Error handling.** Errors from Kibana map to the hierarchy in `kibana/exceptions.py` and keep
-  the HTTP status, the response body and an actionable message. Nothing swallows exceptions.
+  the HTTP status, the response body and an actionable message. An exception is swallowed only
+  where the catch site says why (for example a best-effort version probe, or telemetry that must
+  never interrupt the caller).
 - **Spaces.** A client for a space-scoped Kibana API inherits `NamespaceClient` and builds its
   paths through it, as
   `docs/source/development/adding-space-support.md` describes; it does not hand-build
   `/s/{space_id}/` paths.
-- **Optional observability.** Code outside `kibana/observability/` never imports OpenTelemetry at
-  module level; the `observability` extra is optional and off by default, with zero overhead when
-  off.
+- **Optional observability.** Code outside `kibana/observability/` never imports OpenTelemetry.
+  Without the `observability` extra installed, importing and using kibana-py loads nothing from
+  OpenTelemetry. With it installed, telemetry stays off until configured, and the request path
+  adds no spans, exports or measurable latency while it is off. (Import time with the extra
+  installed but unused is a known open issue, not a reason to block a PR.)
 - **Versions have one source.** Supported Kibana versions come from `kibana/_compat.py`;
-  supported Python versions are listed in the places `AGENTS.md` names. A change to one
-  without the others is 🔴, and so is dropping a version without telling the maintainer to
-  remove its required check from the `main` ruleset.
+  supported Python versions are stated in the places `AGENTS.md` names, the floor included.
+  A change to one without the others is 🔴, and so is dropping a version without telling the
+  maintainer to remove its required check from the `main` ruleset.
 - **Docs and changelog.** User-visible changes update the docs under `docs/source/` and get a
   `CHANGELOG.md` entry mirrored in `docs/source/changelog.md`, following the Changelog Policy in
   `CONTRIBUTING.md`. A missing entry the policy requires is 🔴.

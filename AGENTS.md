@@ -41,10 +41,11 @@ open it; ask the maintainer instead.
      `Unit/Lint/Type` success with 0 skips on every supported Python at the same, clean
      commit. `integration_green` and `benchmark_green` have no CI substitute; they need
      Docker and the local stack on the host.
-   - Start the gate after the PR's CI has finished. Before that, CI cannot certify
-     `unit_green` yet and the gate reports it `BLOCKED`; rerunning only that criterion at
-     the same commit (`scripts/checks/definition-of-done.sh <config with only
-     unit_green required>`) is enough, and you say so in the verdict.
+   - Start the gate after the PR's CI has finished. Before that, a criterion the host blocks
+     (`unit_green` or `matrix_green`) cannot be certified by CI yet and stays `BLOCKED`;
+     rerunning only those criteria at the same commit
+     (`scripts/checks/definition-of-done.sh <config with only them required>`) is enough,
+     and you say so in the verdict.
    - The full gate takes about 35 minutes with the local stack up, longer than a cloud
      session's default 30-minute limit for a background command; give it a longer timeout.
      A run that dies on a time limit has no verdict; rerun it.
@@ -77,7 +78,9 @@ Merge discipline:
   release-pipeline behaviour does. Mirror entries in `docs/source/changelog.md`.
 - Supported Python versions are listed in `noxfile.py`, `.github/workflows/test.yml`,
   the `pyproject.toml` classifiers, `docs/source/development/testing.md` and
-  `PUBLISHING_GUIDE.md`; change them together. The `main` ruleset also requires a
+  `PUBLISHING_GUIDE.md`; change them together. The minimum version is also stated in
+  `pyproject.toml` (`requires-python`, black and ruff `target-version`, mypy
+  `python_version`), `README.md` and `CONTRIBUTING.md`; raising it changes all of them. The `main` ruleset also requires a
   `Unit/Lint/Type Python <v>` check for each version by name, and only the maintainer can
   edit it: ask him to add or remove the check in the same change, or a removed version's
   check never reports and every PR stays blocked. Supported Kibana versions follow
@@ -110,8 +113,9 @@ already cost time:
   copied, and `PYTHONPATH=$PWD`.
 - Pushing tags is refused (HTTP 403); the maintainer pushes them.
 - GitHub's GraphQL API is refused, so `gh pr …` fails; use `gh api` REST calls.
-- Disk is a fixed allowance of about 21 GiB, and each Kibana or Elasticsearch image is
-  about 2.5 GB. Remove the images of an old patch version before pulling a new pin, or
+- Disk is a fixed per-session allowance, so `df` can show free space that you cannot use;
+  "no space left on device" means the allowance is spent. Each Kibana or Elasticsearch image
+  is about 2.5 GB. Remove the images of an old patch version before pulling a new pin, or
   writes (git included) start failing.
 - Network access is a host allowlist. A wildcard such as `*.readthedocs.org` matches
   subdomains only, not the bare domain `readthedocs.org`, which needs its own entry.
