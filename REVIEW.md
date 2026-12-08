@@ -49,8 +49,8 @@ most. If nothing survives verification, say so plainly: an empty review is a val
   the HTTP status, the response body and an actionable message. An exception is swallowed only
   where the catch site says why (for example a best-effort version probe, or telemetry that must
   never interrupt the caller).
-- **Spaces.** A client for a space-scoped Kibana API inherits `NamespaceClient` and builds its
-  paths through it, as
+- **Spaces.** A client for a space-scoped Kibana API inherits `NamespaceClient`
+  (`AsyncNamespaceClient` on the async side) and builds its paths through it, as
   `docs/source/development/adding-space-support.md` describes; it does not hand-build
   `/s/{space_id}/` paths.
 - **Optional observability.** Code outside `kibana/observability/` never imports OpenTelemetry.

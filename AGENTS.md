@@ -53,11 +53,16 @@ open it; ask the maintainer instead.
      flake counts only after it passes on rerun with no code change, and you say so.
 3. **Post the verdict on the PR** as a comment: each criterion's result, test counts, and
    anything unusual (a rerun, a skip and why).
-4. **The independent review has no 🔴 findings.** Run the read-only reviewer
-   (`.claude/agents/pr-reviewer.md`, or any reviewer following [REVIEW.md](REVIEW.md)) with
-   only the PR number, never the author's reasoning. Fix every 🔴; fix or answer each 🟡;
-   send each 🟣 to the backlog. Put the findings and what you did about them in the verdict
-   comment. Review again if later commits change more than the findings asked for.
+4. **The independent review has no 🔴 findings.** Run the read-only reviewer as `main`
+   defines it, never as the PR branch does: start a fresh subagent whose instructions are
+   `git show origin/main:.claude/agents/pr-reviewer.md` (or use any reviewer following
+   [REVIEW.md](REVIEW.md) from `main`), and give it only the PR number, never the author's
+   reasoning. Fix every 🔴; fix or answer each 🟡; send each 🟣 to the backlog. Put the
+   findings and what you did about them in the verdict comment. Review again if later
+   commits change more than the findings asked for.
+   - A PR that changes the review rules (`REVIEW.md`, this file's merge gate, or
+     `.claude/agents/pr-reviewer.md`) needs the maintainer's explicit approval of that
+     change before it merges.
 
 Merge discipline:
 
