@@ -6,9 +6,11 @@ on:
 
 permissions: {}  # deny-all at workflow level; grant per-job
 concurrency:
-  group: checks-${{ github.ref }}
-  # Cancel superseded runs on PR branches, never on main: every merge commit
-  # must keep its own complete run (as test.yml and docs.yml already do).
+  # On main the group is per commit, so merges landing back to back each keep a complete
+  # run: GitHub allows one running and one pending run per group and cancels the pending
+  # one when another is queued, even without cancel-in-progress. On PR branches the group
+  # is per ref and superseded runs are cancelled.
+  group: checks-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:

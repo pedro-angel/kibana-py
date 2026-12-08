@@ -10,7 +10,11 @@ on:
 permissions: {}  # Deny all at workflow level; grant per-job below
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  # On main the group is per commit, so merges landing back to back each keep a complete
+  # run: GitHub allows one running and one pending run per group and cancels the pending
+  # one when another is queued, even without cancel-in-progress. On PR branches the group
+  # is per ref and superseded runs are cancelled.
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.head_ref || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
