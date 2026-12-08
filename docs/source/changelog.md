@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## Unreleased
 
+(v0.7.1)=
+## [0.7.1] - 2026-12-08
+
+### Fixed
+
+- **Reconfiguring log forwarding no longer prints OpenTelemetry's "Overriding of current LoggerProvider is not allowed" warning on every call.** kibana-py now sets OpenTelemetry's process-wide log provider only while none is set. If another module (an OpenTelemetry distro, `opentelemetry-instrument`, or your application) set one first, kibana-py leaves it in place. Log forwarding is unchanged.
+
+See the [root CHANGELOG](https://github.com/pedro-angel/kibana-py/blob/main/CHANGELOG.md) for full detail.
+
 (v0.7.0)=
 ## [0.7.0] - 2026-12-07
 
