@@ -2874,6 +2874,10 @@ class TestLogForwardingSetup:
         assert handlers == []
 
     @patch("kibana.observability.OTEL_LOGS_AVAILABLE", True)
+    @patch(
+        "kibana.observability._logging._global_logger_provider_is_unset",
+        return_value=True,
+    )
     @patch("kibana.observability.LoggerProvider")
     @patch("kibana.observability.set_logger_provider")
     @patch("kibana.observability._create_otlp_log_exporter_with_error_handling")
@@ -2886,6 +2890,7 @@ class TestLogForwardingSetup:
         mock_create_exporter,
         mock_set_provider,
         mock_provider_class,
+        _mock_global_unset,
     ):
         """Test successful log forwarding setup.
 
@@ -3125,6 +3130,86 @@ class TestLogForwardingSetup:
             check=True,
         )
         assert result.stdout.strip().splitlines()[-1] == "2", result.stderr
+
+    @staticmethod
+    def _run_reconfigures(preset_global: bool) -> subprocess.CompletedProcess:
+        """Configure log forwarding 4 times in a fresh interpreter.
+
+        Prints the log batch-thread count, then whether the global provider is
+        the one set before kibana-py (``preset``) or kibana-py's first
+        (``kibana-first``). OpenTelemetry's override warning goes to stderr.
+        """
+        script = textwrap.dedent(f"""
+            import contextlib, io, threading
+            from kibana.observability._imports import (
+                get_logger_provider, set_logger_provider, LoggerProvider,
+            )
+            from kibana.observability import configure_opentelemetry
+            import kibana.observability._logging as L
+
+            preset = LoggerProvider() if {preset_global!r} else None
+            if preset is not None:
+                set_logger_provider(preset)
+            first = None
+            with contextlib.redirect_stdout(io.StringIO()):
+                for _ in range(4):
+                    configure_opentelemetry(
+                        enabled=True,
+                        service_name="once-check",
+                        exporter="console",
+                        logs_enabled=True,
+                        logs_level="INFO",
+                        logs_loggers=["once.check"],
+                    )
+                    if first is None:
+                        first = L._created_log_handlers[0]._logger_provider
+            print(sum(t.name == "OtelBatchLogRecordProcessor"
+                      for t in threading.enumerate()))
+            owner = get_logger_provider()
+            print("preset" if owner is preset else
+                  "kibana-first" if owner is first else "other")
+            """)
+        return subprocess.run(
+            [sys.executable, "-c", script],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=True,
+        )
+
+    def test_reconfiguring_sets_the_global_provider_once(self):
+        """The first configuration becomes the global; later ones don't retry.
+
+        OpenTelemetry keeps the first provider ever set and logs "Overriding of
+        current LoggerProvider is not allowed" on every later call, which every
+        reconfiguration used to trigger.
+        """
+        result = self._run_reconfigures(preset_global=False)
+
+        threads, owner = result.stdout.strip().splitlines()[-2:]
+        assert owner == "kibana-first", result.stderr
+        assert threads == "2", result.stderr
+        assert "Overriding of current LoggerProvider" not in result.stderr
+
+    def test_a_provider_set_by_another_module_is_left_in_place(self):
+        """kibana-py never tries to replace a global another module set first.
+
+        None of kibana-py's providers is global then, so every replaced one is
+        shut down and only the current configuration's thread remains.
+        """
+        result = self._run_reconfigures(preset_global=True)
+
+        threads, owner = result.stdout.strip().splitlines()[-2:]
+        assert owner == "preset", result.stderr
+        assert threads == "1", result.stderr
+        assert "Overriding of current LoggerProvider" not in result.stderr
+
+    def test_global_provider_counts_as_set_without_the_logs_api(self):
+        """With no logs API there is nothing to set, so nothing is attempted."""
+        from kibana.observability._logging import _global_logger_provider_is_unset
+
+        with patch("kibana.observability._imports.get_logger_provider", None):
+            assert _global_logger_provider_is_unset() is False
 
 
 @pytest.mark.skipif(not OTEL_AVAILABLE, reason="OpenTelemetry not installed")

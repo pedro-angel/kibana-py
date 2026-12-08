@@ -9,6 +9,16 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Reconfiguring log forwarding no longer prints OpenTelemetry's "Overriding of current
+  LoggerProvider is not allowed" warning on every call.** OpenTelemetry keeps the first global
+  `LoggerProvider` ever set, but each `configure_opentelemetry(logs_enabled=True, ...)` call tried
+  to set its own. kibana-py now sets the global only while none is set. If another module (an
+  OpenTelemetry distro, `opentelemetry-instrument`, or the application) set one first, kibana-py
+  leaves it in place and does not try to replace it. Log forwarding is unchanged: kibana-py's
+  handlers use their own provider either way.
+
 ## [0.7.0] - 2026-12-07
 
 ### Changed
