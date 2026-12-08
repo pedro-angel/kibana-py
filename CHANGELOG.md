@@ -9,6 +9,14 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+### Added
+
+- **Python 3.15 support** ([#152](https://github.com/pedro-angel/kibana-py/pull/152)). Python
+  3.15 is now a supported, tested version: it is listed in the package classifiers and runs in
+  the CI test matrix (`test.yml`), the local `make test-python-matrix` nox sessions, and the
+  definition-of-done gate's CI evidence. The unit suite passes unchanged on 3.15.2, and every
+  dependency installs from published wheels. The minimum stays Python 3.11.
+
 ## [0.7.1] - 2026-12-08
 
 ### Fixed
