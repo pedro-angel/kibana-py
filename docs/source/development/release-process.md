@@ -38,6 +38,7 @@ Jobs, in order (source of truth: `release.yml`):
 | `integration` | `validate-release` | `contents: read` | Installs `.[dev,all,probe]`, provisions a live Elasticsearch + Kibana + APM stack (`scripts/ci-stack-up.sh`), and runs the integration suite (`make test-integration-ci`, i.e. `pytest -m "not flaky"`) as a **required release gate** — runs in parallel with `build`; a failing test here blocks publish. |
 | `publish-pypi` | `build` + `integration` (both explicit) | `contents: read`, `id-token: write` | Downloads `dist`, removes `*.json` (the SBOM is not a PyPI artifact), and publishes the wheel + sdist to PyPI via **OIDC trusted publishing** — no API token. Runs **before** the GitHub Release (see below). |
 | `publish-github-release` | `build` + `integration` + `publish-pypi` | `contents: write` | Downloads `dist`, creates the GitHub Release for the tag with auto-generated notes and attaches every `dist/*` file (wheel, sdist, SBOM). |
+| `Verify Read the Docs build` fails | RTD's `stable` build of the tag failed (its image, `.readthedocs.yaml`, or the PDF/ePub formats, none of which `make docs` covers), or never finished | Open the build link in the job log, fix the docs in a PR, and merge. RTD rebuilds `stable` on the next tag; to rebuild now, use "Build version" on the RTD dashboard. The package is already published, so don't delete the tag. |
 
 **Why PyPI publishes first.** Earlier releases (the 0.1.x line, April 2026) hit this
 exact ordering hazard: CI runs for tags `v0.1.3` through `v0.1.8` each show
@@ -94,6 +95,13 @@ One-time setup is an RTD project
 by a maintainer with admin access to the RTD account that owns `kibana-py`. After the
 first tag, confirm in the RTD dashboard that the new version built and is activated, and
 that `stable` points at it.
+
+Each release run then checks this for you: its last job, **Verify Read the Docs build**,
+waits up to 30 minutes for RTD's `stable` build of the tagged commit and fails if that
+build failed or never finished. It reads RTD's public builds API
+(`https://readthedocs.org/api/v3/projects/kibana-py/versions/stable/builds/`), which
+needs no token. The job runs after PyPI and the GitHub Release are published, so a red
+result means the docs need fixing, not that the release did not ship.
 
 ### Local tools
 
@@ -205,8 +213,9 @@ gh run watch "$(gh run list --workflow release.yml --limit 1 --json databaseId -
 
 - **GitHub Release:** a release for `vX.Y.Z` exists with generated notes and the wheel,
   sdist, and `sbom.cdx.json` attached.
-- **Read the Docs:** the tagged version built successfully and is activated; the version
-  selector shows it and `stable` points at it.
+- **Read the Docs:** the release run's **Verify Read the Docs build** job passed (the
+  `stable` build of the tagged commit succeeded); the version selector shows it and
+  `stable` points at it.
 
 ## If a job fails
 

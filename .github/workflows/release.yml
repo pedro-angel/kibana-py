@@ -201,3 +201,54 @@ jobs:
         with:
           generate_release_notes: true
           files: dist/*
+
+  verify-docs:
+    # Read the Docs builds `stable` from the tag via its own webhook, outside GitHub
+    # Actions, so nothing else in CI sees a failed RTD build (its GitHub check suites
+    # stay queued). `make docs` in the gate builds the same sources locally, but not
+    # RTD's image, `.readthedocs.yaml`, or the PDF/ePub formats. This job waits for
+    # the `stable` build of this exact commit and fails the release run if it failed.
+    # The public v3 builds API needs no token. Runs after publishing, so a red result
+    # here means "docs need fixing", never "the release did not ship".
+    name: Verify Read the Docs build
+    needs: publish-github-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions: {}
+    steps:
+      - name: Wait for the stable docs build of this commit
+        env:
+          RTD_PROJECT: kibana-py
+          RTD_VERSION: stable
+          COMMIT: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, time, urllib.request
+
+          project, version, commit = os.environ["RTD_PROJECT"], os.environ["RTD_VERSION"], os.environ["COMMIT"]
+          url = f"https://readthedocs.org/api/v3/projects/{project}/versions/{version}/builds/?limit=10"
+          deadline = time.monotonic() + 30 * 60
+          while True:
+              try:
+                  with urllib.request.urlopen(url, timeout=30) as resp:
+                      builds = json.load(resp)["results"]
+              except Exception as exc:  # transient network/API error: keep waiting
+                  print(f"RTD API not reachable yet: {exc}")
+                  builds = []
+              build = next((b for b in builds if b.get("commit") == commit), None)
+              if build is None:
+                  print(f"No {version} build for {commit[:7]} yet")
+              elif build["state"]["code"] != "finished":
+                  print(f"Build {build['id']} is {build['state']['code']}")
+              else:
+                  link = build["urls"]["build"]
+                  if build["success"]:
+                      print(f"Read the Docs {version} built {commit[:7]} successfully: {link}")
+                      sys.exit(0)
+                  print(f"::error::Read the Docs {version} build failed for {commit[:7]}: {link} {build.get('error', '')}")
+                  sys.exit(1)
+              if time.monotonic() > deadline:
+                  print(f"::error::No finished Read the Docs {version} build for {commit[:7]} within 30 minutes. Check the RTD dashboard.")
+                  sys.exit(1)
+              time.sleep(30)
+          PY
