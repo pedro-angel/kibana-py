@@ -112,6 +112,21 @@ class TestAsyncVisualizationsGetAll:
         target = mock_async_transport.perform_request.call_args[1]["target"]
         assert "search_fields=title&search_fields=title" in target
 
+    async def test_get_all_empty_fields_list_sends_no_parameter(
+        self, mock_async_transport, mock_response
+    ):
+        """No spelling of an empty array is accepted by both lines, so none is sent."""
+        mock_async_transport.perform_request.return_value = mock_response(
+            body={"data": [], "meta": {"page": 1, "per_page": 20, "total": 0}}
+        )
+        client = AsyncKibana(_transport=mock_async_transport)
+
+        await client.visualizations.get_all(query="x", fields=[], search_fields=[])
+
+        target = mock_async_transport.perform_request.call_args[1]["target"]
+        assert "fields" not in target
+        assert "query=x" in target
+
     async def test_get_all_space_scoped(self, mock_async_transport, mock_response):
         mock_async_transport.perform_request.return_value = mock_response(
             body={"data": [], "meta": {"page": 1, "per_page": 20, "total": 0}}

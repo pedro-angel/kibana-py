@@ -41,6 +41,7 @@ authored by hand twice. They are handled in exactly one of two ways:
 | `elastic-start-local/.env.example` (`ES_LOCAL_VERSION`) | **checked** against the newest pin |
 | `scripts/cloud-setup.sh` (pre-pull default) | **checked** against all pins, newest first |
 | `README.md` "Version support" table | **checked** row by row |
+| The sentence naming the tested pins in `README.md`, `docs/source/quickstart.md` and `examples/README.md` | **checked** |
 | `docs/source/development/cloud-environment.md` env block | **checked** |
 
 The set also ships in the wheel, because it answers a runtime question:

@@ -5,7 +5,8 @@ Streams Management Example
 This example shows the minimal code needed to:
 1. Enable streams (idempotent) and list the wired root streams
 2. Fork a child stream off the ``logs.ecs`` root with a routing condition
-3. Add a significant-events query and read the significant events
+3. Add a significant-events query and read the significant events (Kibana 9.5;
+   skipped on 9.6, which has no public route for them)
 4. Export the stream's content pack (ZIP)
 5. Clean up (delete the child stream, restore the enabled state)
 
@@ -20,7 +21,7 @@ from datetime import UTC, datetime, timedelta
 from utils import get_kibana_config
 
 from kibana import Kibana
-from kibana.exceptions import NotFoundError
+from kibana.exceptions import KibanaVersionError, NotFoundError
 
 ROOT = "logs.ecs"
 CHILD = f"{ROOT}.kbnpyexample"
@@ -56,25 +57,36 @@ def main():
         )
         print(f"Forked child stream {CHILD}")
 
-        # 3. Add a significant-events query and read significant events
+        # 3. Add a significant-events query and read significant events.
+        #    Kibana 9.6 took these routes off the public API; there the client
+        #    raises KibanaVersionError before sending anything, instead of the
+        #    bare 404 the server would answer.
         esql = f'FROM {CHILD}, {CHILD}.* METADATA _id, _source | WHERE message LIKE "*error*"'
-        client.streams.upsert_query(
-            name=CHILD,
-            query_id="kbnpy-example-errors",
-            title="Error messages",
-            esql=esql,
-            description="Log lines mentioning errors",
-        )
-        # The time range must be ISO 8601 timestamps (relative "now-24h"
-        # syntax is not accepted by this API)
-        now = datetime.now(UTC)
-        events = client.streams.get_significant_events(
-            name=CHILD,
-            from_=(now - timedelta(hours=24)).isoformat(),
-            to=now.isoformat(),
-            bucket_size="1h",
-        )
-        print(f"Significant-events queries: {len(events.body['significant_events'])}")
+        try:
+            client.streams.upsert_query(
+                name=CHILD,
+                query_id="kbnpy-example-errors",
+                title="Error messages",
+                esql=esql,
+                description="Log lines mentioning errors",
+            )
+            # The time range must be ISO 8601 timestamps (relative "now-24h"
+            # syntax is not accepted by this API)
+            now = datetime.now(UTC)
+            events = client.streams.get_significant_events(
+                name=CHILD,
+                from_=(now - timedelta(hours=24)).isoformat(),
+                to=now.isoformat(),
+                bucket_size="1h",
+            )
+            print(
+                f"Significant-events queries: {len(events.body['significant_events'])}"
+            )
+        except KibanaVersionError as exc:
+            print(
+                f"Skipping significant-events queries: Kibana {exc.server_version} "
+                f"has no public route for them (last on {', '.join(exc.available_on)})"
+            )
 
         # 4. Export the stream's content pack (a ZIP archive)
         exported = client.streams.export_content(

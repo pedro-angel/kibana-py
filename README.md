@@ -9,7 +9,7 @@
 
 > **Disclaimer:** This is an independent, community-driven project and is **not** officially affiliated with, endorsed by, or supported by Elastic N.V. or any of its subsidiaries. "Kibana" and "Elasticsearch" are trademarks of Elastic N.V. This project is provided "as is", without warranty of any kind. Use it at your own risk. See the [Disclaimer](#disclaimer) section and the [LICENSE](LICENSE) for full details.
 
-A Python client library for the Kibana REST API with **complete platform, Fleet, and Security Solution API coverage** — 39 namespaces, 610 endpoints, sync and async. Built following the design patterns of the [elasticsearch-py](https://github.com/elastic/elasticsearch-py) client, and verified live against **Kibana 9.5.7 and 9.4.10** — see [Version support](#version-support).
+A Python client library for the Kibana REST API with **complete platform, Fleet, and Security Solution API coverage** — 39 namespaces, 610 endpoints, sync and async. Built following the design patterns of the [elasticsearch-py](https://github.com/elastic/elasticsearch-py) client, and verified live against **Kibana 9.6.0 and 9.5.7** — see [Version support](#version-support).
 
 Headline feature: first-class support for the **new Kibana Dashboards HTTP API** (`client.dashboards`, technical preview in 9.4) and its sibling **Visualizations HTTP API** (`client.visualizations`) — manage dashboards and Lens visualizations through a real, documented data model instead of opaque saved objects.
 
@@ -273,9 +273,10 @@ to work but are not tested.
 | 9.6.x | 9.6.0 | Supported; the release gate blocks on it |
 | 9.5.x | 9.5.7 | Supported; the release gate blocks on it |
 
-Kibana 9.4 left the supported set on 2026-12-09, when 9.6 joined it. The client still
-talks to a 9.4 server exactly as it did — nothing was removed — but 9.4 is no longer
-tested, and `is_supported("9.4.10")` is now `False`.
+Kibana 9.4 left the supported set on 2026-12-09, when 9.6 joined it. Nothing was
+removed and no version gate changed for a 9.4 server, but 9.4 is no longer tested, and
+`is_supported("9.4.10")` is now `False`. One request did change for every server, 9.4
+included: the `fields` encoding described below, which was not run against 9.4.
 
 Kibana 9.6 took the significant-events query routes off the public Streams API. Five
 `client.streams` methods that work on 9.5 are refused on 9.6; see

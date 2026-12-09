@@ -34,8 +34,9 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
   9.5 / 9.4 to **9.6 / 9.5**, tested at 9.6.0 and 9.5.7, following the two-line policy.
   `kibana.SUPPORTED_VERSIONS` is now `(("9.6", "9.6.0"), ("9.5", "9.5.7"))`,
   `is_supported("9.6.0")` is `True` and `is_supported("9.4.10")` is `False`. Nothing was
-  removed from the client: against a 9.4 server every call behaves as it did in 0.7.1, but
-  9.4 is no longer tested or release-gated. Both pins were run live end to end; the result is
+  removed from the client and no version gate changed for a 9.4 server, but 9.4 is no longer
+  tested or release-gated; the `fields` encoding change below reaches 9.4 too and was not run
+  against it. Both pins were run live end to end; the result is
   in `docs/evidence/multi-version-9.5.7-9.6.0.md`, and the dated decision for each line is in
   `docs/source/development/version-support.md`.
 
@@ -53,14 +54,21 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ### Fixed
 
-- **`visualizations.get_all(fields=...)` and `search_fields=...` work on Kibana 9.6**
-  ([#158](https://github.com/pedro-angel/kibana-py/pull/158)). The client sent these arrays
-  as a JSON string (`fields=["title"]`), which 9.5 accepts and 9.6.0 rejects with
-  `400 expected array, received string`. They are now sent as repeated keys
+- **`visualizations.get_all(fields=...)` works on Kibana 9.6**
+  ([#158](https://github.com/pedro-angel/kibana-py/pull/158)). The client sent the `fields`
+  and `search_fields` arrays as a JSON string (`fields=["title"]`), which 9.5 accepts and
+  9.6.0 rejects with `400 expected array, received string`. They are now sent as repeated keys
   (`fields=title&fields=description`), which both lines accept; a single field is sent twice,
   because one occurrence of a key reaches either server as a string. The arguments callers
-  pass are unchanged. `search_fields` still fails with a server-side `500` on both lines,
-  whatever the encoding.
+  pass are unchanged, except that an empty list now sends no parameter at all.
+  `search_fields` still fails with a server-side `500` on both lines, whatever the encoding.
+
+- **`make versions` checks the sentences that name the tested pins**
+  ([#158](https://github.com/pedro-angel/kibana-py/pull/158)). The README's opening line, the
+  quickstart prerequisites and `examples/README.md` each name the tested Kibana patches in
+  prose, outside the table the gate already checked; `examples/README.md` had been four pin
+  moves behind. `scripts/checks/supported-versions.py` now fails when one of them disagrees
+  with `kibana/_compat.py`, or when the sentence can no longer be found.
 
 ## [0.7.1] - 2026-12-08
 

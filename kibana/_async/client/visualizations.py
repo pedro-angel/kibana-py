@@ -25,6 +25,9 @@ def _string_array(value: str | list[str]) -> list[str]:
     server as a string, not as a one-element array; the server treats the
     duplicate as the same field.
 
+    An empty list yields no values, and the parameter is then left out of the
+    request: there is no spelling of an empty array that both lines accept.
+
     :param value: A single field name or a list of field names
     :return: The values to send as repeated keys (never exactly one)
     """
