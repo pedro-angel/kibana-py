@@ -235,7 +235,7 @@ fails here and is not a valid smoke test. The Elastic stack pulls nothing from H
 ### Environment variables
 
 ```text
-KIBANA_PY_STACK_VERSIONS=9.5.7 9.4.10
+KIBANA_PY_STACK_VERSIONS=9.6.0 9.5.7
 KIBANA_PY_PULL_BUDGET=210
 ES_LOCAL_MEMLOCK=8388608
 ```

@@ -40,6 +40,50 @@ STATUS_95 = {
     "version": {"number": "9.5.2"},
     "status": {"overall": {"level": "available"}},
 }
+STATUS_96 = {
+    "version": {"number": "9.6.0"},
+    "status": {"overall": {"level": "available"}},
+}
+
+# The five significant-events query methods Kibana 9.6 no longer routes publicly
+# (docs/evidence/multi-version-9.5.7-9.6.0.md), each with a minimal valid call and
+# the path it would have requested.
+_QUERY = {"id": "q1", "title": "t", "description": "d", "esql": {"query": "FROM x"}}
+QUERY_CALLS = {
+    "get_queries": (
+        lambda streams: streams.get_queries(name="logs.ecs.app"),
+        "/api/streams/logs.ecs.app/queries",
+    ),
+    "bulk_queries": (
+        lambda streams: streams.bulk_queries(
+            name="logs.ecs.app", operations=[{"delete": {"id": "q1"}}]
+        ),
+        "/api/streams/logs.ecs.app/queries/_bulk",
+    ),
+    "upsert_query": (
+        lambda streams: streams.upsert_query(
+            name="logs.ecs.app",
+            query_id="q1",
+            title="t",
+            description="d",
+            esql="FROM x",
+        ),
+        "/api/streams/logs.ecs.app/queries/q1",
+    ),
+    "delete_query": (
+        lambda streams: streams.delete_query(name="logs.ecs.app", query_id="q1"),
+        "/api/streams/logs.ecs.app/queries/q1",
+    ),
+    "get_significant_events": (
+        lambda streams: streams.get_significant_events(
+            name="logs.ecs.app",
+            from_="2026-07-01T00:00:00.000Z",
+            to="2026-07-02T00:00:00.000Z",
+            bucket_size="1h",
+        ),
+        "/api/streams/logs.ecs.app/significant_events",
+    ),
+}
 
 
 def _response(body, status=200):
@@ -397,8 +441,9 @@ class TestCapabilityGate:
         self, client, mock_transport
     ):
         """The version lookup stays off every call path that does not need it."""
-        mock_transport.perform_request.return_value = _response({"queries": []})
-        client.streams.get_queries(name="logs.ecs.app")
+        mock_transport.perform_request.return_value = _response({"streams": []})
+        client.streams.get_all()
+        client.streams.get(name="logs.ecs.app")
         targets = [
             _target(call) for call in mock_transport.perform_request.call_args_list
         ]
@@ -446,3 +491,82 @@ class TestCapabilityGate:
                 from_="2026-07-01T00:00:00.000Z",
                 to="2026-07-02T00:00:00.000Z",
             )
+
+
+class TestQueryRoutesGate:
+    """The significant-events query routes: public through 9.5, gone in 9.6."""
+
+    @pytest.mark.parametrize("method", sorted(QUERY_CALLS))
+    def test_refused_on_96_before_anything_is_sent(
+        self, client, mock_transport, method
+    ):
+        call, _path = QUERY_CALLS[method]
+        _on_version(mock_transport, STATUS_96)
+        with pytest.raises(KibanaVersionError) as excinfo:
+            call(client.streams)
+        assert excinfo.value.capability == f"streams.{method}"
+        assert excinfo.value.server_version == "9.6.0"
+        assert excinfo.value.available_on == ("9.4", "9.5")
+        assert "internal routes" in str(excinfo.value)
+        targets = [
+            _target(call_) for call_ in mock_transport.perform_request.call_args_list
+        ]
+        assert targets == ["/api/status"]
+
+    @pytest.mark.parametrize("method", sorted(QUERY_CALLS))
+    def test_sent_on_95(self, client, mock_transport, method):
+        call, path = QUERY_CALLS[method]
+        _on_version(mock_transport, STATUS_95, {"queries": []})
+        call(client.streams)
+        targets = [
+            _target(call_) for call_ in mock_transport.perform_request.call_args_list
+        ]
+        assert targets == ["/api/status", path]
+
+    @pytest.mark.parametrize("method", sorted(QUERY_CALLS))
+    def test_sent_when_the_version_is_unknown(self, client, mock_transport, method):
+        """Fails open, like every other gate: the server answers for itself."""
+        call, path = QUERY_CALLS[method]
+        _on_version(mock_transport, {"status": {}}, {"queries": []})
+        call(client.streams)
+        targets = [
+            _target(call_) for call_ in mock_transport.perform_request.call_args_list
+        ]
+        assert path in targets
+
+    def test_the_version_is_looked_up_once_across_calls(self, client, mock_transport):
+        _on_version(mock_transport, STATUS_95, {"queries": []}, {"queries": []})
+        client.streams.get_queries(name="logs.ecs.app")
+        client.streams.get_queries(name="logs.ecs.app")
+        targets = [
+            _target(call_) for call_ in mock_transport.perform_request.call_args_list
+        ]
+        assert targets.count("/api/status") == 1
+
+    def test_upsert_omits_queries_on_96(self, client, mock_transport):
+        _on_version(mock_transport, STATUS_96, {"acknowledged": True})
+        client.streams.upsert(name="logs.ecs.app", stream={"type": "wired"})
+        body = mock_transport.perform_request.call_args[1]["body"]
+        assert "queries" not in body
+
+    def test_passing_queries_on_96_is_refused_without_a_false_alternative(
+        self, client, mock_transport
+    ):
+        """The hint must not send a 9.6 caller to methods 9.6 also lacks."""
+        _on_version(mock_transport, STATUS_96)
+        with pytest.raises(KibanaVersionError) as excinfo:
+            client.streams.upsert(
+                name="logs.ecs.app", stream={"type": "wired"}, queries=[_QUERY]
+            )
+        assert "9.6 has no public route" in str(excinfo.value)
+
+    @pytest.mark.parametrize("method", sorted(QUERY_CALLS))
+    async def test_async_refused_on_96(
+        self, async_client, mock_async_transport, method
+    ):
+        call, _path = QUERY_CALLS[method]
+        mock_async_transport.perform_request.return_value = _response(STATUS_96)
+        with pytest.raises(KibanaVersionError) as excinfo:
+            await call(async_client.streams)
+        assert excinfo.value.capability == f"streams.{method}"
+        assert mock_async_transport.perform_request.call_count == 1

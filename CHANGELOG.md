@@ -29,6 +29,29 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ### Changed
 
+- **Kibana 9.6 is supported; Kibana 9.4 is no longer in the supported set**
+  ([#158](https://github.com/pedro-angel/kibana-py/pull/158)). The supported set moves from
+  9.5 / 9.4 to **9.6 / 9.5**, tested at 9.6.0 and 9.5.7, following the two-line policy.
+  `kibana.SUPPORTED_VERSIONS` is now `(("9.6", "9.6.0"), ("9.5", "9.5.7"))`,
+  `is_supported("9.6.0")` is `True` and `is_supported("9.4.10")` is `False`. Nothing was
+  removed from the client and no version gate changed for a 9.4 server, but 9.4 is no longer
+  tested or release-gated; the `fields` encoding change below reaches 9.4 too and was not run
+  against it. Both pins were run live end to end; the result is
+  in `docs/evidence/multi-version-9.5.7-9.6.0.md`, and the dated decision for each line is in
+  `docs/source/development/version-support.md`.
+
+- **Five `client.streams` methods raise `KibanaVersionError` on Kibana 9.6**
+  ([#158](https://github.com/pedro-angel/kibana-py/pull/158)). Kibana 9.6 removed the
+  significant-events query routes from the public Streams API; their successors are internal
+  routes this client does not call. `get_queries()`, `bulk_queries()`, `upsert_query()`,
+  `delete_query()` and `get_significant_events()` are refused on 9.6 before any request is
+  sent, naming the lines that do route them, where 9.6 itself answers a bare `404`. They are
+  unchanged on 9.5. The first call to one of them on a client now makes one cached
+  `GET /api/status` request to learn the server version, as `upsert()` and the two methods
+  gated in 0.6.0 already did. `streams.upsert()` omits `queries` on 9.6 as it does on 9.5,
+  and the error raised when `queries` is passed no longer points 9.6 callers at methods 9.6
+  does not have.
+
 - **A fresh clone works without the session hook**
   ([#157](https://github.com/pedro-angel/kibana-py/pull/157)). Every `make` target that runs
   a `.venv` tool now builds `.venv` on first use, and `make stack-start` and `make dod` start
@@ -37,9 +60,31 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
   neither. The hook stays for standalone sessions and now calls the same code. An existing
   `.venv` made before this change is rebuilt once, because it lacks the marker that
   `make setup` now writes when it finishes.
+
 - **Commit rules are enforced.** `make setup` now installs the `commit-msg` hook that checks
   the conventional subject and provenance trailer, and the `pre-commit` CI job checks every
   commit a PR adds. Before, `make setup` installed only the pre-commit and pre-push hooks.
+
+### Fixed
+
+- **`visualizations.get_all(fields=...)` is no longer rejected by Kibana 9.6**
+  ([#158](https://github.com/pedro-angel/kibana-py/pull/158)). The client sent the `fields`
+  and `search_fields` arrays as a JSON string (`fields=["title"]`), which 9.5 accepts and
+  9.6.0 rejects with `400 expected array, received string`. They are now sent as repeated keys
+  (`fields=title&fields=description`), which both lines accept; a single field is sent twice,
+  because one occurrence of a key reaches either server as a string. The arguments callers
+  pass are unchanged, except that an empty list now sends no parameter at all.
+  This fixes the request, not the endpoint: on 9.6.0 a `fields` search that matches existing
+  objects still fails with a server-side `500`, as it did on 9.4, and `search_fields` fails
+  with a `500` on both lines whatever the encoding.
+
+- **`make versions` checks the sentences that name the tested pins**
+  ([#158](https://github.com/pedro-angel/kibana-py/pull/158)). The README's opening line, the
+  quickstart prerequisites and `examples/README.md` each name the tested Kibana patches in
+  prose, outside the table the gate already checked; `examples/README.md` had been four pin
+  moves behind. `scripts/checks/supported-versions.py` now fails when one of them disagrees
+  with `kibana/_compat.py`, or when the sentence can no longer be found.
+
 ## [0.7.1] - 2026-12-08
 
 ### Fixed

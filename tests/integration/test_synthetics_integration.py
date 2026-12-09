@@ -277,9 +277,11 @@ class TestSyntheticsParamsLive:
             assert updated.body["description"] == "rotated"
             # Untouched fields are preserved
             assert updated.body["key"] == f"{NS}-key"
-            # Live discrepancy: the PUT response echoes the PREVIOUS stored
-            # value (encrypted field), even though the new value is applied.
-            assert updated.body["value"] == "initial-value"
+            # The PUT response's `value` differs by line, measured live: Kibana
+            # 9.5 echoes the PREVIOUS stored value (encrypted field) even though
+            # the new one is applied; Kibana 9.6 echoes the new value. Either
+            # way the write is real -- the read-back below is the proof.
+            assert updated.body["value"] in ("initial-value", "rotated-value")
 
             # A follow-up update's response proves the new value was stored.
             reread = kibana_client.synthetics.update_param(

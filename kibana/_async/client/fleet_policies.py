@@ -1165,8 +1165,9 @@ class AsyncFleetPoliciesClient(AsyncNamespaceClient):
         Tears down the agentless deployment and deletes the backing package
         policy.
 
-        Note: both supported lines answer an unknown policy id with a 404
-        (measured on 9.4.7 and 9.5.4), wording it differently on each. Kibana
+        Note: Kibana answers an unknown policy id with a 404 (measured on
+        9.4.7 and 9.5.4, worded differently on each; the 9.6.0 suite run
+        agrees). Kibana
         9.4.5 and 9.5.2 answered 200 with the echoed id, an idempotent delete.
 
         Args:

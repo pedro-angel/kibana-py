@@ -47,9 +47,9 @@ class TestVisualizationsClientInitialization:
         assert client.visualizations is client.visualizations
 
     def test_string_array_encoding(self):
-        assert _string_array("title") == '["title"]'
-        assert _string_array(["title"]) == '["title"]'
-        assert _string_array(["title", "description"]) == '["title","description"]'
+        assert _string_array("title") == ["title", "title"]
+        assert _string_array(["title"]) == ["title", "title"]
+        assert _string_array(["title", "description"]) == ["title", "description"]
 
 
 class TestVisualizationsGetAll:
@@ -88,10 +88,11 @@ class TestVisualizationsGetAll:
         path, _, qs = target.partition("?")
         assert path == "/api/visualizations"
         assert "query=kbnpy%2A" in qs or "query=kbnpy*" in qs
-        # Array params are encoded as JSON array strings (live 9.4.3 rejects
-        # single bare values with a 400).
-        assert "search_fields=%5B%22title%22%5D" in qs
-        assert "fields=%5B%22title%22%2C%22description%22%5D" in qs
+        # Array params go as repeated keys, the one spelling 9.5 and 9.6 both
+        # accept; a single entry is sent twice so it still arrives as an array.
+        assert "search_fields=title&search_fields=title" in qs
+        assert "&fields=title&fields=description" in qs
+        assert "%5B" not in qs
         assert "page=2" in qs
         assert "per_page=50" in qs
 
@@ -104,7 +105,23 @@ class TestVisualizationsGetAll:
         client.visualizations.get_all(query="x", search_fields="title")
 
         target = mock_transport.perform_request.call_args[1]["target"]
-        assert "search_fields=%5B%22title%22%5D" in target
+        assert "search_fields=title&search_fields=title" in target
+
+    def test_get_all_empty_fields_list_sends_no_parameter(
+        self, mock_transport, mock_response
+    ):
+        """No spelling of an empty array is accepted by both lines, so none is sent."""
+        mock_transport.perform_request.return_value = mock_response(
+            body={"data": [], "meta": {"page": 1, "per_page": 20, "total": 0}}
+        )
+        client = Kibana(_transport=mock_transport)
+
+        assert _string_array([]) == []
+        client.visualizations.get_all(query="x", fields=[], search_fields=[])
+
+        target = mock_transport.perform_request.call_args[1]["target"]
+        assert "fields" not in target
+        assert "query=x" in target
 
     def test_get_all_space_scoped(self, mock_transport, mock_response):
         mock_transport.perform_request.return_value = mock_response(
