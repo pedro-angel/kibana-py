@@ -44,10 +44,17 @@ class TestTelemetryOverhead:
     """Test telemetry performance overhead."""
 
     def test_telemetry_enabled_vs_disabled_overhead(self, performance_test_config):
-        """Test performance overhead when telemetry is enabled vs disabled."""
+        """Test performance overhead when telemetry is enabled vs disabled.
+
+        Each request takes about 20 ms, so a few slow requests can move a
+        mean of 10 far enough to fail the ratio check with no regression (the
+        0.8.0 gate saw 1.86x, then a pass on rerun). The test therefore takes
+        five times as many samples and compares medians, which a few outliers
+        cannot move. The limits it checks are unchanged.
+        """
         from kibana.observability import KibanaInstrumentor, configure_opentelemetry
 
-        num_iterations = performance_test_config["num_iterations"]
+        num_iterations = performance_test_config["num_iterations"] * 5
         warmup_iterations = performance_test_config["warmup_iterations"]
 
         # Test with telemetry disabled
@@ -100,13 +107,15 @@ class TestTelemetryOverhead:
             instrumentor.disable()
 
         # Calculate statistics
-        disabled_mean = statistics.mean(disabled_times)
-        enabled_mean = statistics.mean(enabled_times)
-        overhead_ratio = enabled_mean / disabled_mean if disabled_mean > 0 else 1
-        absolute_overhead = (enabled_mean - disabled_mean) * 1000  # Convert to ms
+        disabled_median = statistics.median(disabled_times)
+        enabled_median = statistics.median(enabled_times)
+        overhead_ratio = enabled_median / disabled_median if disabled_median > 0 else 1
+        absolute_overhead = (enabled_median - disabled_median) * 1000  # Convert to ms
 
-        print(f"Disabled mean: {disabled_mean*1000:.2f}ms")
-        print(f"Enabled mean: {enabled_mean*1000:.2f}ms")
+        print(
+            f"Disabled median: {disabled_median*1000:.2f}ms (n={len(disabled_times)})"
+        )
+        print(f"Enabled median: {enabled_median*1000:.2f}ms (n={len(enabled_times)})")
         print(f"Overhead ratio: {overhead_ratio:.2f}x")
         print(f"Absolute overhead: {absolute_overhead:.2f}ms")
 
