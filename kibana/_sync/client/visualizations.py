@@ -95,16 +95,17 @@ class VisualizationsClient(NamespaceClient):
             query: Text to match against ``search_fields``. Supports simple
                 query syntax (e.g. trailing ``*`` wildcards).
             search_fields: Attribute field(s) the ``query`` is matched
-                against (e.g. ``["title"]``). Note: on live Kibana 9.4.3 this
-                parameter triggers a ``500 Internal Server Error`` (server-side
-                bug in the technical preview API); prefer ``query`` alone until
-                fixed upstream.
+                against (e.g. ``["title"]``). Note: on live Kibana 9.5.7 and
+                9.6.0 this parameter triggers a ``500 Internal Server Error``
+                (server-side bug in the technical preview API, present since
+                9.4); prefer ``query`` alone until fixed upstream.
             fields: Attribute field(s) to return in the ``data`` payload of
                 each result (e.g. ``["title"]``); omit to return the full
-                visualization configuration. Note: on live Kibana 9.4.3 this
-                parameter triggers a ``500 Internal Server Error`` whenever
-                the search matches existing objects (server-side bug in the
-                technical preview API).
+                visualization configuration. Note: on live Kibana 9.6.0 this
+                parameter passes validation but triggers a ``500 Internal
+                Server Error`` whenever the search matches existing objects
+                (server-side bug in the technical preview API, first seen on
+                9.4.3; not re-measured with matching objects on 9.5.7).
             page: Page number (default 1).
             per_page: Results per page (default 20, maximum 1000).
             space_id: Optional space ID to scope the operation to.

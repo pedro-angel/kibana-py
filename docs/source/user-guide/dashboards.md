@@ -406,7 +406,7 @@ client.visualizations.delete(id=viz_id)
 ```
 
 :::{warning}
-On live Kibana 9.4.3 the `search_fields` and `fields` query parameters of `client.visualizations.get_all()` trigger server-side `500 Internal Server Error` responses (a bug in the tech-preview API). Prefer the `query` parameter alone until this is fixed upstream. Also note that the created `data` echoed back is *normalized*: the server fills defaults (sampling, styling, `data_source.time_field`) and does not echo the request `query` filter verbatim.
+The `search_fields` and `fields` query parameters of `client.visualizations.get_all()` trigger server-side `500 Internal Server Error` responses (a bug in the tech-preview API, first seen on Kibana 9.4.3 and still present on 9.6.0: `search_fields` always, `fields` whenever the search matches existing objects). Prefer the `query` parameter alone until this is fixed upstream. Also note that the created `data` echoed back is *normalized*: the server fills defaults (sampling, styling, `data_source.time_field`) and does not echo the request `query` filter verbatim.
 :::
 
 ## Next Steps

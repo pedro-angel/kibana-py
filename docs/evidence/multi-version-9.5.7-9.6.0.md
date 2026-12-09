@@ -96,6 +96,11 @@ and the sibling 404s, not on a call of their own.
 
 One spelling is accepted by both lines, so this needs no version check.
 
+Accepted is not the same as working. With one matching visualization on 9.6.0, through the
+client after the change: `get_all(query=<title>*)` → 200, total 1; with `fields=["title"]`
+or `fields=["title", "description"]` → 500; with `search_fields=["title"]` → 500. That is
+the server-side bug first recorded on 9.4.3. The matching case was not measured on 9.5.7.
+
 **Absorbed by:** `_string_array()` returns the values for repeated keys and doubles a lone
 value. `search_fields` uses the same encoding; it is a server-side 500 on both lines either
 way, as it was on 9.4.

@@ -736,9 +736,9 @@ class FleetEpmClient(NamespaceClient):
         instead of the Elastic Package Registry. The archive bytes are sent
         as the raw request body.
 
-        Note: both supported lines refuse an archive whose package name exists
+        Note: Kibana 9.5 and 9.6 refuse an archive whose package name exists
         in the registry or as a bundled package, with a 400 naming the clash
-        (measured on 9.4.7 and 9.5.4) -- an upload install must carry a name
+        (measured on 9.4.7 and 9.5.4; the 9.6.0 suite run agrees) -- an upload install must carry a name
         neither of those provides. Kibana 9.4.5 and 9.5.2 installed such an
         upload. The route is also rate-limited, answering 429 when uploads
         arrive less than ten seconds apart.

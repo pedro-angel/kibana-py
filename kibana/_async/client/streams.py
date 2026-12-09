@@ -1116,7 +1116,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
             ObjectApiResponse with the generated queries.
 
         Raises:
-            KibanaVersionError: On Kibana 9.5, which removed this endpoint from
+            KibanaVersionError: On Kibana 9.5 and 9.6. 9.5 removed this endpoint from
                 the public API -- raised before any request is sent. 9.5's
                 replacement is an internal, unversioned surface that this client
                 deliberately does not call; see
@@ -1190,7 +1190,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
             for the previewed query.
 
         Raises:
-            KibanaVersionError: On Kibana 9.5, which removed this endpoint from
+            KibanaVersionError: On Kibana 9.5 and 9.6. 9.5 removed this endpoint from
                 the public API -- raised before any request is sent. See
                 :doc:`/development/version-support`.
             BadRequestError: If the ES|QL query fails validation.

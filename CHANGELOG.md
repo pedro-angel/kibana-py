@@ -54,14 +54,16 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ### Fixed
 
-- **`visualizations.get_all(fields=...)` works on Kibana 9.6**
+- **`visualizations.get_all(fields=...)` is no longer rejected by Kibana 9.6**
   ([#158](https://github.com/pedro-angel/kibana-py/pull/158)). The client sent the `fields`
   and `search_fields` arrays as a JSON string (`fields=["title"]`), which 9.5 accepts and
   9.6.0 rejects with `400 expected array, received string`. They are now sent as repeated keys
   (`fields=title&fields=description`), which both lines accept; a single field is sent twice,
   because one occurrence of a key reaches either server as a string. The arguments callers
   pass are unchanged, except that an empty list now sends no parameter at all.
-  `search_fields` still fails with a server-side `500` on both lines, whatever the encoding.
+  This fixes the request, not the endpoint: on 9.6.0 a `fields` search that matches existing
+  objects still fails with a server-side `500`, as it did on 9.4, and `search_fields` fails
+  with a `500` on both lines whatever the encoding.
 
 - **`make versions` checks the sentences that name the tested pins**
   ([#158](https://github.com/pedro-angel/kibana-py/pull/158)). The README's opening line, the

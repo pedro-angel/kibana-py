@@ -164,8 +164,9 @@ class TestVisualizationsSearchIntegration:
         value), so the client sends repeated keys and doubles a lone entry. A wrong
         encoding is a 400 on at least one supported line.
 
-        Kibana 9.4.3 failed with a 500 when a ``fields``-filtered search matched
-        existing objects, so this asserts the encoding on an empty result set.
+        A ``fields``-filtered search that matches existing objects is a server-side
+        500 (first seen on 9.4.3, still so on 9.6.0), so this asserts the encoding
+        on an empty result set.
         """
         resp = kibana_client.visualizations.get_all(
             query=f"{PREFIX}-no-such-{uuid.uuid4().hex}", fields=fields

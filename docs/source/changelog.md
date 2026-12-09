@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **`visualizations.get_all(fields=...)` works on Kibana 9.6.** The `fields` and `search_fields` arrays are now sent as repeated query keys, the one encoding both supported lines accept; 9.6.0 rejects the JSON-string encoding used before. The arguments callers pass are unchanged. `search_fields` still fails with a server-side `500` on both lines.
+- **`visualizations.get_all(fields=...)` is no longer rejected by Kibana 9.6.** The `fields` and `search_fields` arrays are now sent as repeated query keys, the one encoding both supported lines accept; 9.6.0 rejects the JSON-string encoding used before. The arguments callers pass are unchanged. On 9.6.0 a `fields` search that matches existing objects still fails with a server-side `500`, and `search_fields` fails with a `500` on both lines.
 - **`make versions` checks the sentences that name the tested pins.** The README's opening line, the quickstart prerequisites and `examples/README.md` are now checked against `kibana/_compat.py`.
 
 (v0.7.1)=
