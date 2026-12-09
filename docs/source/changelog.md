@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## Unreleased
 
+### Changed
+
+- **The security policy now lists 0.8.x as the supported version** and states that fixes ship only in the latest minor line. Report vulnerabilities through GitHub's private vulnerability reporting.
+
 ### Fixed
 
 - **`streams.upsert()` works on a Kibana line newer than the supported set.** The `queries: []` default is now added only when the server is known to be 9.4, so a newer line, or a server whose version cannot be read, gets the body 9.5 and 9.6 accept instead of one they reject. Against a 9.4 server whose version cannot be read, or a line older than 9.4, pass `queries=[]` explicitly.
@@ -538,7 +542,7 @@ When version 1.0 is released, this section will contain upgrade instructions.
 
 ## Support
 
-- **Current stable**: 0.5.x
+- **Current stable**: 0.8.x
 - **Python support**: 3.11+
 - **Kibana support**: 9.x
 

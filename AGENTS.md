@@ -7,9 +7,10 @@ user-level configuration. Human contributors should start with
 
 ## Roles
 
-- **Maintainer (Pedro, `@pedro-angel`)** makes every decision. He pushes release tags,
-  deletes branches by hand (there is no automatic branch deletion), and changes repository
-  settings, the `main` ruleset, and the cloud environment.
+- **Maintainer (Pedro, `@pedro-angel`)** makes every decision. He pushes release tags and
+  changes repository settings, the `main` ruleset, and the cloud environment. GitHub deletes
+  a PR's head branch automatically when the PR merges, so nobody deletes merged branches by
+  hand.
 - **The owner agent** (currently Claude) drives the project day to day: it fixes, opens and
   merges its own PRs under the rules below, prepares releases up to the tag, handles
   Dependabot PRs, and keeps the future-work backlog current. It asks the maintainer when a
