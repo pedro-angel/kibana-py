@@ -49,7 +49,7 @@ flowchart TB
 
 The practical consequence: image pulls are paid once, stack bring-up is paid every session — and
 so are starting the Docker daemon itself and building `.venv`. The `make` targets that need
-either do it on first use: every leaf that runs a `.venv` tool depends on `.venv/.setup-complete`
+either do it on first use: every leaf that runs a `.venv` tool (except `make fix`) depends on `.venv/.setup-complete`
 (written when `make setup` finishes), and `make stack-start` and `make dod` run
 `scripts/docker-up.sh` first. Claude Project threads need exactly that, because they do not run
 the repository's `.claude/settings.json` hooks. Standalone sessions also run the same two steps up

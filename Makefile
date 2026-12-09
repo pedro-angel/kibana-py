@@ -19,25 +19,34 @@ DOCKER_UP   = ./scripts/docker-up.sh
 # Development environment
 # ---------------------------------------------------------------------------
 
+# One recipe, two entry points: `make setup` always (re)builds, and $(VENV_READY) builds
+# only when it is missing. A canned recipe rather than `$(MAKE) setup`, because the shared
+# vocabulary check refuses recursive make (it executes under `make -n`).
+define SETUP_RECIPE
+@# Preflight: fail fast (with guidance) if $(PYTHON) is older than the
+@# requires-python floor declared in pyproject.toml (the single source of truth).
+@$(PYTHON) -c 'import re,sys,pathlib; spec=re.search(r"requires-python\s*=\s*\"([^\"]+)\"", pathlib.Path("pyproject.toml").read_text())[1]; need=tuple(map(int, re.search(r"(\d+)\.(\d+)", spec).groups())); sys.exit(0 if sys.version_info[:2] >= need else f"\n✗ kibana-py needs Python {spec}, but {sys.executable} is {sys.version.split()[0]}.\n  Re-run e.g.  make setup PYTHON=python3.11\n")'
+$(PYTHON) -m venv $(VENV_DIR)
+@# Upgrade base build tools (pip + setuptools) via the shared script that CI
+@# also calls, so the two can't drift (see scripts/upgrade-base-build-tools.sh
+@# for why setuptools is upgraded). One source, not a hand-synced copy.
+PYTHON=$(VENV_BIN)/python ./scripts/upgrade-base-build-tools.sh
+$(VENV_BIN)/pip install -e ".[dev,all]"
+$(VENV_BIN)/pre-commit install --install-hooks --hook-type pre-commit --hook-type pre-push --hook-type commit-msg
+@touch $(VENV_READY)
+@echo "\n✓ Dev environment ready. Activate with: source $(VENV_DIR)/bin/activate"
+@echo "✓ Pre-commit hooks installed (pre-commit + pre-push + commit-msg)."
+endef
+
 .PHONY: setup
 setup: ## Create virtual environment and install all dependencies
-	@# Preflight: fail fast (with guidance) if $(PYTHON) is older than the
-	@# requires-python floor declared in pyproject.toml (the single source of truth).
-	@$(PYTHON) -c 'import re,sys,pathlib; spec=re.search(r"requires-python\s*=\s*\"([^\"]+)\"", pathlib.Path("pyproject.toml").read_text())[1]; need=tuple(map(int, re.search(r"(\d+)\.(\d+)", spec).groups())); sys.exit(0 if sys.version_info[:2] >= need else f"\n✗ kibana-py needs Python {spec}, but {sys.executable} is {sys.version.split()[0]}.\n  Re-run e.g.  make setup PYTHON=python3.11\n")'
-	$(PYTHON) -m venv $(VENV_DIR)
-	@# Upgrade base build tools (pip + setuptools) via the shared script that CI
-	@# also calls, so the two can't drift (see scripts/upgrade-base-build-tools.sh
-	@# for why setuptools is upgraded). One source, not a hand-synced copy.
-	PYTHON=$(VENV_BIN)/python ./scripts/upgrade-base-build-tools.sh
-	$(VENV_BIN)/pip install -e ".[dev,all]"
-	$(VENV_BIN)/pre-commit install --install-hooks --hook-type pre-commit --hook-type pre-push --hook-type commit-msg
-	@touch $(VENV_READY)
-	@echo "\n✓ Dev environment ready. Activate with: source $(VENV_DIR)/bin/activate"
-	@echo "✓ Pre-commit hooks installed (pre-commit + pre-push + commit-msg)."
+	$(SETUP_RECIPE)
 
 # Build .venv on first use. Not a phony target: it exists exactly when setup finished.
+# `fix` does not depend on it: the vocabulary check forbids a mutating target from sharing
+# any command with `check`, so run another target or `make setup` before `make fix`.
 $(VENV_READY):
-	$(MAKE) setup
+	$(SETUP_RECIPE)
 
 # ---------------------------------------------------------------------------
 # Local Elastic Stack
@@ -162,7 +171,7 @@ sast: | $(VENV_READY) ## Run SAST scan with bandit
 	$(VENV_BIN)/bandit -r kibana/ -ll -q
 
 .PHONY: fix
-fix: | $(VENV_READY) ## Apply auto-fixes via pinned pre-commit hooks (isort, black, ruff-check --fix)
+fix: ## Apply auto-fixes via pinned pre-commit hooks (isort, black, ruff-check --fix)
 	$(VENV_BIN)/pre-commit run isort --all-files
 	$(VENV_BIN)/pre-commit run black --all-files
 	$(VENV_BIN)/pre-commit run ruff-check --all-files

@@ -117,7 +117,7 @@ already cost time:
 
 - **In a Claude Project thread the `SessionStart` hook does not run**, so the session starts
   with no `.venv` and no Docker daemon. Use the `make` targets: each one that needs `.venv`
-  builds it on first use, and `make stack-start` and `make dod` start `dockerd`. A script you
+  builds it on first use (except `make fix`), and `make stack-start` and `make dod` start `dockerd`. A script you
   run directly, such as `./scripts/ci-stack-up.sh`, needs `./scripts/docker-up.sh` first.
 
 - **Do not export `elastic-start-local/.env` into your shell** (`set -a; source …` or
