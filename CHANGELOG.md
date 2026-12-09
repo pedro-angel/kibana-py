@@ -9,6 +9,8 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-09
+
 ### Added
 
 - **Python 3.15 support** ([#152](https://github.com/pedro-angel/kibana-py/pull/152)). Python
@@ -1328,7 +1330,8 @@ Initial release of kibana-py, a Python client library for the Kibana REST API.
 
 ---
 
-[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.8.0
 [0.7.1]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.7.1
 [0.7.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.7.0
 [0.6.4]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.4
