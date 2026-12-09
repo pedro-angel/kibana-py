@@ -308,7 +308,8 @@ overwrites what the server sent:
   it as an excess key. The client supplies the field only when the server is known to be
   9.4 and omits it otherwise, including on a line newer than the supported set or a server
   whose version it cannot read, so an upsert that does not mention queries succeeds on
-  every line.
+  every supported line. Against a 9.4 server whose version cannot be read, or a line older
+  than 9.4, pass `queries=[]` explicitly.
   Passing `queries` explicitly against 9.5 or 9.6 raises rather than silently dropping
   your input.
 - **`streams.get_significant_events()`** — where the route exists (9.5), the response

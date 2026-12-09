@@ -15,9 +15,10 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
   added `queries: []` to the body on any server it could not place in the supported set,
   which is the 9.4 body that 9.5 and 9.6 reject as an excess key; it was the first call
   to fail on 9.6.0. The default is now added only when the server is known to be 9.4, so
-  a newer line, or a server whose version cannot be read, gets the 9.5/9.6 body. Nothing
-  else changes: off-set servers are still never refused, and explicitly passed `queries`
-  are still sent to them.
+  a newer line, or a server whose version cannot be read, gets the 9.5/9.6 body. The cost
+  falls on servers the client cannot place as 9.4: a 9.4 server whose `GET /api/status`
+  fails, and lines older than 9.4, no longer get the default and need `queries=[]` passed
+  explicitly. Off-set servers are still never refused, so that value is sent.
 
 ## [0.8.0] - 2026-12-09
 

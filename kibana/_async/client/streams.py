@@ -373,7 +373,9 @@ class AsyncStreamsClient(AsyncNamespaceClient):
                 default is added only when the server is known to be 9.4; a
                 newer line, or a server whose version cannot be read, gets the
                 9.5/9.6 body. An upsert that does not mention queries therefore
-                succeeds on every line. Passing queries against 9.5 or 9.6 raises
+                succeeds on every supported line; against a 9.4 server whose
+                version cannot be read, or a line older than 9.4, pass
+                ``queries=[]`` explicitly. Passing queries against 9.5 or 9.6 raises
                 :class:`~kibana.exceptions.KibanaVersionError` rather than
                 dropping your input: on 9.5 manage them with
                 :meth:`upsert_query`, :meth:`bulk_queries` and
