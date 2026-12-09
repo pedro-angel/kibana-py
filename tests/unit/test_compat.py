@@ -104,11 +104,13 @@ class TestSupportedSet:
         verdict = next(row[1] for row in SUPPORT_DECISIONS if row[0] == oldest)
         assert verdict == "kept"
 
-    @pytest.mark.parametrize("value", ["9.5.2", "9.4.5", "9.5.0", "9.4.0"])
+    @pytest.mark.parametrize("value", ["9.6.0", "9.5.7", "9.5.0", "9.6.3"])
     def test_supported(self, value):
         assert is_supported(value)
 
-    @pytest.mark.parametrize("value", ["9.3.9", "8.19.0", "10.0.0", None, "junk"])
+    @pytest.mark.parametrize(
+        "value", ["9.4.10", "9.3.9", "8.19.0", "10.0.0", None, "junk"]
+    )
     def test_unsupported(self, value):
         assert not is_supported(value)
 
@@ -122,7 +124,32 @@ class TestCapabilities:
 
     def test_known_absence_is_reported(self):
         assert not capability_available("streams.generate_significant_events", "9.5.2")
-        assert capability_available("streams.generate_significant_events", "9.4.5")
+        assert not capability_available("streams.generate_significant_events", "9.6.0")
+
+    @pytest.mark.parametrize(
+        "method",
+        [
+            "get_queries",
+            "bulk_queries",
+            "upsert_query",
+            "delete_query",
+            "get_significant_events",
+        ],
+    )
+    def test_the_query_routes_left_the_public_api_in_96(self, method):
+        """Measured live: 404 on 9.6.0, routed on 9.5.7."""
+        assert not capability_available(f"streams.{method}", "9.6.0")
+        assert capability_available(f"streams.{method}", "9.5.7")
+        assert capability_lines(f"streams.{method}") == ("9.4", "9.5")
+
+    def test_a_dropped_line_is_no_longer_refused_anything(self):
+        """9.4 left the set, so the client stops claiming to know its routes.
+
+        The rows still name it -- that is what was measured -- but a 9.4 server is
+        now off the supported set, and off-set servers are never refused.
+        """
+        for capability in CAPABILITIES:
+            assert capability_available(capability, "9.4.10")
 
     def test_unknown_capability_is_assumed_present(self):
         assert capability_available("streams.does_not_exist", "9.5.2")
@@ -134,12 +161,25 @@ class TestCapabilities:
         assert capability_available("streams.generate_significant_events", value)
 
     def test_every_gated_capability_names_real_lines(self):
+        """A row names lines that existed, and is not a no-op.
+
+        A line in a row may have left the supported set (the row records what was
+        measured, and tells a caller where the capability last existed), but it can
+        never be newer than the newest supported line -- nothing was measured there.
+        """
+        newest = parse_version(supported_pins()[0])
+        assert newest is not None
         for capability, lines in CAPABILITIES.items():
             assert lines, f"{capability} is gated to no line at all"
             for line in lines:
+                parsed = parse_version(f"{line}.0")
+                assert parsed is not None, f"{capability} names malformed {line!r}"
                 assert (
-                    line in supported_lines()
-                ), f"{capability} names unsupported {line}"
+                    parsed[:2] <= newest[:2]
+                ), f"{capability} names {line}, newer than anything supported"
+            assert not set(supported_lines()) <= set(
+                lines
+            ), f"{capability} is routed on every supported line: the row gates nothing"
 
 
 class TestNormalizeDashboardsSearch:

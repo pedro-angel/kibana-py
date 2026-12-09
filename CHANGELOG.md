@@ -27,6 +27,41 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
   is a reviewer agent with no edit tools that gets only the PR number, reviews the PR head and
   returns verified findings. A review with no 🔴 findings is now a step of the merge gate.
 
+### Changed
+
+- **Kibana 9.6 is supported; Kibana 9.4 is no longer in the supported set**
+  ([#158](https://github.com/pedro-angel/kibana-py/pull/158)). The supported set moves from
+  9.5 / 9.4 to **9.6 / 9.5**, tested at 9.6.0 and 9.5.7, following the two-line policy.
+  `kibana.SUPPORTED_VERSIONS` is now `(("9.6", "9.6.0"), ("9.5", "9.5.7"))`,
+  `is_supported("9.6.0")` is `True` and `is_supported("9.4.10")` is `False`. Nothing was
+  removed from the client: against a 9.4 server every call behaves as it did in 0.7.1, but
+  9.4 is no longer tested or release-gated. Both pins were run live end to end; the result is
+  in `docs/evidence/multi-version-9.5.7-9.6.0.md`, and the dated decision for each line is in
+  `docs/source/development/version-support.md`.
+
+- **Five `client.streams` methods raise `KibanaVersionError` on Kibana 9.6**
+  ([#158](https://github.com/pedro-angel/kibana-py/pull/158)). Kibana 9.6 removed the
+  significant-events query routes from the public Streams API; their successors are internal
+  routes this client does not call. `get_queries()`, `bulk_queries()`, `upsert_query()`,
+  `delete_query()` and `get_significant_events()` are refused on 9.6 before any request is
+  sent, naming the lines that do route them, where 9.6 itself answers a bare `404`. They are
+  unchanged on 9.5. The first call to one of them on a client now makes one cached
+  `GET /api/status` request to learn the server version, as `upsert()` and the two methods
+  gated in 0.6.0 already did. `streams.upsert()` omits `queries` on 9.6 as it does on 9.5,
+  and the error raised when `queries` is passed no longer points 9.6 callers at methods 9.6
+  does not have.
+
+### Fixed
+
+- **`visualizations.get_all(fields=...)` and `search_fields=...` work on Kibana 9.6**
+  ([#158](https://github.com/pedro-angel/kibana-py/pull/158)). The client sent these arrays
+  as a JSON string (`fields=["title"]`), which 9.5 accepts and 9.6.0 rejects with
+  `400 expected array, received string`. They are now sent as repeated keys
+  (`fields=title&fields=description`), which both lines accept; a single field is sent twice,
+  because one occurrence of a key reaches either server as a string. The arguments callers
+  pass are unchanged. `search_fields` still fails with a server-side `500` on both lines,
+  whatever the encoding.
+
 ## [0.7.1] - 2026-12-08
 
 ### Fixed

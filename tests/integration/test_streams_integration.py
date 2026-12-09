@@ -240,10 +240,95 @@ class TestStreamsLifecycle:
             kibana_client.streams.get(name=name)
 
 
+# The significant-events query routes are public through Kibana 9.5 and gone from
+# the public API in 9.6 (kibana._compat.CAPABILITIES). Where they are gone the client
+# refuses before sending, and these tests assert that refusal instead of skipping:
+# each one drives a real path on every supported line.
+_QUERY_METHODS = (
+    "get_queries",
+    "bulk_queries",
+    "upsert_query",
+    "delete_query",
+    "get_significant_events",
+)
+
+
+def _query_routes_public(client) -> bool:
+    return capability_available("streams.upsert_query", client.server_version())
+
+
+def _query_calls(streams, name: str) -> dict:
+    """One minimal call per gated method, unevaluated (sync or async client)."""
+    esql = _sig_events_esql(name)
+    return {
+        "get_queries": lambda: streams.get_queries(name=name),
+        "bulk_queries": lambda: streams.bulk_queries(
+            name=name, operations=[{"delete": {"id": "kbnpy-streams-none"}}]
+        ),
+        "upsert_query": lambda: streams.upsert_query(
+            name=name,
+            query_id="kbnpy-streams-refused",
+            title="kbnpy refused",
+            esql=esql,
+            description="never sent",
+        ),
+        "delete_query": lambda: streams.delete_query(
+            name=name, query_id="kbnpy-streams-none"
+        ),
+        "get_significant_events": lambda: streams.get_significant_events(
+            name=name,
+            from_="2026-07-01T00:00:00.000Z",
+            to="2026-07-02T00:00:00.000Z",
+            bucket_size="1h",
+        ),
+    }
+
+
+def _assert_query_routes_refused(client, name: str) -> None:
+    """Every gated query method raises KibanaVersionError naming where it exists."""
+    calls = _query_calls(client.streams, name)
+    assert set(calls) == set(_QUERY_METHODS)
+    for method, call in calls.items():
+        with pytest.raises(KibanaVersionError) as excinfo:
+            call()
+        assert excinfo.value.capability == f"streams.{method}"
+        assert excinfo.value.available_on == ("9.4", "9.5")
+
+
 class TestStreamsQueries:
     """Significant-events queries lifecycle on a live child stream."""
 
+    def test_query_routes_match_the_capability_table(self, kibana_client, child_stream):
+        """The table's claim about this server is checked against the server.
+
+        Where the routes are public, the read answers. Where the table says they are
+        gone, the client refuses all five methods -- and the raw routes, sent past the
+        gate, really are a 404, so the refusal is a measurement and not a guess.
+        Needs no ELSER, unlike the CRUD test below, so it runs on every stack.
+        """
+        if _query_routes_public(kibana_client):
+            queries = kibana_client.streams.get_queries(name=child_stream)
+            assert isinstance(queries.body["queries"], list)
+            return
+
+        _assert_query_routes_refused(kibana_client, child_stream)
+        for path in (
+            f"/api/streams/{child_stream}/queries",
+            f"/api/streams/{child_stream}/significant_events"
+            "?from=2026-07-01T00:00:00.000Z&to=2026-07-02T00:00:00.000Z&bucketSize=1h",
+        ):
+            with pytest.raises(NotFoundError):
+                kibana_client.perform_request(
+                    "GET", path, headers={"accept": "application/json"}
+                )
+        # The stream itself exists: the 404s above are the routes, not the name.
+        assert kibana_client.streams.get(name=child_stream).body["stream"]
+
     def test_query_crud_and_bulk(self, kibana_client, child_stream, elser_ready):
+        if not _query_routes_public(kibana_client):
+            _assert_query_routes_refused(kibana_client, child_stream)
+            return
+
         esql = _sig_events_esql(child_stream)
         query_id = "kbnpy-streams-q1"
 
@@ -292,6 +377,20 @@ class TestStreamsQueries:
 
     def test_significant_events_read_and_preview(self, kibana_client, child_stream):
         esql = _sig_events_esql(child_stream)
+        if not _query_routes_public(kibana_client):
+            # 9.6: the query routes and the read are gone with preview and generate.
+            _assert_query_routes_refused(kibana_client, child_stream)
+            with pytest.raises(KibanaVersionError) as excinfo:
+                kibana_client.streams.preview_significant_events(
+                    name=child_stream,
+                    from_="2026-07-01T00:00:00.000Z",
+                    to="2026-07-02T00:00:00.000Z",
+                    bucket_size="1h",
+                    esql=esql,
+                )
+            assert excinfo.value.capability == "streams.preview_significant_events"
+            return
+
         kibana_client.streams.upsert_query(
             name=child_stream,
             query_id="kbnpy-streams-sig",
@@ -521,15 +620,26 @@ class TestAsyncStreams:
             assert forked.body["result"] == "created"
 
             esql = _sig_events_esql(name)
-            await async_kibana_client.streams.upsert_query(
-                name=name,
-                query_id="kbnpy-streams-aq",
-                title="kbnpy async query",
-                esql=esql,
-                description="async integration test",
-            )
-            queries = await async_kibana_client.streams.get_queries(name=name)
-            assert [q["id"] for q in queries.body["queries"]] == ["kbnpy-streams-aq"]
+            version = await async_kibana_client.server_version()
+            if capability_available("streams.upsert_query", version):
+                await async_kibana_client.streams.upsert_query(
+                    name=name,
+                    query_id="kbnpy-streams-aq",
+                    title="kbnpy async query",
+                    esql=esql,
+                    description="async integration test",
+                )
+                queries = await async_kibana_client.streams.get_queries(name=name)
+                assert [q["id"] for q in queries.body["queries"]] == [
+                    "kbnpy-streams-aq"
+                ]
+            else:
+                # 9.6: the async tree refuses the same five methods before sending.
+                calls = _query_calls(async_kibana_client.streams, name)
+                for method, call in calls.items():
+                    with pytest.raises(KibanaVersionError) as excinfo:
+                        await call()
+                    assert excinfo.value.capability == f"streams.{method}"
         finally:
             deleted = await async_kibana_client.streams.delete(name=name)
             assert deleted.body["result"] == "deleted"

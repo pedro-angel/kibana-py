@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Python 3.15 support.** kibana-py is now tested on Python 3.15 and lists it as supported. The minimum stays Python 3.11.
 - **Contributor guidance for coding agents and an independent PR review.** `AGENTS.md` holds this repository's working rules, `REVIEW.md` its review rules, and `.claude/agents/pr-reviewer.md` a read-only reviewer agent; a review with no blocking findings is now part of the merge gate.
 
+### Changed
+
+- **Kibana 9.6 is supported; Kibana 9.4 is no longer in the supported set.** The supported set moves from 9.5 / 9.4 to **9.6 / 9.5**, tested at 9.6.0 and 9.5.7. `kibana.SUPPORTED_VERSIONS` and `is_supported()` reflect the new set. Nothing was removed from the client: against a 9.4 server every call behaves as before, but 9.4 is no longer tested. See {doc}`development/version-support`.
+- **Five `client.streams` methods raise `KibanaVersionError` on Kibana 9.6.** Kibana 9.6 removed the significant-events query routes from the public Streams API. `get_queries()`, `bulk_queries()`, `upsert_query()`, `delete_query()` and `get_significant_events()` are refused on 9.6 before any request is sent, where the server itself answers a bare `404`. They are unchanged on 9.5; their first call on a client makes one cached `GET /api/status` request.
+
+### Fixed
+
+- **`visualizations.get_all(fields=...)` and `search_fields=...` work on Kibana 9.6.** These arrays are now sent as repeated query keys, the one encoding both supported lines accept; 9.6.0 rejects the JSON-string encoding used before. The arguments callers pass are unchanged.
+
 (v0.7.1)=
 ## [0.7.1] - 2026-12-08
 

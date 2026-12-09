@@ -367,14 +367,14 @@ class StreamsClient(NamespaceClient):
                 ``esql: {"query": ...}``. **Kibana 9.4 only**, and the one
                 argument here whose handling depends on the server version:
                 9.4 requires the field in the body (defaulted to ``[]`` when you
-                do not pass it, as before), while 9.5 rejects it with
+                do not pass it, as before), while 9.5 and 9.6 reject it with
                 ``"Excess keys are not allowed"`` and the client omits it. An
-                upsert that does not mention queries therefore succeeds on both
-                lines. Passing queries against 9.5 raises
+                upsert that does not mention queries therefore succeeds on
+                every line. Passing queries against 9.5 or 9.6 raises
                 :class:`~kibana.exceptions.KibanaVersionError` rather than
-                dropping your input: manage them there with
+                dropping your input: on 9.5 manage them with
                 :meth:`upsert_query`, :meth:`bulk_queries` and
-                :meth:`delete_query`, which work on every supported line.
+                :meth:`delete_query`; 9.6 has no public route for them.
             rules: Rule IDs to link to the stream (defaults to an empty
                 list).
             space_id: Optional space ID to upsert the stream in.
@@ -415,11 +415,11 @@ class StreamsClient(NamespaceClient):
             "dashboards": dashboards if dashboards is not None else [],
             "rules": rules if rules is not None else [],
         }
-        # `queries` is the one request field the two supported lines genuinely
-        # disagree about, measured live: 9.4 REQUIRES it (a body without it is a 400
-        # naming `queries`), and 9.5 REJECTS it ("Excess keys are not allowed"). No
-        # single body satisfies both, so this is the one place a request depends on
-        # the server version.
+        # `queries` is the one request field Kibana lines genuinely disagree about,
+        # measured live: 9.4 REQUIRES it (a body without it is a 400 naming
+        # `queries`), and 9.5 and 9.6 REJECT it ("Excess keys are not allowed"). No
+        # single body satisfies all three, so this is the one place a request
+        # depends on the server version.
         #
         # Where the field is required, it is defaulted exactly as before. Where it is
         # not accepted, it is omitted -- and a caller who explicitly passed queries is
@@ -428,9 +428,9 @@ class StreamsClient(NamespaceClient):
         if queries is not None:
             self._require_capability(
                 "streams.upsert.queries",
-                "Manage significant-events queries with upsert_query(), "
-                "bulk_queries() or delete_query(), which work on every "
-                "supported line.",
+                "On Kibana 9.5, manage significant-events queries with "
+                "upsert_query(), bulk_queries() or delete_query(); Kibana 9.6 "
+                "has no public route for them.",
             )
             body["queries"] = queries
         elif self._capability_available("streams.upsert.queries"):
@@ -749,6 +749,11 @@ class StreamsClient(NamespaceClient):
         Technical preview in 9.4. Fetches the significant-events queries
         linked to a stream.
 
+        **Kibana 9.4 and 9.5 only.** Kibana 9.6 removed this route from the
+        public API (it answers ``404`` there), so against 9.6 the call is
+        refused with :class:`~kibana.KibanaVersionError` before anything is
+        sent.
+
         Args:
             name: The stream name.
             space_id: Optional space ID to read from.
@@ -761,6 +766,8 @@ class StreamsClient(NamespaceClient):
             ``severity_score`` / ``evidence``.
 
         Raises:
+            KibanaVersionError: If the connected Kibana is 9.6, which no
+                longer routes this endpoint.
             NotFoundError: If the stream does not exist.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -770,6 +777,11 @@ class StreamsClient(NamespaceClient):
             >>> print(len(queries.body["queries"]))
             0
         """
+        self._require_capability(
+            "streams.get_queries",
+            "Kibana 9.6 moved significant-events queries off the public Streams API; "
+            "their successors are internal routes this client does not cover.",
+        )
         path = self._build_space_path(
             f"/api/streams/{_quote(name)}/queries", space_id, validate_spaces
         )
@@ -792,6 +804,11 @@ class StreamsClient(NamespaceClient):
         Technical preview in 9.4. Executes multiple query upsert/delete
         operations on a stream in a single request.
 
+        **Kibana 9.4 and 9.5 only.** Kibana 9.6 removed this route from the
+        public API (it answers ``404`` there), so against 9.6 the call is
+        refused with :class:`~kibana.KibanaVersionError` before anything is
+        sent.
+
         Args:
             name: The stream name.
             operations: List of operations. Each item is either
@@ -806,6 +823,8 @@ class StreamsClient(NamespaceClient):
             ObjectApiResponse with ``acknowledged``.
 
         Raises:
+            KibanaVersionError: If the connected Kibana is 9.6, which no
+                longer routes this endpoint.
             BadRequestError: If an operation fails validation.
             NotFoundError: If the stream does not exist.
             AuthenticationException: If authentication fails.
@@ -817,6 +836,11 @@ class StreamsClient(NamespaceClient):
             ...     operations=[{"delete": {"id": "old-query"}}],
             ... )
         """
+        self._require_capability(
+            "streams.bulk_queries",
+            "Kibana 9.6 moved significant-events queries off the public Streams API; "
+            "their successors are internal routes this client does not cover.",
+        )
         path = self._build_space_path(
             f"/api/streams/{_quote(name)}/queries/_bulk", space_id, validate_spaces
         )
@@ -847,6 +871,11 @@ class StreamsClient(NamespaceClient):
         read ``FROM <stream>, <stream>.*`` and include
         ``METADATA _id, _source``.
 
+        **Kibana 9.4 and 9.5 only.** Kibana 9.6 removed this route from the
+        public API (it answers ``404`` there), so against 9.6 the call is
+        refused with :class:`~kibana.KibanaVersionError` before anything is
+        sent.
+
         Args:
             name: The stream name.
             query_id: The identifier of the query to upsert.
@@ -866,6 +895,8 @@ class StreamsClient(NamespaceClient):
             ObjectApiResponse with ``acknowledged``.
 
         Raises:
+            KibanaVersionError: If the connected Kibana is 9.6, which no
+                longer routes this endpoint.
             BadRequestError: If the ES|QL query fails validation.
             NotFoundError: If the stream does not exist.
             AuthenticationException: If authentication fails.
@@ -882,6 +913,11 @@ class StreamsClient(NamespaceClient):
             ...     ),
             ... )
         """
+        self._require_capability(
+            "streams.upsert_query",
+            "Kibana 9.6 moved significant-events queries off the public Streams API; "
+            "their successors are internal routes this client does not cover.",
+        )
         body: dict[str, Any] = {
             "title": title,
             "esql": {"query": esql},
@@ -917,6 +953,11 @@ class StreamsClient(NamespaceClient):
         Technical preview in 9.4. Deletes a significant-events query from a
         stream.
 
+        **Kibana 9.4 and 9.5 only.** Kibana 9.6 removed this route from the
+        public API (it answers ``404`` there), so against 9.6 the call is
+        refused with :class:`~kibana.KibanaVersionError` before anything is
+        sent.
+
         Args:
             name: The stream name.
             query_id: The identifier of the query to remove.
@@ -928,6 +969,8 @@ class StreamsClient(NamespaceClient):
             ObjectApiResponse with ``acknowledged``.
 
         Raises:
+            KibanaVersionError: If the connected Kibana is 9.6, which no
+                longer routes this endpoint.
             NotFoundError: If the stream or query does not exist.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -937,6 +980,11 @@ class StreamsClient(NamespaceClient):
             ...     name="logs.ecs.myapp", query_id="errors"
             ... )
         """
+        self._require_capability(
+            "streams.delete_query",
+            "Kibana 9.6 moved significant-events queries off the public Streams API; "
+            "their successors are internal routes this client does not cover.",
+        )
         path = self._build_space_path(
             f"/api/streams/{_quote(name)}/queries/{_quote(query_id)}",
             space_id,
@@ -967,6 +1015,11 @@ class StreamsClient(NamespaceClient):
         occurrences bucketed by ``bucket_size`` together with change-point
         detection results.
 
+        **Kibana 9.4 and 9.5 only.** Kibana 9.6 removed this route from the
+        public API (it answers ``404`` there), so against 9.6 the call is
+        refused with :class:`~kibana.KibanaVersionError` before anything is
+        sent.
+
         Args:
             name: The stream name.
             from_: Start of the time range (ISO 8601 date string, sent as
@@ -993,6 +1046,8 @@ class StreamsClient(NamespaceClient):
             than choosing, so either reads correctly on either line.
 
         Raises:
+            KibanaVersionError: If the connected Kibana is 9.6, which no
+                longer routes this endpoint.
             NotFoundError: If the stream does not exist.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -1005,6 +1060,11 @@ class StreamsClient(NamespaceClient):
             ...     bucket_size="1h",
             ... )
         """
+        self._require_capability(
+            "streams.get_significant_events",
+            "Kibana 9.6 moved significant-events queries off the public Streams API; "
+            "their successors are internal routes this client does not cover.",
+        )
         params: dict[str, Any] = {
             "from": from_,
             "to": to,

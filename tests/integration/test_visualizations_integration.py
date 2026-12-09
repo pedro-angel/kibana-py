@@ -153,16 +153,22 @@ class TestVisualizationsSearchIntegration:
             for viz_id in created_ids:
                 _safe_delete(kibana_client, viz_id)
 
-    def test_fields_param_accepted_when_no_results(self, kibana_client):
-        """fields=... is accepted (proving the JSON-array encoding is right).
+    @pytest.mark.parametrize(
+        "fields", ["title", ["title"], ["title", "description"]], ids=str
+    )
+    def test_fields_param_accepted_when_no_results(self, kibana_client, fields):
+        """fields=... passes validation, for one field and for several.
 
-        Kibana 9.4.3 fails with a 500 when a ``fields``-filtered search
-        matches existing objects (server-side serialization bug in the tech
-        preview API), so this only asserts the encoding passes validation on
-        an empty result set: a wrong encoding would be a 400 instead.
+        The lines disagree about how an array may be spelled in the query string
+        (9.6 rejects the JSON-array string 9.5 accepts; both reject a single bare
+        value), so the client sends repeated keys and doubles a lone entry. A wrong
+        encoding is a 400 on at least one supported line.
+
+        Kibana 9.4.3 failed with a 500 when a ``fields``-filtered search matched
+        existing objects, so this asserts the encoding on an empty result set.
         """
         resp = kibana_client.visualizations.get_all(
-            query=f"{PREFIX}-no-such-{uuid.uuid4().hex}", fields=["title"]
+            query=f"{PREFIX}-no-such-{uuid.uuid4().hex}", fields=fields
         )
         assert resp.meta.status == 200
         assert resp.body["data"] == []

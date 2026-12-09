@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from elastic_transport import ObjectApiResponse
@@ -10,21 +9,29 @@ from elastic_transport import ObjectApiResponse
 from kibana._async.client.utils import AsyncNamespaceClient, _quote
 
 
-def _string_array(value: str | list[str]) -> str:
-    """Encode a string-array query parameter the way Kibana expects.
+def _string_array(value: str | list[str]) -> list[str]:
+    """Encode a string-array query parameter the way every supported Kibana accepts.
 
-    The Visualizations API validates array-valued query parameters with
-    ``schema.arrayOf``; a single bare value (``fields=title``) is rejected
-    with ``400 could not parse array value from json input``, so values are
-    always encoded as a JSON array string (``fields=["title"]``), which the
-    live server accepts for both single and multiple entries.
+    The Visualizations API validates ``fields`` and ``search_fields`` as arrays,
+    and the supported lines disagree about every spelling but one. Measured live:
+
+    - a single bare value (``fields=title``) is a ``400`` on 9.5 and on 9.6;
+    - a JSON array string (``fields=["title"]``) is accepted by 9.5 and is a
+      ``400`` on 9.6 (``expected array, received string``);
+    - repeated keys (``fields=title&fields=description``) are accepted by both.
+
+    So the value is sent as repeated keys. A single entry is sent twice
+    (``fields=title&fields=title``), because one occurrence of a key reaches the
+    server as a string, not as a one-element array; the server treats the
+    duplicate as the same field.
 
     :param value: A single field name or a list of field names
-    :return: Compact JSON array string
+    :return: The values to send as repeated keys (never exactly one)
     """
-    if isinstance(value, str):
-        value = [value]
-    return json.dumps(list(value), separators=(",", ":"))
+    values = [value] if isinstance(value, str) else list(value)
+    if len(values) == 1:
+        values = values * 2
+    return values
 
 
 class AsyncVisualizationsClient(AsyncNamespaceClient):

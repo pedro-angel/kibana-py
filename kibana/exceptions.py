@@ -393,7 +393,8 @@ class KibanaVersionError(KibanaException):
             request *field* one line requires and another rejects is named the
             same way, e.g. ``"streams.upsert.queries"``.
         server_version: The version string reported by the connected Kibana.
-        available_on: The supported minor lines that do have the capability.
+        available_on: The Kibana minor lines that do have the capability. A
+            line listed here may have left the supported set since.
         hint: What to do instead on this server, when there is an answer.
 
     Example:
@@ -416,14 +417,14 @@ class KibanaVersionError(KibanaException):
         Args:
             capability: The ``"<namespace>.<method>"`` name that was refused.
             server_version: The connected server's version string.
-            available_on: Supported minor lines that have the capability.
+            available_on: Kibana minor lines that have the capability.
             hint: Optional guidance on what to use instead on this server.
         """
         self.capability = capability
         self.server_version = server_version
         self.available_on = available_on
         self.hint = hint
-        where = ", ".join(f"{line}.x" for line in available_on) or "no supported line"
+        where = ", ".join(f"{line}.x" for line in available_on) or "no known line"
         message = (
             f"{capability} is not available on Kibana {server_version}: "
             f"it exists on {where}."
