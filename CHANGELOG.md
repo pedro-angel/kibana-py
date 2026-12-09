@@ -9,6 +9,16 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+### Fixed
+
+- **`streams.upsert()` works on a Kibana line newer than the supported set.** The client
+  added `queries: []` to the body on any server it could not place in the supported set,
+  which is the 9.4 body that 9.5 and 9.6 reject as an excess key; it was the first call
+  to fail on 9.6.0. The default is now added only when the server is known to be 9.4, so
+  a newer line, or a server whose version cannot be read, gets the 9.5/9.6 body. Nothing
+  else changes: off-set servers are still never refused, and explicitly passed `queries`
+  are still sent to them.
+
 ## [0.8.0] - 2026-12-09
 
 ### Added

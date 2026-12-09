@@ -44,6 +44,11 @@ STATUS_96 = {
     "version": {"number": "9.6.0"},
     "status": {"overall": {"level": "available"}},
 }
+# A line newer than the supported set: nothing was measured on it.
+STATUS_97 = {
+    "version": {"number": "9.7.0"},
+    "status": {"overall": {"level": "available"}},
+}
 
 # The five significant-events query methods Kibana 9.6 no longer routes publicly
 # (docs/evidence/multi-version-9.5.7-9.6.0.md), each with a minimal valid call and
@@ -286,11 +291,32 @@ class TestStreamUpsertBody:
         assert body["dashboards"] == []
         assert body["rules"] == []
 
-    def test_defaulted_when_the_version_is_unknown(self, client, mock_transport):
-        """Fails open to the pre-existing behaviour, like every other gate."""
+    def test_omitted_when_the_version_is_unknown(self, client, mock_transport):
+        """An unreadable version gets the 9.5/9.6 body, not the 9.4 one.
+
+        Adding a field is the one place the client does not fail open: a default
+        the server rejects breaks a call that would otherwise have worked.
+        """
         _on_version(mock_transport, {"status": {}}, {"acknowledged": True})
         client.streams.upsert(name="logs.ecs.app", stream=self.STREAM)
-        assert mock_transport.perform_request.call_args[1]["body"]["queries"] == []
+        assert "queries" not in mock_transport.perform_request.call_args[1]["body"]
+
+    def test_omitted_on_a_line_newer_than_the_set(self, client, mock_transport):
+        """A newer line gets the newest measured body: queries: [] broke 9.6.0."""
+        _on_version(mock_transport, STATUS_97, {"acknowledged": True})
+        client.streams.upsert(name="logs.ecs.app", stream=self.STREAM)
+        body = mock_transport.perform_request.call_args[1]["body"]
+        assert "queries" not in body
+        assert body["dashboards"] == []
+        assert body["rules"] == []
+
+    def test_explicit_queries_on_a_newer_line_are_sent(self, client, mock_transport):
+        """Nothing was measured on 9.7, so the client does not refuse: the server
+        decides."""
+        _on_version(mock_transport, STATUS_97, {"acknowledged": True})
+        queries = [{"id": "q1", "title": "t", "esql": {"query": "FROM x"}}]
+        client.streams.upsert(name="logs.ecs.app", stream=self.STREAM, queries=queries)
+        assert mock_transport.perform_request.call_args[1]["body"]["queries"] == queries
 
     def test_sent_when_passed_on_94(self, client, mock_transport):
         _on_version(mock_transport, STATUS_94, {"acknowledged": True})
@@ -324,6 +350,18 @@ class TestStreamUpsertBody:
     async def test_async_omits_it_on_95(self, async_client, mock_async_transport):
         mock_async_transport.perform_request.side_effect = [
             _response(STATUS_95),
+            _response({"acknowledged": True}),
+        ]
+        await async_client.streams.upsert(name="logs.ecs.app", stream=self.STREAM)
+        assert (
+            "queries" not in mock_async_transport.perform_request.call_args[1]["body"]
+        )
+
+    async def test_async_omits_it_on_a_newer_line(
+        self, async_client, mock_async_transport
+    ):
+        mock_async_transport.perform_request.side_effect = [
+            _response(STATUS_97),
             _response({"acknowledged": True}),
         ]
         await async_client.streams.upsert(name="logs.ecs.app", stream=self.STREAM)

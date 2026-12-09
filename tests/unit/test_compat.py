@@ -22,6 +22,7 @@ from kibana._compat import (
     ServerVersionCache,
     capability_available,
     capability_lines,
+    capability_proven,
     is_supported,
     minor_line,
     normalize_dashboards_search,
@@ -159,6 +160,30 @@ class TestCapabilities:
     def test_fails_open_when_the_version_proves_nothing(self, value):
         """Unknown or off-set versions must not be refused: the server decides."""
         assert capability_available("streams.generate_significant_events", value)
+
+    @pytest.mark.parametrize("value", ["9.4.5", "9.4.10"])
+    def test_proven_on_a_measured_line_even_off_the_set(self, value):
+        """9.4 left the set, but its row is still what was measured there."""
+        assert capability_proven("streams.upsert.queries", value)
+
+    @pytest.mark.parametrize(
+        "value", [None, "", "junk", "9.5.7", "9.6.0", "9.7.0", "10.0.0", "8.19.0"]
+    )
+    def test_not_proven_where_nothing_measured_it(self, value):
+        """Newer, unreadable and rejecting lines prove nothing, so add nothing.
+
+        This is the strict side: a newer line (9.7) is not assumed to want a field
+        that 9.5 and 9.6 reject -- the default that broke the first call on 9.6.0.
+        """
+        assert not capability_proven("streams.upsert.queries", value)
+
+    def test_proven_and_available_agree_on_supported_lines(self):
+        """The two differ only where the version proves nothing."""
+        for capability in CAPABILITIES:
+            for pin in supported_pins():
+                assert capability_proven(capability, pin) == capability_available(
+                    capability, pin
+                )
 
     def test_every_gated_capability_names_real_lines(self):
         """A row names lines that existed, and is not a no-op.

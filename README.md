@@ -305,8 +305,10 @@ overwrites what the server sent:
   it still arrives as an array. Callers pass a string or a list, as before.
 - **`streams.upsert()`** — the one request body in the client that varies by server
   version. 9.4 **requires** a `queries` field in the stream body; 9.5 and 9.6 **reject**
-  it as an excess key. The client supplies the field where it is required and omits it
-  where it is not, so an upsert that does not mention queries succeeds on every line.
+  it as an excess key. The client supplies the field only when the server is known to be
+  9.4 and omits it otherwise, including on a line newer than the supported set or a server
+  whose version it cannot read, so an upsert that does not mention queries succeeds on
+  every line.
   Passing `queries` explicitly against 9.5 or 9.6 raises rather than silently dropping
   your input.
 - **`streams.get_significant_events()`** — where the route exists (9.5), the response
