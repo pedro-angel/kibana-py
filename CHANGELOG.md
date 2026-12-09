@@ -27,6 +27,23 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
   is a reviewer agent with no edit tools that gets only the PR number, reviews the PR head and
   returns verified findings. A review with no 🔴 findings is now a step of the merge gate.
 
+### Changed
+
+- **A fresh clone works without the session hook**
+  ([#157](https://github.com/pedro-angel/kibana-py/pull/157)). Every `make` target that runs
+  a `.venv` tool now builds `.venv` on first use, and `make stack-start` and `make dod` start
+  the Docker daemon in a Claude Code cloud VM (`scripts/docker-up.sh`, a no-op elsewhere).
+  Claude Project threads skip the repository's `SessionStart` hook, so they used to start with
+  neither. The hook stays for standalone sessions and now calls the same code. An existing
+  `.venv` made before this change is rebuilt once, because it lacks the marker that
+  `make setup` now writes when it finishes.
+- **Commit rules are enforced.** `make setup` now installs the `commit-msg` hook that checks
+  the conventional subject and provenance trailer, and the `pre-commit` CI job checks every
+  commit a PR adds. Before, `make setup` installed only the pre-commit and pre-push hooks.
+- **One required check for the Python matrix.** A new `Unit/Lint/Type` job passes only when
+  every supported Python passed, so the `main` ruleset can require that one name and a Python
+  version bump no longer needs a ruleset edit.
+
 ## [0.7.1] - 2026-12-08
 
 ### Fixed

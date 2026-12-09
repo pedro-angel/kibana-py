@@ -29,9 +29,14 @@ open it; ask the maintainer instead.
 
 ## Before you merge
 
+This gate is kibana-py's form of the Tier 1 standard for product repositories, kept in the
+private DaC repository (`CLAUDE.md` at <https://github.com/pedro-angel/DaC>; in the kibana-py
+Claude Project it is cloned beside this repository as `DaC/CLAUDE.md`). Rules specific to
+kibana-py stay here.
+
 1. **CI is green** on the PR head. The `main` ruleset requires `pre-commit`,
-   `supported-versions` and `Unit/Lint/Type Python <v>` for every supported version, and
-   requires the branch to be up to date with `main`.
+   `supported-versions` and `Unit/Lint/Type` (one job that passes only when every supported
+   Python version passed), and requires the branch to be up to date with `main`.
 2. **The Definition-of-Done gate says GO** on a clean checkout of the PR head:
    `make dod` (criteria in `dod.config`, script in `scripts/checks/definition-of-done.sh`).
    - Verdicts are `GO`, `NO-GO` and `BLOCKED` (exit 3). `BLOCKED` means the host cannot run
@@ -76,8 +81,9 @@ Merge discipline:
 
 - Commit subjects use conventional-commit style (`feat:`, `fix:`, `docs:`, `ci(checks):`,
   `chore:`); the body says why. Every commit carries a provenance trailer
-  (`Signed-off-by:`, `Co-Authored-By:`, `Refs:` or `Evidence:`), which a commit-msg hook
-  checks; see [CONTRIBUTING.md](CONTRIBUTING.md#5-commit-changes).
+  (`Signed-off-by:`, `Co-Authored-By:`, `Refs:` or `Evidence:`). The commit-msg hook that
+  `make setup` installs checks both, and the `pre-commit` CI job checks every commit a PR
+  adds; see [CONTRIBUTING.md](CONTRIBUTING.md#5-commit-changes).
 - `CHANGELOG.md` follows the [Changelog Policy](CONTRIBUTING.md#changelog-policy):
   user-facing and contributor-tool changes get an entry, CI-only plumbing does not,
   release-pipeline behaviour does. Mirror entries in `docs/source/changelog.md`.
@@ -87,10 +93,8 @@ Merge discipline:
   places, including `pyproject.toml` (`requires-python`, black and ruff `target-version`,
   mypy `python_version`), the README, the installation docs and the `Makefile`; when raising
   it, find every statement with `git grep -nE '3\.11|py311'` (ignoring the changelogs and
-  `docs/evidence/`) and update them all. The `main` ruleset also requires a
-  `Unit/Lint/Type Python <v>` check for each version by name, and only the maintainer can
-  edit it: ask him to add or remove the check in the same change, or a removed version's
-  check never reports and every PR stays blocked. Supported Kibana versions follow
+  `docs/evidence/`) and update them all. The `main` ruleset requires only the `Unit/Lint/Type`
+  fan-in job, so adding or removing a version needs no ruleset change. Supported Kibana versions follow
   [version-support.md](docs/source/development/version-support.md).
 
 ## Releases
@@ -110,6 +114,11 @@ this repository is run:
 The environment is described in
 [cloud-environment.md](docs/source/development/cloud-environment.md). Gotchas that have
 already cost time:
+
+- **In a Claude Project thread the `SessionStart` hook does not run**, so the session starts
+  with no `.venv` and no Docker daemon. Use the `make` targets: each one that needs `.venv`
+  builds it on first use, and `make stack-start` and `make dod` start `dockerd`. A script you
+  run directly, such as `./scripts/ci-stack-up.sh`, needs `./scripts/docker-up.sh` first.
 
 - **Do not export `elastic-start-local/.env` into your shell** (`set -a; source …` or
   `export $(cat …)`) before running tests. Its empty `ES_LOCAL_API_KEY` then wins over the

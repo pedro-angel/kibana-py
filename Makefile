@@ -8,6 +8,12 @@ VENV_DIR   ?= .venv
 VENV_BIN    = $(VENV_DIR)/bin
 # Overridable so CI (system install, no venv) passes PYTEST=pytest.
 PYTEST     ?= $(VENV_BIN)/pytest
+# Written by `make setup` once every step succeeded. Leaves that run a $(VENV_BIN) tool
+# depend on it (order-only), so a fresh clone builds .venv on first use: Claude Project
+# threads skip the SessionStart hook that used to build it (scripts/cloud-session-start.sh).
+VENV_READY  = $(VENV_DIR)/.setup-complete
+# Starts dockerd in a Claude Code cloud VM when it is not running; a no-op elsewhere.
+DOCKER_UP   = ./scripts/docker-up.sh
 
 # ---------------------------------------------------------------------------
 # Development environment
@@ -24,9 +30,14 @@ setup: ## Create virtual environment and install all dependencies
 	@# for why setuptools is upgraded). One source, not a hand-synced copy.
 	PYTHON=$(VENV_BIN)/python ./scripts/upgrade-base-build-tools.sh
 	$(VENV_BIN)/pip install -e ".[dev,all]"
-	$(VENV_BIN)/pre-commit install --install-hooks --hook-type pre-commit --hook-type pre-push
+	$(VENV_BIN)/pre-commit install --install-hooks --hook-type pre-commit --hook-type pre-push --hook-type commit-msg
+	@touch $(VENV_READY)
 	@echo "\n✓ Dev environment ready. Activate with: source $(VENV_DIR)/bin/activate"
-	@echo "✓ Pre-commit hooks installed (pre-commit + pre-push)."
+	@echo "✓ Pre-commit hooks installed (pre-commit + pre-push + commit-msg)."
+
+# Build .venv on first use. Not a phony target: it exists exactly when setup finished.
+$(VENV_READY):
+	$(MAKE) setup
 
 # ---------------------------------------------------------------------------
 # Local Elastic Stack
@@ -34,6 +45,7 @@ setup: ## Create virtual environment and install all dependencies
 
 .PHONY: stack-start
 stack-start: ## Start local Elastic Stack (Elasticsearch, Kibana, APM server)
+	$(DOCKER_UP)
 	./local-stack.sh -o start
 
 .PHONY: stack-stop
@@ -53,13 +65,13 @@ stack-destroy: ## Destroy local Elastic Stack and delete all data (fresh start)
 # ---------------------------------------------------------------------------
 
 .PHONY: test
-test: ## Run unit tests with coverage
+test: | $(VENV_READY) ## Run unit tests with coverage
 	@# -rs lists each skip's reason, so the DoD gate can tell a declared missing host
 	@# capability ("capability:<name>") from an incomplete environment.
 	$(VENV_BIN)/pytest tests/unit/ --cov=kibana --cov-fail-under=90 -rs
 
 .PHONY: test-integration
-test-integration: stack-start ## Run integration tests (starts stack if needed)
+test-integration: stack-start | $(VENV_READY) ## Run integration tests (starts stack if needed)
 	$(VENV_BIN)/pytest tests/integration/
 
 .PHONY: test-integration-ci
@@ -67,7 +79,7 @@ test-integration-ci: ## Release-gate integration selection vs an already-provisi
 	$(PYTEST) tests/integration/ -m "not flaky" -o addopts="" -p no:randomly -p no:cacheprovider --timeout=180 --timeout-method=signal -q -ra
 
 .PHONY: test-benchmark
-test-benchmark: stack-start ## Run performance benchmarks
+test-benchmark: stack-start | $(VENV_READY) ## Run performance benchmarks
 	$(VENV_BIN)/pytest tests/benchmark/
 
 # --error-on-missing-interpreters makes nox FAIL (not silently skip) when any of
@@ -75,7 +87,7 @@ test-benchmark: stack-start ## Run performance benchmarks
 # single-interpreter run on an incomplete host (#29). Install the missing
 # interpreters (e.g. via pyenv) to run the full matrix.
 .PHONY: test-python-matrix
-test-python-matrix: ## Run unit tests across all supported Python versions via nox (required before release)
+test-python-matrix: | $(VENV_READY) ## Run unit tests across all supported Python versions via nox (required before release)
 	@# Interpreters are provisioned with uv when it is installed (PROVISION_PYTHONS=0 opts
 	@# out), so a host missing one no longer NO-GOs the matrix for a reason that is not the
 	@# code's. The list comes from noxfile.py, the one place it is declared. If uv is absent
@@ -108,7 +120,7 @@ check: hooks lint audit sast test docs versions ## Local PR gate: hooks+lint+aud
 	@echo "\n✓ All checks passed. Note: run 'make test-python-matrix' to verify across all supported Python versions."
 
 .PHONY: hooks
-hooks: ## Run pre-commit-stage hooks on all files (plus the manual-stage pin check CI runs)
+hooks: | $(VENV_READY) ## Run pre-commit-stage hooks on all files (plus the manual-stage pin check CI runs)
 	$(VENV_BIN)/pre-commit run --all-files
 	$(VENV_BIN)/pre-commit run check-pin-comments-match --hook-stage manual --all-files
 
@@ -123,7 +135,7 @@ versions: ## Check every Kibana version statement against the one source (kibana
 	python3 scripts/checks/supported-versions.py --check
 
 .PHONY: vocabulary
-vocabulary: ## Check make target names against the shared cross-repo vocabulary
+vocabulary: | $(VENV_READY) ## Check make target names against the shared cross-repo vocabulary
 	@# Delegates to the pinned git-controls-starter hook. `make hooks` already runs
 	@# it as part of `pre-commit run --all-files`; this leaf exists so the DoD gate
 	@# can report vocabulary_conformant as its own criterion, and so dropping the
@@ -132,11 +144,11 @@ vocabulary: ## Check make target names against the shared cross-repo vocabulary
 	$(VENV_BIN)/pre-commit run vocabulary-conformance --all-files
 
 .PHONY: lint
-lint: ## Run mypy type checker
+lint: | $(VENV_READY) ## Run mypy type checker
 	$(VENV_BIN)/mypy kibana/
 
 .PHONY: audit
-audit: ## Audit dependencies for known vulnerabilities
+audit: | $(VENV_READY) ## Audit dependencies for known vulnerabilities
 	@# Self-heal: refresh base build tools (pip + setuptools) via the same shared
 	@# script `make setup` and CI call, so a long-lived venv can't drift back into
 	@# the 0.4.2 incident (CI green, local audit NO-GO on a stale setuptools) — #80.
@@ -146,11 +158,11 @@ audit: ## Audit dependencies for known vulnerabilities
 	$(VENV_BIN)/pip-audit
 
 .PHONY: sast
-sast: ## Run SAST scan with bandit
+sast: | $(VENV_READY) ## Run SAST scan with bandit
 	$(VENV_BIN)/bandit -r kibana/ -ll -q
 
 .PHONY: fix
-fix: ## Apply auto-fixes via pinned pre-commit hooks (isort, black, ruff-check --fix)
+fix: | $(VENV_READY) ## Apply auto-fixes via pinned pre-commit hooks (isort, black, ruff-check --fix)
 	$(VENV_BIN)/pre-commit run isort --all-files
 	$(VENV_BIN)/pre-commit run black --all-files
 	$(VENV_BIN)/pre-commit run ruff-check --all-files
@@ -160,10 +172,13 @@ fix: ## Apply auto-fixes via pinned pre-commit hooks (isort, black, ruff-check -
 # ---------------------------------------------------------------------------
 
 .PHONY: dod
-dod: ## Run the Definition-of-Done gate (GO/NO-GO/BLOCKED over dod.config); FAIL_FAST=1 stops at the first NO-GO
+dod: | $(VENV_READY) ## Run the Definition-of-Done gate (GO/NO-GO/BLOCKED over dod.config); FAIL_FAST=1 stops at the first NO-GO
 	@# Criteria run cheapest first, so a formatting slip surfaces in seconds rather
 	@# than after the suites. FAIL_FAST=1 is for the loop before a release claim; the
 	@# claim itself wants the full picture, so it is opt-in. Only the value 1 enables it.
+	@# Docker first: in a cloud VM the daemon is not running until something starts it,
+	@# and the gate reports the stack suites BLOCKED rather than starting it itself.
+	$(DOCKER_UP)
 	scripts/checks/definition-of-done.sh $(if $(filter 1,$(FAIL_FAST)),--fail-fast)
 
 # ---------------------------------------------------------------------------
@@ -171,12 +186,12 @@ dod: ## Run the Definition-of-Done gate (GO/NO-GO/BLOCKED over dod.config); FAIL
 # ---------------------------------------------------------------------------
 
 .PHONY: build
-build: ## Build wheel and sdist into dist/, then validate artifacts with twine
+build: | $(VENV_READY) ## Build wheel and sdist into dist/, then validate artifacts with twine
 	$(VENV_BIN)/python -m build
 	$(VENV_BIN)/python -m twine check dist/*
 
 .PHONY: docs
-docs: ## Build and link-check Sphinx documentation (matches CI)
+docs: | $(VENV_READY) ## Build and link-check Sphinx documentation (matches CI)
 	$(VENV_BIN)/sphinx-build -W --keep-going -b html docs/source docs/build/html
 	$(VENV_BIN)/sphinx-build -b linkcheck docs/source docs/build/linkcheck
 	$(VENV_BIN)/pre-commit run check-diagrams-rendered --hook-stage manual --all-files

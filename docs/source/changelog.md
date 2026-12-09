@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Python 3.15 support.** kibana-py is now tested on Python 3.15 and lists it as supported. The minimum stays Python 3.11.
 - **Contributor guidance for coding agents and an independent PR review.** `AGENTS.md` holds this repository's working rules, `REVIEW.md` its review rules, and `.claude/agents/pr-reviewer.md` a read-only reviewer agent; a review with no blocking findings is now part of the merge gate.
 
+### Changed
+
+- **A fresh clone works without the session hook.** Every `make` target that needs the dev environment builds it on first use, and `make stack-start` and `make dod` start Docker in a Claude Code cloud session. An existing `.venv` is rebuilt once.
+- **Commit rules are enforced.** `make setup` installs the `commit-msg` hook, and CI checks every commit in a pull request.
+- **One required check for the Python matrix.** A `Unit/Lint/Type` job passes only when every supported Python passed, so adding a Python version needs no ruleset change.
+
 (v0.7.1)=
 ## [0.7.1] - 2026-12-08
 

@@ -60,8 +60,7 @@ most. If nothing survives verification, say so plainly: an empty review is a val
   installed but unused is a known open issue, not a reason to block a PR.)
 - **Versions have one source.** Supported Kibana versions come from `kibana/_compat.py`;
   supported Python versions are stated in the places `AGENTS.md` names, the floor included.
-  A change to one without the others is 🔴, and so is dropping a version without telling the
-  maintainer to remove its required check from the `main` ruleset.
+  A change to one without the others is 🔴.
 - **Docs and changelog.** User-visible changes update the docs under `docs/source/` and get a
   `CHANGELOG.md` entry mirrored in `docs/source/changelog.md`, following the Changelog Policy in
   `CONTRIBUTING.md`. A missing entry the policy requires is 🔴.

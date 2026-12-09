@@ -65,3 +65,22 @@ jobs:
       - name: Run unit tests
         run: |
           pytest tests/unit/ --cov=kibana --cov-fail-under=90
+
+  # The one check the main ruleset requires from this workflow. Required checks used to
+  # name each Python version, so every version bump needed a ruleset edit or every PR
+  # stayed blocked. This job's name never changes; it passes only when every matrix leg
+  # passed. The per-version jobs still report, and the DoD gate's CI evidence reads them.
+  unit-lint-type-all:
+    name: Unit/Lint/Type
+    if: always()
+    needs: unit-lint-type
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Every supported Python passed
+        env:
+          RESULT: ${{ needs.unit-lint-type.result }}
+        run: |
+          echo "Unit/Lint/Type matrix result: $RESULT"
+          [ "$RESULT" = "success" ]
