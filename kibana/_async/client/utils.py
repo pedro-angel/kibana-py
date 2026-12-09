@@ -8,7 +8,11 @@ from typing import Any
 from elastic_transport import ObjectApiResponse
 
 from kibana._async.client._base import AsyncBaseClient
-from kibana._compat import capability_available, capability_lines
+from kibana._compat import (
+    capability_available,
+    capability_lines,
+    capability_proven,
+)
 from kibana._space_cache import SpaceValidationCache, shared_space_cache
 from kibana.exceptions import KibanaVersionError, NotFoundError, SpaceNotFoundError
 
@@ -81,14 +85,15 @@ class AsyncNamespaceClient:
         except Exception:  # noqa: BLE001 -- see the docstring
             return None
 
-    async def _capability_available(self, capability: str) -> bool:
-        """Whether *capability* exists on the connected server.
+    async def _capability_proven(self, capability: str) -> bool:
+        """Whether *capability* was measured present on the connected server's line.
 
-        Fails open, like :meth:`_require_capability`: an unreadable or
-        unsupported version answers ``True``, so behavior is unchanged from
-        before any of this existed.
+        Fails closed, unlike :meth:`_require_capability`: an unreadable version, or
+        a line nothing was measured on (one newer than the supported set), answers
+        ``False``. Use it to decide whether to *add* a version-dependent default to a
+        request, never to refuse one. See :func:`kibana._compat.capability_proven`.
         """
-        return capability_available(capability, await self._server_version_or_none())
+        return capability_proven(capability, await self._server_version_or_none())
 
     async def _require_capability(
         self, capability: str, hint: str | None = None
