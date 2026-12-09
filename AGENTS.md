@@ -99,6 +99,12 @@ this repository is run:
 
 - The agent lands the release PR. The **maintainer pushes the annotated tag**; give him the
   exact command.
+- Before giving him that command, confirm with `gh api` that every CI run on `main` has
+  completed with success, including each run on the release PR's merge commit. A run that
+  is still queued or in progress counts as not green. For the merge commit:
+  `gh api "repos/pedro-angel/kibana-py/actions/runs?branch=main&head_sha=$(gh api repos/pedro-angel/kibana-py/commits/main --jq .sha)" --jq '.workflow_runs[] | [.name, .status, .conclusion] | @tsv'`
+  must list `checks`, `Test` and `Documentation`, each `completed` and `success`. It asks
+  GitHub for `main`'s SHA, so a stale local `origin/main` cannot point it at an older commit.
 - Pushing the tag runs `release.yml`: validation, build, the integration gate, PyPI,
   the GitHub release, then a check that Read the Docs built `stable` for that commit.
 - After it finishes, install the new version from PyPI in a clean environment and confirm

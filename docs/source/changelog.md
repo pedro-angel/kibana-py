@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`streams.upsert()` works on a Kibana line newer than the supported set.** The `queries: []` default is now added only when the server is known to be 9.4, so a newer line, or a server whose version cannot be read, gets the body 9.5 and 9.6 accept instead of one they reject. Against a 9.4 server whose version cannot be read, or a line older than 9.4, pass `queries=[]` explicitly.
 
+- **The telemetry overhead benchmark no longer fails on a few slow requests.** It now compares the medians of 50 requests with and without telemetry instead of the means of 10, with the same limits.
+
 (v0.8.0)=
 ## [0.8.0] - 2026-12-09
 
