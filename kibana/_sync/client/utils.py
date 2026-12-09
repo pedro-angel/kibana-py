@@ -8,7 +8,11 @@ from urllib.parse import quote
 
 from elastic_transport import ObjectApiResponse
 
-from kibana._compat import capability_available, capability_lines
+from kibana._compat import (
+    capability_available,
+    capability_lines,
+    capability_proven,
+)
 from kibana._space_cache import SpaceValidationCache, shared_space_cache
 from kibana._sync.client._base import BaseClient
 from kibana.exceptions import (
@@ -114,14 +118,15 @@ class NamespaceClient:
         except Exception:  # noqa: BLE001 -- see the docstring
             return None
 
-    def _capability_available(self, capability: str) -> bool:
-        """Whether *capability* exists on the connected server.
+    def _capability_proven(self, capability: str) -> bool:
+        """Whether *capability* was measured present on the connected server's line.
 
-        Fails open, like :meth:`_require_capability`: an unreadable or
-        unsupported version answers ``True``, so behavior is unchanged from
-        before any of this existed.
+        Fails closed, unlike :meth:`_require_capability`: an unreadable version, or
+        a line nothing was measured on (one newer than the supported set), answers
+        ``False``. Use it to decide whether to *add* a version-dependent default to a
+        request, never to refuse one. See :func:`kibana._compat.capability_proven`.
         """
-        return capability_available(capability, self._server_version_or_none())
+        return capability_proven(capability, self._server_version_or_none())
 
     def _require_capability(self, capability: str, hint: str | None = None) -> None:
         """Refuse a capability the connected Kibana does not have, before sending.

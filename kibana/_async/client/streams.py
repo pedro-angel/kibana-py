@@ -368,10 +368,14 @@ class AsyncStreamsClient(AsyncNamespaceClient):
                 ``esql: {"query": ...}``. **Kibana 9.4 only**, and the one
                 argument here whose handling depends on the server version:
                 9.4 requires the field in the body (defaulted to ``[]`` when you
-                do not pass it, as before), while 9.5 and 9.6 reject it with
-                ``"Excess keys are not allowed"`` and the client omits it. An
-                upsert that does not mention queries therefore succeeds on
-                every line. Passing queries against 9.5 or 9.6 raises
+                do not pass it), while 9.5 and 9.6 reject it with
+                ``"Excess keys are not allowed"`` and the client omits it. The
+                default is added only when the server is known to be 9.4; a
+                newer line, or a server whose version cannot be read, gets the
+                9.5/9.6 body. An upsert that does not mention queries therefore
+                succeeds on every supported line; against a 9.4 server whose
+                version cannot be read, or a line older than 9.4, pass
+                ``queries=[]`` explicitly. Passing queries against 9.5 or 9.6 raises
                 :class:`~kibana.exceptions.KibanaVersionError` rather than
                 dropping your input: on 9.5 manage them with
                 :meth:`upsert_query`, :meth:`bulk_queries` and
@@ -422,10 +426,15 @@ class AsyncStreamsClient(AsyncNamespaceClient):
         # single body satisfies all three, so this is the one place a request
         # depends on the server version.
         #
-        # Where the field is required, it is defaulted exactly as before. Where it is
-        # not accepted, it is omitted -- and a caller who explicitly passed queries is
-        # told so, with the portable alternative, rather than having their input
-        # silently dropped or bounced by the server.
+        # The default is added only where a CAPABILITIES row proves the line wants
+        # it (9.4). Everywhere else it is omitted, including a newer line nothing was
+        # measured on and a server whose version cannot be read: the field was dropped
+        # in 9.5 and has not come back, so the 9.5/9.6 body is the better guess, and
+        # adding a field the server rejects breaks a call that would have worked. A
+        # caller who explicitly passed queries is refused on a line known to reject
+        # them, with the portable alternative, rather than having their input
+        # silently dropped; on an unknown line their input is sent and the server
+        # answers.
         if queries is not None:
             await self._require_capability(
                 "streams.upsert.queries",
@@ -434,7 +443,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
                 "has no public route for them.",
             )
             body["queries"] = queries
-        elif await self._capability_available("streams.upsert.queries"):
+        elif await self._capability_proven("streams.upsert.queries"):
             body["queries"] = []
         await self._maybe_validate_space(space_id, validate_spaces)
         path = self._build_space_path(f"/api/streams/{_quote(name)}", space_id)

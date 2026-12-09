@@ -11,6 +11,16 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ### Fixed
 
+- **`streams.upsert()` works on a Kibana line newer than the supported set**
+  ([#161](https://github.com/pedro-angel/kibana-py/pull/161)). The client added
+  `queries: []` to the body on any server it could not place in the supported set, which
+  is the 9.4 body that 9.5 and 9.6 reject as an excess key; it was the first call to fail
+  on 9.6.0. The default is now added only when the server is known to be 9.4, so a newer
+  line, or a server whose version cannot be read, gets the 9.5/9.6 body. The cost falls on
+  servers the client cannot place as 9.4: a 9.4 server whose `GET /api/status` fails, and
+  lines older than 9.4, no longer get the default and need `queries=[]` passed explicitly.
+  Off-set servers are still never refused, so that value is sent.
+
 - **The telemetry overhead benchmark no longer fails on a few slow requests**
   ([#160](https://github.com/pedro-angel/kibana-py/pull/160)).
   `test_telemetry_enabled_vs_disabled_overhead`, part of the `benchmark_green` gate criterion,

@@ -234,3 +234,9 @@ The client is tested against the pins and nothing else. Two honest consequences:
   `_require_capability()` fails open on an unrecognised version precisely because the
   client has measured nothing about that server and should not pretend otherwise.
   Calls behave exactly as they did before this framework existed: the server answers.
+- **The one exception is a default the client adds.** `streams.upsert()` adds the
+  `queries: []` default only where a `CAPABILITIES` row proves the server's line wants it
+  (`_capability_proven()`, today 9.4). A line newer than the set, or a server whose
+  version cannot be read, gets the newest measured body instead. Refusing on a guess
+  blocks a call that might work; adding a field on a guess breaks one that would have:
+  `queries: []` was the first thing to fail on 9.6.0.

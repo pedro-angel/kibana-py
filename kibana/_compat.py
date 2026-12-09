@@ -12,7 +12,8 @@ Two kinds of thing live here, and they are deliberately in the same file:
   ``scripts/checks/supported-versions.py`` (``make versions``). Editing a mirror
   alone fails that gate.
 - **The adapters** (:func:`normalize_dashboards_search`,
-  :func:`normalize_significant_events`, :func:`capability_available`). They are pure and
+  :func:`normalize_significant_events`, :func:`capability_available`,
+  :func:`capability_proven`). They are pure and
   do no I/O, so both the sync and async trees call the same code and the whole
   compatibility layer is unit-testable without a server.
 
@@ -250,6 +251,33 @@ def capability_available(capability: str, server_version: str | None) -> bool:
     if line is None or line not in supported_lines():
         return True
     return line in capability_lines(capability)
+
+
+def capability_proven(capability: str, server_version: str | None) -> bool:
+    """Whether *capability* was measured present on the line of *server_version*.
+
+    The strict counterpart of :func:`capability_available`, for the one case where
+    failing open is the wrong default: *adding* something the caller did not ask
+    for. :func:`capability_available` decides whether to refuse a call, and refusing
+    on a guess is worse than letting the server answer. Defaulting an optional
+    request field is the opposite case: a field the server does not accept breaks a
+    call that would otherwise have worked, so it is added only where a ``CAPABILITIES``
+    row proves the line wants it.
+
+    The line need not be in the supported set: a row records what was measured, and
+    a line that has left the set (9.4) still gets what it was measured to need. An
+    unreadable version, or a line newer than anything measured, proves nothing.
+
+    Example:
+        >>> capability_proven("streams.upsert.queries", "9.4.10")
+        True
+        >>> capability_proven("streams.upsert.queries", "9.7.0")
+        False
+        >>> capability_proven("streams.upsert.queries", None)
+        False
+    """
+    line = minor_line(server_version)
+    return line is not None and line in capability_lines(capability)
 
 
 # ---------------------------------------------------------------------------
