@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## Unreleased
 
+### Fixed
+
+- **The telemetry overhead benchmark no longer fails on a few slow requests.** It now compares the medians of 50 requests with and without telemetry instead of the means of 10, with the same limits.
+
 (v0.8.0)=
 ## [0.8.0] - 2026-12-09
 
