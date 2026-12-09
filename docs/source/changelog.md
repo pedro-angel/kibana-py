@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## Unreleased
 
+(v0.8.0)=
+## [0.8.0] - 2026-12-09
+
 ### Added
 
 - **Python 3.15 support.** kibana-py is now tested on Python 3.15 and lists it as supported. The minimum stays Python 3.11.
@@ -24,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`visualizations.get_all(fields=...)` is no longer rejected by Kibana 9.6.** The `fields` and `search_fields` arrays are now sent as repeated query keys, the one encoding both supported lines accept; 9.6.0 rejects the JSON-string encoding used before. The arguments callers pass are unchanged. On 9.6.0 a `fields` search that matches existing objects still fails with a server-side `500`, and `search_fields` fails with a `500` on both lines.
 - **`make versions` checks the sentences that name the tested pins.** The README's opening line, the quickstart prerequisites and `examples/README.md` are now checked against `kibana/_compat.py`.
+
+See the [root CHANGELOG](https://github.com/pedro-angel/kibana-py/blob/main/CHANGELOG.md) for full detail.
 
 (v0.7.1)=
 ## [0.7.1] - 2026-12-08
@@ -538,7 +543,13 @@ When version 1.0 is released, this section will contain upgrade instructions.
 - [PyPI Package](https://pypi.org/project/kibana-py/)
 - [Documentation](https://kibana-py.readthedocs.io/)
 
-[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.8.0
+[0.7.1]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.7.1
+[0.7.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.7.0
+[0.6.4]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.4
+[0.6.3]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.3
+[0.6.2]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.2
 [0.6.1]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.1
 [0.6.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.6.0
 [0.5.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.5.0
