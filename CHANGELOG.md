@@ -9,6 +9,14 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The telemetry overhead benchmark no longer fails on a few slow requests**
+  ([#160](https://github.com/pedro-angel/kibana-py/pull/160)).
+  `test_telemetry_enabled_vs_disabled_overhead`, part of the `benchmark_green` gate criterion,
+  compared the means of 10 requests, so outliers could fail it with no regression. It now
+  compares the medians of 50 requests per side, with the same 1.5x and 100 ms limits.
+
 ## [0.8.0] - 2026-12-09
 
 ### Added
