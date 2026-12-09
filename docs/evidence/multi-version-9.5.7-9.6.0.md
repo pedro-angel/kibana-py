@@ -120,8 +120,9 @@ unchanged), and the `update_param` docstring states the difference. No client ch
 parameters on the `fields` test.
 
 The 18 skips are the same set on both pins: three ELSER tests (Elasticsearch rejects the
-session proxy CA), eleven OTLP tests with no endpoint configured, three tests with no LLM
-backend or connector, and one agent-builder test whose feature flag is off on a fresh stack.
+session proxy CA), ten OTLP tests with no endpoint configured, three tests with no LLM
+backend or connector, and two agent-builder tests whose backing index or feature flag is
+absent on a fresh stack.
 `TestRemovedCapabilities::test_the_error_names_where_the_capability_does_exist` no longer
 skips on either pin: 9.4 was the only line that routed the endpoint.
 
@@ -141,5 +142,5 @@ What the suite does **not** show, on either pin:
   path (an off-set line is never refused, and the `queries` default is still sent to it) and
   on unit tests, not on a live run.
 
-Headroom with the 9.5.7 stack up after the suite: 5 GiB RAM used of 15, 47 GiB disk free with
-six stack images cached (9.4.10, 9.5.7, 9.6.0).
+Headroom with the 9.6.0 stack up after its suite run: 5 GiB RAM used of 15, 47 GiB disk free
+with the images of three versions cached (9.4.10, 9.5.7, 9.6.0).
