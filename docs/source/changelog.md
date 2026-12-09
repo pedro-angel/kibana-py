@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Kibana 9.6 is supported; Kibana 9.4 is no longer in the supported set.** The supported set moves from 9.5 / 9.4 to **9.6 / 9.5**, tested at 9.6.0 and 9.5.7. `kibana.SUPPORTED_VERSIONS` and `is_supported()` reflect the new set. Nothing was removed from the client and no version gate changed for a 9.4 server, but 9.4 is no longer tested. See {doc}`development/version-support`.
 - **Five `client.streams` methods raise `KibanaVersionError` on Kibana 9.6.** Kibana 9.6 removed the significant-events query routes from the public Streams API. `get_queries()`, `bulk_queries()`, `upsert_query()`, `delete_query()` and `get_significant_events()` are refused on 9.6 before any request is sent, where the server itself answers a bare `404`. They are unchanged on 9.5; their first call on a client makes one cached `GET /api/status` request.
+- **A fresh clone works without the session hook.** Every `make` target that needs the dev environment builds it on first use, and `make stack-start` and `make dod` start Docker in a Claude Code cloud session. An existing `.venv` is rebuilt once.
+- **Commit rules are enforced.** `make setup` installs the `commit-msg` hook, and CI checks every commit in a pull request.
 
 ### Fixed
 

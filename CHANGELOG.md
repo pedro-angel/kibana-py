@@ -52,6 +52,19 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
   and the error raised when `queries` is passed no longer points 9.6 callers at methods 9.6
   does not have.
 
+- **A fresh clone works without the session hook**
+  ([#157](https://github.com/pedro-angel/kibana-py/pull/157)). Every `make` target that runs
+  a `.venv` tool now builds `.venv` on first use, and `make stack-start` and `make dod` start
+  the Docker daemon in a Claude Code cloud VM (`scripts/docker-up.sh`, a no-op elsewhere).
+  Claude Project threads skip the repository's `SessionStart` hook, so they used to start with
+  neither. The hook stays for standalone sessions and now calls the same code. An existing
+  `.venv` made before this change is rebuilt once, because it lacks the marker that
+  `make setup` now writes when it finishes.
+
+- **Commit rules are enforced.** `make setup` now installs the `commit-msg` hook that checks
+  the conventional subject and provenance trailer, and the `pre-commit` CI job checks every
+  commit a PR adds. Before, `make setup` installed only the pre-commit and pre-push hooks.
+
 ### Fixed
 
 - **`visualizations.get_all(fields=...)` is no longer rejected by Kibana 9.6**

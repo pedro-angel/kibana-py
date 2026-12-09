@@ -39,7 +39,7 @@ flowchart TB
     end
     subgraph session["Every session — rebuilt from scratch"]
         clone["Fresh clone of kibana-py"]
-        hook["SessionStart hook<br/>starts dockerd, builds .venv"]
+        hook["make targets on first use<br/>start dockerd, build .venv"]
         up["./scripts/ci-stack-up.sh<br/>Elasticsearch + Kibana + APM"]
         work["Research, edits, pytest, PR"]
         clone --> hook --> up --> work
@@ -48,8 +48,13 @@ flowchart TB
 ```
 
 The practical consequence: image pulls are paid once, stack bring-up is paid every session — and
-so are starting the Docker daemon itself and building `.venv`, which is why
-`.claude/settings.json` carries a `SessionStart` hook that runs `scripts/cloud-session-start.sh`.
+so are starting the Docker daemon itself and building `.venv`. The `make` targets that need
+either do it on first use: every leaf that runs a `.venv` tool (except `make fix`, and `make test-integration-ci`, which
+`release.yml` runs without a `.venv`) depends on `.venv/.setup-complete`
+(written when `make setup` finishes), and `make stack-start` and `make dod` run
+`scripts/docker-up.sh` first. Claude Project threads need exactly that, because they do not run
+the repository's `.claude/settings.json` hooks. Standalone sessions also run the same two steps up
+front through a `SessionStart` hook, `scripts/cloud-session-start.sh`.
 
 ## Prerequisites
 
@@ -435,8 +440,8 @@ live validation in this repository.
    findings about the *client*, not about the environment; read them, do not fix them in the
    same pass.
 
-Step 8 needs the dev environment, which `scripts/cloud-session-start.sh` builds with
-`make setup` at the start of every session (see [The dev environment, and why every session
+Step 8 needs the dev environment, which `make` builds on first use (and the standalone
+session hook builds up front) (see [The dev environment, and why every session
 rebuilds it](#the-dev-environment-and-why-every-session-rebuilds-it)). Working inside that
 virtualenv is what makes the two workarounds this page used to prescribe unnecessary:
 
@@ -464,12 +469,14 @@ The environment cache snapshots the filesystem, but the *repository* is cloned f
 session — so `.venv`, which lives inside it, can never be inherited. Every `make` leaf that runs
 a tool invokes `$(VENV_BIN)/...`, so without it the whole facade fails on "no such file".
 
-`scripts/cloud-session-start.sh` therefore runs `make setup` after starting the daemon, whenever
-`.venv` is absent — which, in a fresh clone, is every session. Measured on the session VM on
+Every leaf that runs a `.venv` tool therefore depends on `.venv/.setup-complete`, which
+`make setup` writes as its last step, so the first such target in a fresh clone builds the
+environment and later ones do not. A setup that failed halfway leaves no marker and is retried.
+The standalone session hook builds the same target up front. Measured on the session VM on
 2026-08-23: about **24s** with the pip and pre-commit caches warm, **66s** cold.
 
-It is synchronous, which costs that time at session start and guarantees that nothing runs
-before its tools exist. The alternative — printing `{"async": true, "asyncTimeout": 300000}`
+In the hook it is synchronous, which costs that time at session start and guarantees that
+nothing runs before its tools exist. The alternative — printing `{"async": true, "asyncTimeout": 300000}`
 first — starts the session sooner and races whatever runs first against the install. Like the
 daemon, it never fails the session: a failed `make setup` is reported with the path to its log
 and the session continues.
@@ -504,22 +511,22 @@ Two places do this, because the daemon is needed at two different times and neit
 other:
 
 - `scripts/cloud-setup.sh`, at cache-build time, so it can pull images.
-- `scripts/cloud-session-start.sh`, wired as a `SessionStart` hook in `.claude/settings.json`, on
-  every session. The snapshot carries the images the setup script pulled but not the daemon that
-  pulled them, so without this hook every session after the cache is built starts with no daemon
-  and `ci-stack-up.sh` fails. The snapshot *does* carry the setup run's `/var/run/docker.pid`,
+- `scripts/docker-up.sh`, on demand: `make stack-start` and `make dod` call it, and so does the
+  `SessionStart` hook `scripts/cloud-session-start.sh` in standalone sessions. The snapshot carries the images the setup script pulled but not the daemon that
+  pulled them, so without this script every session after the cache is built starts with no
+  daemon and `ci-stack-up.sh` fails. The snapshot *does* carry the setup run's `/var/run/docker.pid`,
   and on a fresh VM that PID can belong to an unrelated process, which makes `dockerd` refuse to
-  start; the hook removes the pidfile first when no `dockerd` is running. The same goes for
+  start; the script removes the pidfile first when no `dockerd` is running. The same goes for
   dockerd's managed containerd and its `/var/run/docker/containerd/containerd.pid`: behind a
   reused PID, `dockerd` waits for a containerd that never starts and gives up with `timeout
-  waiting for containerd to start`, so the hook also removes that pidfile when neither daemon
+  waiting for containerd to start`, so the script also removes that pidfile when neither daemon
   is running. The script exits
   immediately outside a cloud session, so local sessions are untouched.
 
-  The hook is a *project* hook: it fires only when the session's working directory is this
-  repository. A session started one level up (several repositories cloned side by side) does not
-  load it, and `dockerd` and `.venv` have to be brought up by running the script by hand —
-  `CLAUDE_CODE_REMOTE=true bash scripts/cloud-session-start.sh`.
+  The hook does not fire in Claude Project threads, nor in a session started one level up
+  (several repositories cloned side by side). There the `make` targets start what they need; a
+  script run directly, such as `./scripts/ci-stack-up.sh`, needs `./scripts/docker-up.sh`
+  first.
 
 If a daemon still refuses to start, both scripts leave its own error in
 `/var/log/kibana-py-dockerd.log` rather than swallowing it. A permissions or cgroup error there

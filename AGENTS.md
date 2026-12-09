@@ -30,16 +30,16 @@ open it; ask the maintainer instead.
 ## Before you merge
 
 1. **CI is green** on the PR head. The `main` ruleset requires `pre-commit`,
-   `supported-versions` and `Unit/Lint/Type Python <v>` for every supported version, and
-   requires the branch to be up to date with `main`.
+   `supported-versions` and `Unit/Lint/Type` (one job that passes only when every supported
+   Python version passed), and requires the branch to be up to date with `main`.
 2. **The Definition-of-Done gate says GO** on a clean checkout of the PR head:
    `make dod` (criteria in `dod.config`, script in `scripts/checks/definition-of-done.sh`).
    - Verdicts are `GO`, `NO-GO` and `BLOCKED` (exit 3). `BLOCKED` means the host cannot run
      a criterion; it is never a pass.
    - `unit_green` and `matrix_green` can be certified by CI when the host blocks them (a
      missing capability such as IPv6, or a missing Python interpreter): the gate accepts a
-     `Unit/Lint/Type` success with 0 skips on every supported Python at the same, clean
-     commit. `integration_green` and `benchmark_green` have no CI substitute; they need
+     success with 0 skips from every `Unit/Lint/Type Python <v>` job at the same, clean
+     commit (the per-version jobs, not the `Unit/Lint/Type` fan-in). `integration_green` and `benchmark_green` have no CI substitute; they need
      Docker and the local stack on the host.
    - Start the gate after the PR's CI has finished. Before that, a criterion the host blocks
      (`unit_green` or `matrix_green`) cannot be certified by CI yet and stays `BLOCKED`;
@@ -76,8 +76,9 @@ Merge discipline:
 
 - Commit subjects use conventional-commit style (`feat:`, `fix:`, `docs:`, `ci(checks):`,
   `chore:`); the body says why. Every commit carries a provenance trailer
-  (`Signed-off-by:`, `Co-Authored-By:`, `Refs:` or `Evidence:`), which a commit-msg hook
-  checks; see [CONTRIBUTING.md](CONTRIBUTING.md#5-commit-changes).
+  (`Signed-off-by:`, `Co-Authored-By:`, `Refs:` or `Evidence:`). The commit-msg hook that
+  `make setup` installs checks both, and the `pre-commit` CI job checks every commit a PR
+  adds; see [CONTRIBUTING.md](CONTRIBUTING.md#5-commit-changes).
 - `CHANGELOG.md` follows the [Changelog Policy](CONTRIBUTING.md#changelog-policy):
   user-facing and contributor-tool changes get an entry, CI-only plumbing does not,
   release-pipeline behaviour does. Mirror entries in `docs/source/changelog.md`.
@@ -87,10 +88,8 @@ Merge discipline:
   places, including `pyproject.toml` (`requires-python`, black and ruff `target-version`,
   mypy `python_version`), the README, the installation docs and the `Makefile`; when raising
   it, find every statement with `git grep -nE '3\.11|py311'` (ignoring the changelogs and
-  `docs/evidence/`) and update them all. The `main` ruleset also requires a
-  `Unit/Lint/Type Python <v>` check for each version by name, and only the maintainer can
-  edit it: ask him to add or remove the check in the same change, or a removed version's
-  check never reports and every PR stays blocked. Supported Kibana versions follow
+  `docs/evidence/`) and update them all. The `main` ruleset requires only the `Unit/Lint/Type`
+  fan-in job, so adding or removing a version needs no ruleset change. Supported Kibana versions follow
   [version-support.md](docs/source/development/version-support.md).
 
 ## Releases
@@ -111,13 +110,20 @@ The environment is described in
 [cloud-environment.md](docs/source/development/cloud-environment.md). Gotchas that have
 already cost time:
 
+- **In a Claude Project thread the `SessionStart` hook does not run**, so the session starts
+  with no `.venv` and no Docker daemon. Use the `make` targets: each one that needs `.venv`
+  builds it on first use (except `make fix` and `make test-integration-ci`), and
+  `make stack-start` and `make dod` start `dockerd`. A script you run directly, such as `./scripts/ci-stack-up.sh`, needs `./scripts/docker-up.sh` first.
+
 - **Do not export `elastic-start-local/.env` into your shell** (`set -a; source …` or
   `export $(cat …)`) before running tests. Its empty `ES_LOCAL_API_KEY` then wins over the
   real key in `.env.local`, because `examples/utils.py` loads both with
   `os.environ.setdefault`, and an exported variable is already set. The tests load the
   files themselves.
 - A git worktree needs `.venv` symlinked, `elastic-start-local/.env` and `.env.local`
-  copied, and `PYTHONPATH=$PWD`.
+  copied, and `PYTHONPATH=$PWD`. The linked `.venv` must contain `.setup-complete`: run any
+  `make` target in the main checkout first, or the worktree's first target tries to rebuild
+  it and `python -m venv` fails on the symlink.
 - Pushing tags is refused (HTTP 403); the maintainer pushes them.
 - GitHub's GraphQL API is refused, so `gh pr …` fails; use `gh api` REST calls.
 - Disk is a fixed per-session allowance, so `df` can show free space that you cannot use;
