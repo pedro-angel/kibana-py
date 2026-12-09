@@ -49,7 +49,8 @@ flowchart TB
 
 The practical consequence: image pulls are paid once, stack bring-up is paid every session — and
 so are starting the Docker daemon itself and building `.venv`. The `make` targets that need
-either do it on first use: every leaf that runs a `.venv` tool (except `make fix`) depends on `.venv/.setup-complete`
+either do it on first use: every leaf that runs a `.venv` tool (except `make fix`, and `make test-integration-ci`, which
+`release.yml` runs without a `.venv`) depends on `.venv/.setup-complete`
 (written when `make setup` finishes), and `make stack-start` and `make dod` run
 `scripts/docker-up.sh` first. Claude Project threads need exactly that, because they do not run
 the repository's `.claude/settings.json` hooks. Standalone sessions also run the same two steps up
@@ -512,8 +513,8 @@ other:
 - `scripts/cloud-setup.sh`, at cache-build time, so it can pull images.
 - `scripts/docker-up.sh`, on demand: `make stack-start` and `make dod` call it, and so does the
   `SessionStart` hook `scripts/cloud-session-start.sh` in standalone sessions. The snapshot carries the images the setup script pulled but not the daemon that
-  pulled them, so without this hook every session after the cache is built starts with no daemon
-  and `ci-stack-up.sh` fails. The snapshot *does* carry the setup run's `/var/run/docker.pid`,
+  pulled them, so without this script every session after the cache is built starts with no
+  daemon and `ci-stack-up.sh` fails. The snapshot *does* carry the setup run's `/var/run/docker.pid`,
   and on a fresh VM that PID can belong to an unrelated process, which makes `dockerd` refuse to
   start; the script removes the pidfile first when no `dockerd` is running. The same goes for
   dockerd's managed containerd and its `/var/run/docker/containerd/containerd.pid`: behind a
@@ -523,9 +524,9 @@ other:
   immediately outside a cloud session, so local sessions are untouched.
 
   The hook does not fire in Claude Project threads, nor in a session started one level up
-  (several repositories cloned side by side). Nothing needs doing by hand there: the `make`
-  targets start what they need. Only a script run directly, such as `./scripts/ci-stack-up.sh`,
-  needs `./scripts/docker-up.sh` first.
+  (several repositories cloned side by side). There the `make` targets start what they need; a
+  script run directly, such as `./scripts/ci-stack-up.sh`, needs `./scripts/docker-up.sh`
+  first.
 
 If a daemon still refuses to start, both scripts leave its own error in
 `/var/log/kibana-py-dockerd.log` rather than swallowing it. A permissions or cgroup error there

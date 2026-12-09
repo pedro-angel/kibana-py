@@ -17,7 +17,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A fresh clone works without the session hook.** Every `make` target that needs the dev environment builds it on first use, and `make stack-start` and `make dod` start Docker in a Claude Code cloud session. An existing `.venv` is rebuilt once.
 - **Commit rules are enforced.** `make setup` installs the `commit-msg` hook, and CI checks every commit in a pull request.
-- **One required check for the Python matrix.** A `Unit/Lint/Type` job passes only when every supported Python passed, so adding a Python version needs no ruleset change.
 
 (v0.7.1)=
 ## [0.7.1] - 2026-12-08

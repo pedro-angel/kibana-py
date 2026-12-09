@@ -29,11 +29,6 @@ open it; ask the maintainer instead.
 
 ## Before you merge
 
-This gate is kibana-py's form of the Tier 1 standard for product repositories, kept in the
-private DaC repository (`CLAUDE.md` at <https://github.com/pedro-angel/DaC>; in the kibana-py
-Claude Project it is cloned beside this repository as `DaC/CLAUDE.md`). Rules specific to
-kibana-py stay here.
-
 1. **CI is green** on the PR head. The `main` ruleset requires `pre-commit`,
    `supported-versions` and `Unit/Lint/Type` (one job that passes only when every supported
    Python version passed), and requires the branch to be up to date with `main`.
@@ -43,8 +38,8 @@ kibana-py stay here.
      a criterion; it is never a pass.
    - `unit_green` and `matrix_green` can be certified by CI when the host blocks them (a
      missing capability such as IPv6, or a missing Python interpreter): the gate accepts a
-     `Unit/Lint/Type` success with 0 skips on every supported Python at the same, clean
-     commit. `integration_green` and `benchmark_green` have no CI substitute; they need
+     success with 0 skips from every `Unit/Lint/Type Python <v>` job at the same, clean
+     commit (the per-version jobs, not the `Unit/Lint/Type` fan-in). `integration_green` and `benchmark_green` have no CI substitute; they need
      Docker and the local stack on the host.
    - Start the gate after the PR's CI has finished. Before that, a criterion the host blocks
      (`unit_green` or `matrix_green`) cannot be certified by CI yet and stays `BLOCKED`;
@@ -117,8 +112,8 @@ already cost time:
 
 - **In a Claude Project thread the `SessionStart` hook does not run**, so the session starts
   with no `.venv` and no Docker daemon. Use the `make` targets: each one that needs `.venv`
-  builds it on first use (except `make fix`), and `make stack-start` and `make dod` start `dockerd`. A script you
-  run directly, such as `./scripts/ci-stack-up.sh`, needs `./scripts/docker-up.sh` first.
+  builds it on first use (except `make fix` and `make test-integration-ci`), and
+  `make stack-start` and `make dod` start `dockerd`. A script you run directly, such as `./scripts/ci-stack-up.sh`, needs `./scripts/docker-up.sh` first.
 
 - **Do not export `elastic-start-local/.env` into your shell** (`set -a; source …` or
   `export $(cat …)`) before running tests. Its empty `ES_LOCAL_API_KEY` then wins over the
@@ -126,7 +121,9 @@ already cost time:
   `os.environ.setdefault`, and an exported variable is already set. The tests load the
   files themselves.
 - A git worktree needs `.venv` symlinked, `elastic-start-local/.env` and `.env.local`
-  copied, and `PYTHONPATH=$PWD`.
+  copied, and `PYTHONPATH=$PWD`. The linked `.venv` must contain `.setup-complete`: run any
+  `make` target in the main checkout first, or the worktree's first target tries to rebuild
+  it and `python -m venv` fails on the symlink.
 - Pushing tags is refused (HTTP 403); the maintainer pushes them.
 - GitHub's GraphQL API is refused, so `gh pr …` fails; use `gh api` REST calls.
 - Disk is a fixed per-session allowance, so `df` can show free space that you cannot use;
