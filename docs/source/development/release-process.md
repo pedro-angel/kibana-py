@@ -126,6 +126,7 @@ A PyPI/TestPyPI **API token** is needed *only* for the optional manual dry-run
 - [ ] Version bumped in `kibana/_version.py`
 - [ ] `CHANGELOG.md` updated (entry **and** reference links)
 - [ ] `docs/source/changelog.md` updated with a matching entry for the version (this file ships with the built docs and is not auto-generated from the root `CHANGELOG.md` — see [Step 2](#2-update-the-changelog))
+- [ ] For a new minor version (`X.Y.0`): the Supported Versions table in `SECURITY.md` and the **Current stable** line under Support in `docs/source/changelog.md` name the new `X.Y.x` line
 
 ## Step by step
 

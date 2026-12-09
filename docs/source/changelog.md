@@ -540,7 +540,7 @@ When version 1.0 is released, this section will contain upgrade instructions.
 
 ## Support
 
-- **Current stable**: 0.5.x
+- **Current stable**: 0.8.x
 - **Python support**: 3.11+
 - **Kibana support**: 9.x
 
