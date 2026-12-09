@@ -9,6 +9,12 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+### Changed
+
+- **`SECURITY.md` now lists 0.8.x as the supported version** (it still said 0.1.x) and
+  states that fixes ship only in the latest minor line. Vulnerabilities are reported through
+  GitHub's private vulnerability reporting, which is now enabled for the repository.
+
 ### Fixed
 
 - **The telemetry overhead benchmark no longer fails on a few slow requests**

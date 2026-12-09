@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## Unreleased
 
+### Changed
+
+- **The security policy now lists 0.8.x as the supported version** and states that fixes ship only in the latest minor line. Report vulnerabilities through GitHub's private vulnerability reporting.
+
 ### Fixed
 
 - **The telemetry overhead benchmark no longer fails on a few slow requests.** It now compares the medians of 50 requests with and without telemetry instead of the means of 10, with the same limits.
