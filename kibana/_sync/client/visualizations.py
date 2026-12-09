@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from elastic_transport import ObjectApiResponse
@@ -10,21 +9,32 @@ from elastic_transport import ObjectApiResponse
 from kibana._sync.client.utils import NamespaceClient, _quote
 
 
-def _string_array(value: str | list[str]) -> str:
-    """Encode a string-array query parameter the way Kibana expects.
+def _string_array(value: str | list[str]) -> list[str]:
+    """Encode a string-array query parameter the way every supported Kibana accepts.
 
-    The Visualizations API validates array-valued query parameters with
-    ``schema.arrayOf``; a single bare value (``fields=title``) is rejected
-    with ``400 could not parse array value from json input``, so values are
-    always encoded as a JSON array string (``fields=["title"]``), which the
-    live server accepts for both single and multiple entries.
+    The Visualizations API validates ``fields`` and ``search_fields`` as arrays,
+    and the supported lines disagree about every spelling but one. Measured live:
+
+    - a single bare value (``fields=title``) is a ``400`` on 9.5 and on 9.6;
+    - a JSON array string (``fields=["title"]``) is accepted by 9.5 and is a
+      ``400`` on 9.6 (``expected array, received string``);
+    - repeated keys (``fields=title&fields=description``) are accepted by both.
+
+    So the value is sent as repeated keys. A single entry is sent twice
+    (``fields=title&fields=title``), because one occurrence of a key reaches the
+    server as a string, not as a one-element array; the server treats the
+    duplicate as the same field.
+
+    An empty list yields no values, and the parameter is then left out of the
+    request: there is no spelling of an empty array that both lines accept.
 
     :param value: A single field name or a list of field names
-    :return: Compact JSON array string
+    :return: The values to send as repeated keys (never exactly one)
     """
-    if isinstance(value, str):
-        value = [value]
-    return json.dumps(list(value), separators=(",", ":"))
+    values = [value] if isinstance(value, str) else list(value)
+    if len(values) == 1:
+        values = values * 2
+    return values
 
 
 class VisualizationsClient(NamespaceClient):
@@ -85,16 +95,17 @@ class VisualizationsClient(NamespaceClient):
             query: Text to match against ``search_fields``. Supports simple
                 query syntax (e.g. trailing ``*`` wildcards).
             search_fields: Attribute field(s) the ``query`` is matched
-                against (e.g. ``["title"]``). Note: on live Kibana 9.4.3 this
-                parameter triggers a ``500 Internal Server Error`` (server-side
-                bug in the technical preview API); prefer ``query`` alone until
-                fixed upstream.
+                against (e.g. ``["title"]``). Note: on live Kibana 9.5.7 and
+                9.6.0 this parameter triggers a ``500 Internal Server Error``
+                (server-side bug in the technical preview API, present since
+                9.4); prefer ``query`` alone until fixed upstream.
             fields: Attribute field(s) to return in the ``data`` payload of
                 each result (e.g. ``["title"]``); omit to return the full
-                visualization configuration. Note: on live Kibana 9.4.3 this
-                parameter triggers a ``500 Internal Server Error`` whenever
-                the search matches existing objects (server-side bug in the
-                technical preview API).
+                visualization configuration. Note: on live Kibana 9.6.0 this
+                parameter passes validation but triggers a ``500 Internal
+                Server Error`` whenever the search matches existing objects
+                (server-side bug in the technical preview API, first seen on
+                9.4.3; not re-measured with matching objects on 9.5.7).
             page: Page number (default 1).
             per_page: Results per page (default 20, maximum 1000).
             space_id: Optional space ID to scope the operation to.

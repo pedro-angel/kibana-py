@@ -5,15 +5,18 @@ test here must pass unchanged on every supported pin**. A test that needs to kno
 version it is talking to in order to assert the client's contract would be evidence that
 the contract is not actually one contract.
 
-Two tests do read the server version, and only these two -- the ones covering endpoints
-Kibana removed between lines (`CAPABILITIES` in ``kibana._compat``). There the *client's*
-behavior is legitimately version-dependent, so the assertion is too: the endpoint answers
-on the line that routes it, and raises a typed, explanatory error on the line that does
-not. Neither is skipped: a skipped path names no failure and proves nothing.
+The exception is the tests covering endpoints Kibana removed between lines
+(`CAPABILITIES` in ``kibana._compat``): ``TestRemovedCapabilities``, and the
+significant-events read in ``TestSignificantEventsEnvelope``, whose route left the public
+API in 9.6. There the *client's* behavior is legitimately version-dependent, so the
+assertion is too: the endpoint answers on the line that routes it, and raises a typed,
+explanatory error on the line that does not. Neither is skipped: a skipped path names no
+failure and proves nothing.
 
 Pure-function coverage of the same layer lives in ``tests/unit/test_compat.py``. The
 measurements these assertions encode are in
-``docs/evidence/multi-version-9.4.5-9.5.2.md``.
+``docs/evidence/multi-version-9.4.5-9.5.2.md`` and
+``docs/evidence/multi-version-9.5.7-9.6.0.md``.
 """
 
 import uuid
@@ -235,7 +238,7 @@ class TestStreamUpsertBody:
     def test_upsert_without_queries_succeeds(
         self, kibana_client, significant_events_stream
     ):
-        """9.5 rejects ``queries`` as an excess key; 9.4 never required it be sent."""
+        """9.5 and 9.6 reject ``queries`` as an excess key, so the client omits it."""
         result = kibana_client.streams.upsert(
             name=significant_events_stream,
             stream={
@@ -279,11 +282,45 @@ class TestStreamUpsertBody:
 
 
 class TestSignificantEventsEnvelope:
-    """The significant-events read reads the same on both lines."""
+    """The significant-events read carries both spellings wherever it is routed.
+
+    Kibana 9.6 took the read, and the query routes that feed it, off the public API.
+    There the client refuses both before sending, and that refusal is what is asserted.
+    """
 
     def test_both_spellings_are_present_and_agree(
-        self, kibana_client, significant_events_stream
+        self, kibana_client, significant_events_stream, server_line
     ):
+        version = kibana_client.server_version()
+        if not capability_available("streams.get_significant_events", version):
+            for capability, call in (
+                (
+                    "streams.upsert_query",
+                    lambda: kibana_client.streams.upsert_query(
+                        name=significant_events_stream,
+                        query_id="kbnpy-vercompat-sig",
+                        title="kbnpy version compat",
+                        esql=_sig_events_esql(significant_events_stream),
+                        description="kbnpy version compat",
+                    ),
+                ),
+                (
+                    "streams.get_significant_events",
+                    lambda: kibana_client.streams.get_significant_events(
+                        name=significant_events_stream,
+                        from_="2026-07-01T00:00:00.000Z",
+                        to="2026-07-02T00:00:00.000Z",
+                        bucket_size="1h",
+                    ),
+                ),
+            ):
+                with pytest.raises(KibanaVersionError) as excinfo:
+                    call()
+                assert excinfo.value.capability == capability
+                assert excinfo.value.server_version == version
+                assert server_line not in excinfo.value.available_on
+            return
+
         kibana_client.streams.upsert_query(
             name=significant_events_stream,
             query_id="kbnpy-vercompat-sig",

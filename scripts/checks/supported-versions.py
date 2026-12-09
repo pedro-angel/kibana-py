@@ -193,6 +193,40 @@ def check_readme_table(rows: list[tuple[str, str]], report: Report) -> None:
         report.ok(f"{path.relative_to(REPO)}: version-support table matches")
 
 
+#: Sentences that name the tested pins in prose, as ``(path, pattern)``. The pattern's
+#: one group must read "<newest pin> and <older pin>". These are the statements a
+#: reader meets first, and the table check above does not see them: the README's
+#: opening line stayed on the old pins through a whole line change before it was
+#: listed here.
+PROSE_PIN_STATEMENTS = (
+    ("README.md", r"verified live against \*\*Kibana ([^*]+)\*\*"),
+    ("docs/source/quickstart.md", r"tested live against \*\*Kibana ([^*]+)\*\*"),
+    ("examples/README.md", r"every supported Kibana version \(([^()]+) today\)"),
+)
+
+
+def check_prose_statements(rows: list[tuple[str, str]], report: Report) -> None:
+    """Each prose sentence naming the tested pins names exactly the declared ones."""
+    want = " and ".join(pin for _line, pin in rows)
+    for relative, pattern in PROSE_PIN_STATEMENTS:
+        path = REPO / relative
+        text = _read(path, report)
+        if text is None:
+            continue
+        found = re.search(pattern, text)
+        if found is None:
+            report.bad(
+                f"{relative}: the sentence naming the tested pins is gone or reworded "
+                "— update PROSE_PIN_STATEMENTS to match it"
+            )
+        elif found.group(1).strip() != want:
+            report.bad(
+                f"{relative}: says '{found.group(1).strip()}', expected '{want}'"
+            )
+        else:
+            report.ok(f"{relative}: names the tested pins")
+
+
 def check_cloud_environment_doc(rows: list[tuple[str, str]], report: Report) -> None:
     """The cloud-environment page's env-var block names the supported pins."""
     path = REPO / "docs" / "source" / "development" / "cloud-environment.md"
@@ -413,6 +447,7 @@ def main() -> int:
     check_env_template(rows, report)
     check_cloud_setup(rows, report)
     check_readme_table(rows, report)
+    check_prose_statements(rows, report)
     check_cloud_environment_doc(rows, report)
     check_workflows_have_no_literals(report)
     if report.failed:

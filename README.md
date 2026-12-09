@@ -9,7 +9,7 @@
 
 > **Disclaimer:** This is an independent, community-driven project and is **not** officially affiliated with, endorsed by, or supported by Elastic N.V. or any of its subsidiaries. "Kibana" and "Elasticsearch" are trademarks of Elastic N.V. This project is provided "as is", without warranty of any kind. Use it at your own risk. See the [Disclaimer](#disclaimer) section and the [LICENSE](LICENSE) for full details.
 
-A Python client library for the Kibana REST API with **complete platform, Fleet, and Security Solution API coverage** — 39 namespaces, 610 endpoints, sync and async. Built following the design patterns of the [elasticsearch-py](https://github.com/elastic/elasticsearch-py) client, and verified live against **Kibana 9.5.7 and 9.4.10** — see [Version support](#version-support).
+A Python client library for the Kibana REST API with **complete platform, Fleet, and Security Solution API coverage** — 39 namespaces, 610 endpoints, sync and async. Built following the design patterns of the [elasticsearch-py](https://github.com/elastic/elasticsearch-py) client, and verified live against **Kibana 9.6.0 and 9.5.7** — see [Version support](#version-support).
 
 Headline feature: first-class support for the **new Kibana Dashboards HTTP API** (`client.dashboards`, technical preview in 9.4) and its sibling **Visualizations HTTP API** (`client.visualizations`) — manage dashboards and Lens visualizations through a real, documented data model instead of opaque saved objects.
 
@@ -26,7 +26,7 @@ Headline feature: first-class support for the **new Kibana Dashboards HTTP API**
 ## Features
 
 - **Complete API coverage**: 39 namespaces, 610 endpoints spanning the Kibana platform, Fleet, and Security Solution REST APIs, every one live-tested against a real Kibana
-- **Two Kibana lines, one contract**: the same code runs on Kibana 9.5.x and 9.4.x. Where the server renamed a response between lines, the client carries both names; where an endpoint was removed, it says so instead of returning a bare 404. See [Version support](#version-support)
+- **Two Kibana lines, one contract**: the same code runs on Kibana 9.6.x and 9.5.x. Where the server renamed a response between lines, the client carries both names; where an endpoint was removed, it says so instead of returning a bare 404. See [Version support](#version-support)
 - **Fleet & Security Solution**: full clients for Fleet (agents, policies, integrations/EPM, outputs, enrollment) and Security Solution (detection engine, exceptions, value lists, timelines, endpoint response actions, entity analytics, osquery, AI assistant, attack discovery)
 - **New Dashboards & Visualizations APIs**: first-class clients for the tech-preview Dashboards and Lens Visualizations HTTP APIs introduced in Kibana 9.4
 - **Dual API support**: synchronous (`Kibana`) and asynchronous (`AsyncKibana`) clients with full method parity
@@ -270,15 +270,18 @@ to work but are not tested.
 
 | Kibana line | Tested patch | Status |
 | :--- | :--- | :--- |
+| 9.6.x | 9.6.0 | Supported; the release gate blocks on it |
 | 9.5.x | 9.5.7 | Supported; the release gate blocks on it |
-| 9.4.x | 9.4.10 | Supported; the release gate blocks on it |
 
-The 9.4.7 and 9.5.4 patches changed four Fleet routes in lockstep — an unknown agent's
-uploads and an unknown agentless policy delete are now 404s, message-signing rotation
-requires superuser, and an upload install refuses a package name the registry already
-carries. Both lines agree, so no caller code needs a version branch; callers relying on the
-old answers need to know. Details in the [CHANGELOG](CHANGELOG.md) and the evidence file
-linked below.
+Kibana 9.4 left the supported set on 2026-12-09, when 9.6 joined it. Nothing was
+removed and no version gate changed for a 9.4 server, but 9.4 is no longer tested, and
+`is_supported("9.4.10")` is now `False`. One request did change for every server, 9.4
+included: the `fields` encoding described below, which was not run against 9.4.
+
+Kibana 9.6 took the significant-events query routes off the public Streams API. Five
+`client.streams` methods that work on 9.5 are refused on 9.6; see
+[Capabilities that exist on only one line](#capabilities-that-exist-on-only-one-line).
+Details in the [CHANGELOG](CHANGELOG.md) and the evidence file linked below.
 
 Supported and release-gated are the same list, by construction: the set is declared once
 in `kibana/_compat.py`, and both the `integration-probe` workflow and the release gate
@@ -291,33 +294,47 @@ Kibana changes API shapes between minor lines. The client absorbs those changes 
 same code runs on both, and it does so **additively** — it never removes, renames, or
 overwrites what the server sent:
 
-- **`dashboards.get_all()`** — 9.5 rewrapped the search envelope. The response carries
-  both spellings on both lines: `body["dashboards"]` / `body["page"]` / `body["total"]`
-  (the 9.4 names) and `body["data"]` / `body["meta"]` (the 9.5 names). The list is the
-  same object under either name.
-- **`streams.get_significant_events()`** — 9.5 renamed `significant_events` to
-  `queries`. Both names are present on both lines.
-- **`streams.upsert()`** — the one request in the client that varies by server version.
-  9.4 **requires** a `queries` field in the stream body; 9.5 **rejects** it as an excess
-  key. No single body satisfies both, so the client supplies the field where it is
-  required and omits it where it is not: an upsert that does not mention queries succeeds
-  on both lines, unchanged from before on 9.4. Passing `queries` explicitly against 9.5
-  raises rather than silently dropping your input, and points at `upsert_query()`,
-  `bulk_queries()` and `delete_query()` — which work on every supported line.
+- **`dashboards.get_all()`** — 9.5 rewrapped the search envelope (9.6 keeps the 9.5
+  shape). The response carries both spellings: `body["dashboards"]` / `body["page"]` /
+  `body["total"]` (the 9.4 names) and `body["data"]` / `body["meta"]` (the 9.5 names).
+  The list is the same object under either name.
+- **`visualizations.get_all(fields=...)`** — the lines disagree about how an array may be
+  spelled in the query string: 9.6 rejects the JSON-array string that 9.5 accepts, and
+  both reject a single bare value. The client sends repeated keys
+  (`fields=title&fields=description`), which both accept, and sends a lone field twice so
+  it still arrives as an array. Callers pass a string or a list, as before.
+- **`streams.upsert()`** — the one request body in the client that varies by server
+  version. 9.4 **requires** a `queries` field in the stream body; 9.5 and 9.6 **reject**
+  it as an excess key. The client supplies the field where it is required and omits it
+  where it is not, so an upsert that does not mention queries succeeds on every line.
+  Passing `queries` explicitly against 9.5 or 9.6 raises rather than silently dropping
+  your input.
+- **`streams.get_significant_events()`** — where the route exists (9.5), the response
+  carries both the 9.4 name `significant_events` and the 9.5 name `queries`.
 
 ### Capabilities that exist on only one line
 
-Kibana 9.5 removed two significant-events endpoints from the public API, replacing them
-with an internal, unversioned surface this client deliberately does not call; and it
-stopped accepting the `queries` field described above. Using any of the three against 9.5
-raises `KibanaVersionError` **before any request is sent**, rather than returning a `404`
-that reads like a missing stream or a `400` about a field you did not know was contested:
+Kibana has been moving significant events off the public Streams API, onto an internal,
+unversioned surface this client deliberately does not call. 9.5 removed generation and
+preview and stopped accepting the `queries` field described above; 9.6 removed the query
+routes and the read. Using any of these where it no longer exists raises
+`KibanaVersionError` **before any request is sent**, rather than returning a `404` that
+reads like a missing stream or a `400` about a field you did not know was contested:
 
-| Capability | Available on |
-| :--- | :--- |
-| `streams.generate_significant_events()` | 9.4.x |
-| `streams.preview_significant_events()` | 9.4.x |
-| `streams.upsert(queries=...)` | 9.4.x |
+| Capability | Available on | Supported line that has it |
+| :--- | :--- | :--- |
+| `streams.get_queries()` | 9.4.x, 9.5.x | 9.5.x |
+| `streams.bulk_queries()` | 9.4.x, 9.5.x | 9.5.x |
+| `streams.upsert_query()` | 9.4.x, 9.5.x | 9.5.x |
+| `streams.delete_query()` | 9.4.x, 9.5.x | 9.5.x |
+| `streams.get_significant_events()` | 9.4.x, 9.5.x | 9.5.x |
+| `streams.generate_significant_events()` | 9.4.x | none |
+| `streams.preview_significant_events()` | 9.4.x | none |
+| `streams.upsert(queries=...)` | 9.4.x | none |
+
+The last three exist on no supported line. They remain in the client, and still work
+against a 9.4 server, because the client does not refuse a server outside the supported
+set (see below).
 
 ### Asking the client what it is talking to
 
@@ -326,9 +343,9 @@ from kibana import Kibana, is_supported, SUPPORTED_VERSIONS
 
 client = Kibana("http://localhost:5601", api_key="...")
 
-client.server_version()              # '9.5.7' — one lazy request, cached
+client.server_version()              # '9.6.0' — one lazy request, cached
 is_supported(client.server_version())  # True
-SUPPORTED_VERSIONS                   # (('9.5', '9.5.7'), ('9.4', '9.4.10'))
+SUPPORTED_VERSIONS                   # (('9.6', '9.6.0'), ('9.5', '9.5.7'))
 ```
 
 `await client.server_version()` on the async client. Nothing queries `/api/status` until
@@ -347,8 +364,9 @@ statement in the repository agrees with the one source, and
 `python3 scripts/checks/supported-versions.py --latest` asks the Elastic registry whether
 the pins are still the newest patches.
 
-Measurements, method, and the full per-version diff:
-[`docs/evidence/multi-version-9.4.7-9.5.4.md`](docs/evidence/multi-version-9.4.7-9.5.4.md),
+Measurements, method, and the full per-version diff for the move to 9.6:
+[`docs/evidence/multi-version-9.5.7-9.6.0.md`](docs/evidence/multi-version-9.5.7-9.6.0.md).
+Earlier moves: [`docs/evidence/multi-version-9.4.7-9.5.4.md`](docs/evidence/multi-version-9.4.7-9.5.4.md),
 and the move that introduced the two-line contract in
 [`docs/evidence/multi-version-9.4.5-9.5.2.md`](docs/evidence/multi-version-9.4.5-9.5.2.md).
 

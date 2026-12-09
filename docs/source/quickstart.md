@@ -8,7 +8,7 @@ Before you begin, make sure you have:
 
 - **Python 3.11 or newer** — kibana-py requires Python >= 3.11
 - Installed kibana-py (see {doc}`installation`)
-- A running Kibana instance. kibana-py is tested live against **Kibana 9.5.2 and 9.4.5** —
+- A running Kibana instance. kibana-py is tested live against **Kibana 9.6.0 and 9.5.7** —
   the latest patch of each supported minor line. See {doc}`development/version-support`.
 - Valid credentials for authentication
 

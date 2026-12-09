@@ -103,7 +103,7 @@ print([s["name"] for s in streams.body["streams"]])
 client.streams.delete(name="logs.ecs.myapp")
 ```
 
-Also available: `get_ingest()` / `update_ingest()` (strip the read-only `processing.updated_at` field before writing back), query management (`upsert_query()`, `bulk_queries()`), significant events (`get_significant_events(from_=..., to=...)` — ISO 8601 timestamps only, no `now-24h` date math), content export/import (`export_content()` returns a ZIP as bytes), and dashboard/rule/SLO attachment linking.
+Also available: `get_ingest()` / `update_ingest()` (strip the read-only `processing.updated_at` field before writing back), content export/import (`export_content()` returns a ZIP as bytes), and dashboard/rule/SLO attachment linking. On Kibana 9.5, also query management (`upsert_query()`, `bulk_queries()`) and significant events (`get_significant_events(from_=..., to=...)` — ISO 8601 timestamps only, no `now-24h` date math); Kibana 9.6 removed those routes from the public API, and the client raises `KibanaVersionError` there.
 
 ## Workflows
 

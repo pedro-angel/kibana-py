@@ -843,10 +843,12 @@ class SyntheticsClient(NamespaceClient):
         changed.
 
         Note:
-            Kibana 9.4.3 applies a new ``value`` but echoes the previously
+            Kibana 9.5 applies a new ``value`` but echoes the previously
             stored value in the response body (the ``value`` field is
-            encrypted at rest and is not re-read after the write). A
-            subsequent request reflects the new value.
+            encrypted at rest and is not re-read after the write); a
+            subsequent request reflects the new value. Kibana 9.6 echoes
+            the new value. Do not read the outcome of a rotation from this
+            response's ``value`` if you target both lines.
 
         Args:
             id: The ID of the parameter to update.

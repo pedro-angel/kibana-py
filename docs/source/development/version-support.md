@@ -26,8 +26,8 @@ One place: `SUPPORTED_VERSIONS` in `kibana/_compat.py`.
 
 ```python
 SUPPORTED_VERSIONS = (
+    ("9.6", "9.6.0"),
     ("9.5", "9.5.7"),
-    ("9.4", "9.4.10"),
 )
 ```
 
@@ -41,6 +41,7 @@ authored by hand twice. They are handled in exactly one of two ways:
 | `elastic-start-local/.env.example` (`ES_LOCAL_VERSION`) | **checked** against the newest pin |
 | `scripts/cloud-setup.sh` (pre-pull default) | **checked** against all pins, newest first |
 | `README.md` "Version support" table | **checked** row by row |
+| The sentence naming the tested pins in `README.md`, `docs/source/quickstart.md` and `examples/README.md` | **checked** |
 | `docs/source/development/cloud-environment.md` env block | **checked** |
 
 The set also ships in the wheel, because it answers a runtime question:
@@ -49,11 +50,11 @@ The set also ships in the wheel, because it answers a runtime question:
 >>> from kibana import Kibana, is_supported, SUPPORTED_VERSIONS
 >>> client = Kibana("http://localhost:5601", api_key="...")
 >>> client.server_version()
-'9.5.7'
+'9.6.0'
 >>> is_supported(client.server_version())
 True
 >>> SUPPORTED_VERSIONS
-(('9.5', '9.5.7'), ('9.4', '9.4.10'))
+(('9.6', '9.6.0'), ('9.5', '9.5.7'))
 ```
 
 (async: `await client.server_version()`.)
@@ -83,8 +84,8 @@ detected the day it is published:
 
 ```text
 Kibana support currency (source: kibana/_compat.py)
+  CURRENT  9.6: 9.6.0 is the latest patch
   CURRENT  9.5: 9.5.7 is the latest patch
-  CURRENT  9.4: 9.4.10 is the latest patch
 ```
 
 When the registry cannot be reached it prints `UNKNOWN ... currency NOT checked` and
@@ -104,6 +105,8 @@ flowchart TB
     diff -->|"response shape"| norm["Add an additive normalizer in _compat.py"]
     diff -->|"contested request field"| shapefix["Add a CAPABILITIES row for the field;<br/>send it only where it is accepted"]
     diff -->|"endpoint removed"| cap["Add a CAPABILITIES row + gate the method"]
+    diff -->|"request encoding"| enc["Find the one spelling every line accepts"]
+    enc --> declare
     norm --> declare
     shapefix --> declare
     cap --> declare
@@ -148,6 +151,12 @@ that changed their answers on both lines at once, and the whole cost of absorbin
 fell on the suite and the docstrings rather than on the client. The measurements are in
 `docs/evidence/multi-version-9.4.7-9.5.4.md`.
 
+The 2026-12-09 move to 9.6.0 is the worked example of a **new line**: the suite, run
+unchanged against 9.6.0, failed ten tests. Eight were one cause (9.6 was outside the
+declared set, and five Streams routes it removed had no `CAPABILITIES` row yet), one was a
+request encoding 9.6 stopped accepting, and one was a test asserting a server quirk 9.6
+fixed. The measurements are in `docs/evidence/multi-version-9.5.7-9.6.0.md`.
+
 ## The decision: should the oldest line still be supported?
 
 Adding a line is the moment to ask whether the oldest one still earns its place. The
@@ -180,29 +189,39 @@ layer for it stays additive.
 | :--- | :--- | :--- | :--- |
 | 2026-08-21 | 9.5 | added | Newest released line. Joined at 9.5.2 once the two divergences from it — the dashboards search envelope and the significant-events rename — were absorbed and both lines ran green live. |
 | 2026-08-21 | 9.4 | **kept** | Reviewed when 9.5 joined. Kept: it is the older of exactly two lines, so dropping it would leave the client single-version — the thing this framework exists to prevent — and none of the drop criteria fires. The cost of keeping it is bounded: the compatibility layer is version-free normalization plus two gated endpoints, not a forked code path. |
+| 2026-12-09 | 9.6 | added | Newest released line. Joined at 9.6.0 once its two divergences were absorbed and both lines ran green live: the significant-events query routes left the public Streams API (five methods gated), and the visualizations search stopped accepting a JSON-encoded `fields` value (re-encoded as repeated keys, which both lines accept). |
+| 2026-12-09 | 9.5 | **kept** | Reviewed when 9.6 joined. Kept: it is the older of exactly two lines, and Elastic still ships patches for it (9.5.7). No drop criterion fires: keeping it costs five more gated Streams methods, resolved through the same `CAPABILITIES` lookup, and no forked code path. |
+| 2026-12-09 | 9.4 | **dropped** | The policy is two lines, and 9.6 made 9.4 the third. Extending the set to three was considered and rejected: the release gate would run three stacks, and 9.4 is the only line that still needs the `queries` upsert field and routes the two endpoints 9.5 removed. Nothing was removed from the client: the three 9.4-only capabilities stay, and work against a 9.4 server, because the client does not refuse a server outside the supported set. 9.4 is no longer tested. |
 
 Dropped lines keep their row here. Deleting the record would erase the reasoning that a
 future maintainer needs when the same question comes round.
 
 ## What a divergence looks like, and what to do with it
 
-Four kinds seen so far, absorbed by two mechanisms. The full rationale is in the design
+Five kinds seen so far, absorbed by three mechanisms. The full rationale is in the design
 doc; this is the working summary.
 
-| Kind | Example found in 9.5 | Mechanism | Needs to know the version? |
+| Kind | Example | Mechanism | Needs to know the version? |
 | :--- | :--- | :--- | :--- |
 | Response renamed or rewrapped | `GET /api/dashboards` moved from `{dashboards, page, total}` to `{data, meta{…}}` | an additive normalizer in `_compat.py` — add the missing spelling, remove nothing | no |
 | Response key renamed | significant events: `significant_events` → `queries` | same | no |
 | A field one line requires and the other rejects | `queries` in a stream upsert body — 9.4 requires it, 9.5 rejects it | a `CAPABILITIES` row for the **field**, checked before the body is built | yes |
-| Endpoint removed | significant-events `_generate` and `_preview` | a `CAPABILITIES` row plus `_require_capability()` in the method | yes |
+| Endpoint removed | significant-events `_generate` and `_preview` (9.5); the query routes and the read (9.6) | a `CAPABILITIES` row plus `_require_capability()` in the method | yes |
+| A query-string encoding one line accepts and another rejects | visualizations `fields`: 9.5 accepts a JSON-array string, 9.6 rejects it | the one spelling every line accepts — here repeated keys, with a lone value sent twice | no |
 
 The rule that survives measurement: **responses can be absorbed without knowing the
-version, requests cannot.** A response's shape discriminates itself; a request has to be
-chosen before the server can object.
+version; a request can only when some spelling satisfies every line.** A response's shape
+discriminates itself; a request has to be chosen before the server can object. Look for
+the common spelling first — the `fields` case had one — and gate only when there is none.
 
-Even so, the client has no version-branched *code path* — one field and two methods each
+Even so, the client has no version-branched *code path* — one field and seven methods each
 resolve through the same `CAPABILITIES` table lookup, and everything else is identical on
 both lines.
+
+A `CAPABILITIES` row may name a line that has left the supported set. The three 9.4-only
+rows do: they are still what was measured, they still make the refusal on 9.5 and 9.6 say
+where the capability last existed, and removing the methods would break callers on 9.4
+for no gain. Whether to deprecate those three methods is a separate, maintainer decision.
 
 ## Untested is not unsupported, and both are stated
 

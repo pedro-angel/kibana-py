@@ -45,8 +45,8 @@ from typing import Any
 #: forward -- including the decision that must be recorded about the oldest line --
 #: is on that page.
 SUPPORTED_VERSIONS: tuple[tuple[str, str], ...] = (
+    ("9.6", "9.6.0"),
     ("9.5", "9.5.7"),
-    ("9.4", "9.4.10"),
 )
 
 #: Why each supported line is in the set, dated. A line may not enter
@@ -59,43 +59,63 @@ SUPPORTED_VERSIONS: tuple[tuple[str, str], ...] = (
 #: row is the evidence that the review actually happened.
 SUPPORT_DECISIONS: tuple[tuple[str, str, str, str], ...] = (
     (
-        "9.5",
+        "9.6",
         "added",
-        "2026-08-21",
-        "Newest released Kibana line. Joined at 9.5.2 once the client's two "
-        "divergences from it (the dashboards search envelope and the "
-        "significant-events rename) were absorbed and both lines ran green live.",
+        "2026-12-09",
+        "Newest released Kibana line. Joined at 9.6.0 once the client's two "
+        "divergences from it were absorbed and both lines ran green live: the "
+        "significant-events query routes left the public Streams API (gated), and "
+        "the visualizations search stopped accepting a JSON-encoded `fields` value "
+        "(re-encoded as repeated keys, which both lines accept).",
     ),
     (
-        "9.4",
+        "9.5",
         "kept",
-        "2026-08-21",
-        "Reviewed when 9.5 joined and kept. It is the older of exactly two lines, "
-        "so dropping it would leave the client single-version; and the cost of "
-        "keeping it is now bounded -- the compatibility layer is version-free "
-        "normalization plus two gated endpoints, not a forked code path.",
+        "2026-12-09",
+        "Reviewed when 9.6 joined and kept. It is the older of exactly two lines, "
+        "so dropping it would leave the client single-version, and Elastic still "
+        "ships patches for it (9.5.7). Keeping it costs five more gated Streams "
+        "methods and no forked code path: every other call is identical on both "
+        "lines.",
     ),
 )
 
-#: Endpoints that exist on some supported lines and not others.
+#: Endpoints that exist on some Kibana lines and not others.
 #:
-#: Keyed by ``"<namespace>.<method>"``; the value is the tuple of supported lines
-#: where the endpoint is actually routed, measured live rather than read from
-#: release notes (see ``docs/evidence/multi-version-9.4.5-9.5.2.md``).
+#: Keyed by ``"<namespace>.<method>"``; the value is the tuple of lines where the
+#: endpoint is actually routed, measured live rather than read from release notes
+#: (see ``docs/evidence/multi-version-9.4.5-9.5.2.md`` and
+#: ``docs/evidence/multi-version-9.5.7-9.6.0.md``). A line named here can be one
+#: that has since left :data:`SUPPORTED_VERSIONS`: the row is still what was
+#: measured, and it is what tells a caller on a supported line where the
+#: capability last existed.
 #:
 #: Kibana 9.5 moved significant-events *generation* and *preview* off the public
 #: API. The replacement lives under ``/internal/significant_events/*``, which is
 #: unversioned and outside this client's public-API remit, so the two methods are
 #: gated rather than re-pointed.
+#:
+#: Kibana 9.6 finished that move: the significant-events *query* routes
+#: (``/api/streams/{name}/queries``, ``.../queries/_bulk``, ``.../queries/{id}``) and
+#: the read (``/api/streams/{name}/significant_events``) answer ``404`` on 9.6.0, and
+#: their successors are ``/internal/streams/*`` and ``/internal/significant_events/*``
+#: routes. The five methods are gated for the same reason as the first two.
+#:
 #: A request *field* is named the same way as a method when one line requires it and
 #: another rejects it -- ``streams.upsert.queries`` is such a case, and the reason the
 #: three-mechanism taxonomy in the design doc puts it under version gating rather than
 #: request shaping: measured live, 9.4.5 **requires** ``queries`` in a stream upsert body
-#: and 9.5.2 **rejects** it as an excess key, so no single body satisfies both.
+#: and 9.5.2 **rejects** it as an excess key (as does 9.6.0), so no single body satisfies
+#: every line.
 CAPABILITIES: dict[str, tuple[str, ...]] = {
     "streams.generate_significant_events": ("9.4",),
     "streams.preview_significant_events": ("9.4",),
     "streams.upsert.queries": ("9.4",),
+    "streams.get_queries": ("9.4", "9.5"),
+    "streams.bulk_queries": ("9.4", "9.5"),
+    "streams.upsert_query": ("9.4", "9.5"),
+    "streams.delete_query": ("9.4", "9.5"),
+    "streams.get_significant_events": ("9.4", "9.5"),
 }
 
 _VERSION_RE = re.compile(r"^\s*(\d+)\.(\d+)\.(\d+)")
@@ -209,7 +229,7 @@ def is_supported(value: str | None) -> bool:
 
 
 def capability_lines(capability: str) -> tuple[str, ...]:
-    """The supported lines on which *capability* is routed.
+    """The Kibana lines on which *capability* is routed.
 
     An unknown capability is treated as present everywhere: this table exists to
     record measured absences, and a name missing from it means nothing was measured

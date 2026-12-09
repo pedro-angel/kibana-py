@@ -65,6 +65,13 @@ target a specific space.
 
    .. rubric:: Significant Events Queries
 
+   .. note::
+
+      **Kibana 9.5 and earlier.** Kibana 9.6 removed these routes from the public
+      Streams API. Against 9.6, ``get_queries()``, ``bulk_queries()``,
+      ``upsert_query()``, ``delete_query()`` and ``get_significant_events()`` raise
+      :class:`~kibana.KibanaVersionError` before any request is sent.
+
    .. code-block:: python
 
       # Add a significant-events query (ES|QL) to a stream
