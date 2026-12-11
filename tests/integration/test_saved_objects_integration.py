@@ -239,7 +239,7 @@ class TestSavedObjectsBulk:
     """Test the bulk_* lifecycle against the live server."""
 
     def test_bulk_lifecycle(self, kibana_client, created_saved_objects, unique_suffix):
-        """bulk_create -> bulk_get -> bulk_update -> bulk_resolve -> bulk_delete."""
+        """bulk_create -> bulk_get -> bulk_resolve -> bulk_delete."""
         ids = [f"{PREFIX}-bulk-{unique_suffix}-{i}" for i in range(2)]
         for obj_id in ids:
             created_saved_objects.append(("tag", obj_id))
@@ -289,28 +289,32 @@ class TestSavedObjectsBulk:
         with pytest.raises(NotFoundError):
             kibana_client.saved_objects.get(type="tag", id=ids[0])
 
-    def test_bulk_update_route_removed_on_9_4_3(
-        self, kibana_client, created_saved_objects, unique_suffix
-    ):
-        """Spec/live discrepancy: _bulk_update is in the 9.4.3 OAS but the
-        route is not registered on the live server; the request falls through
-        to the create-saved-object route and fails with 400."""
+    def test_bulk_update(self, kibana_client, created_saved_objects, unique_suffix):
+        """bulk_update reaches Kibana's PUT /api/saved_objects/_bulk_update route.
+
+        The client used to send POST, which Kibana routes to the create-object
+        handler (type ``_bulk_update``) and rejects with a 400.
+        """
         obj_id = f"{PREFIX}-bulkupd-{unique_suffix}"
         kibana_client.saved_objects.create(
             type="tag", id=obj_id, attributes=tag_attributes(obj_id)
         )
         created_saved_objects.append(("tag", obj_id))
 
-        with pytest.raises(BadRequestError, match="plain object value"):
-            kibana_client.saved_objects.bulk_update(
-                objects=[
-                    {
-                        "type": "tag",
-                        "id": obj_id,
-                        "attributes": {"description": "bulk updated"},
-                    }
-                ]
-            )
+        result = kibana_client.saved_objects.bulk_update(
+            objects=[
+                {
+                    "type": "tag",
+                    "id": obj_id,
+                    "attributes": {"description": "bulk updated"},
+                }
+            ]
+        )
+        assert [o["id"] for o in result["saved_objects"]] == [obj_id]
+        assert "error" not in result["saved_objects"][0]
+
+        fetched = kibana_client.saved_objects.get(type="tag", id=obj_id)
+        assert fetched["attributes"]["description"] == "bulk updated"
 
 
 class TestSavedObjectsExportImport:

@@ -804,17 +804,11 @@ class SavedObjectsClient(NamespaceClient):
         """
         Update multiple saved objects in one request.
 
-        ``POST /api/saved_objects/_bulk_update``
+        ``PUT /api/saved_objects/_bulk_update``
 
         .. deprecated:: Kibana 8.7
             Deprecated in Kibana 9.4.3. Use the type-specific APIs or
             :meth:`import_objects` with ``overwrite=True`` instead.
-
-        WARNING: Although still present in the Kibana 9.4.3 OpenAPI spec,
-        this route is no longer registered on Kibana 9.4.3 servers; requests
-        fall through to the create-saved-object route and fail with a 400
-        ("expected a plain object value, but found [Array]"). Call
-        :meth:`update` per object on 9.4.3.
 
         :param objects: List of update descriptors; each supports ``type``
             (required), ``id`` (required), ``attributes``, ``references``,
@@ -845,7 +839,7 @@ class SavedObjectsClient(NamespaceClient):
         )
 
         return self.perform_request(
-            method="POST",
+            method="PUT",
             path=path,
             body=objects,  # type: ignore[arg-type]
         )

@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## Unreleased
 
+### Fixed
+
+- **`saved_objects.bulk_update()` now reaches Kibana.** It sent `POST /api/saved_objects/_bulk_update`, but Kibana registers that route as `PUT`, so the POST fell through to the create route and every call failed with `400`. The docstring had blamed the server ("route not registered"). The method now sends `PUT` and is live-tested on 9.6.0 and 9.5.7. The endpoint itself remains deprecated by Kibana.
+
+### Changed
+
+- **The README no longer claims complete API coverage.** Compared with the Kibana 9.6.0 OpenAPI spec, about 170 operations are not covered yet. The API Coverage section now says so and states the priority: APIs that work on a free Basic license first.
+
 (v0.9.0)=
 ## [0.9.0] - 2026-12-11
 

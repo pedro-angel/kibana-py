@@ -654,7 +654,7 @@ class TestSavedObjectsClientBulk:
         assert call_args[1]["body"] == objects
 
     def test_bulk_update(self, mock_transport, mock_response):
-        """Test bulk_update() posts update descriptors to _bulk_update."""
+        """Test bulk_update() PUTs update descriptors to _bulk_update."""
         mock_transport.perform_request.return_value = mock_response(
             body={"saved_objects": []}, status=200
         )
@@ -664,6 +664,7 @@ class TestSavedObjectsClientBulk:
         client.bulk_update(objects=objects)
 
         call_args = mock_transport.perform_request.call_args
+        assert call_args[1]["method"] == "PUT"
         assert call_args[1]["target"] == "/api/saved_objects/_bulk_update"
         assert call_args[1]["body"] == objects
 
