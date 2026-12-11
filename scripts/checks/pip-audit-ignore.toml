@@ -12,7 +12,8 @@
 # orjson: four advisories published 2026-12-08/10 with no fixed release yet. Every
 # orjson release since 2.0.10 has at least one of them, so no pin passes the audit.
 # kibana-py uses orjson as its JSON serializer whenever orjson is installed (the
-# `orjson` extra, included in `all` and `dev`). End: orjson ships a fixed release.
+# `orjson` extra, included in `all`, which the dev environment installs).
+# End: orjson ships a fixed release.
 [[ignore]]
 id = "PYSEC-2026-4403"
 until = 2027-01-10

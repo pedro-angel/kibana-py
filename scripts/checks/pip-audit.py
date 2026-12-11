@@ -33,6 +33,10 @@ def load_ignores(path: Path, today: datetime.date) -> list[str]:
     ids: list[str] = []
     for number, entry in enumerate(entries, start=1):
         label = f"{path.name} entry {number}"
+        if not isinstance(entry, dict):
+            raise ValueError(
+                f"{label}: must be a table ([[ignore]] with id, until, reason)"
+            )
         missing = [key for key in REQUIRED_KEYS if not entry.get(key)]
         if missing:
             raise ValueError(f"{label}: missing {', '.join(missing)}")

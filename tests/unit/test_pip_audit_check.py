@@ -56,6 +56,12 @@ def test_expired_entry_fails(gate, tmp_path):
         gate.load_ignores(path, TODAY)
 
 
+def test_non_table_entry_fails(gate, tmp_path):
+    path = _write(tmp_path, 'ignore = ["PYSEC-1"]\n')
+    with pytest.raises(ValueError, match="must be a table"):
+        gate.load_ignores(path, TODAY)
+
+
 @pytest.mark.parametrize("key", ["id", "until", "reason"])
 def test_missing_key_fails(gate, tmp_path, key):
     lines = [line for line in _entry().splitlines() if not line.startswith(key)]
