@@ -123,6 +123,10 @@ CAPABILITIES: dict[str, tuple[str, ...]] = {
     # method of that namespace is gated on it. When a newer line joins the supported
     # set, add it here (its integration run fails with KibanaVersionError until then).
     "alerting_v2": ("9.6",),
+    "data_views_v2": ("9.6",),
+    "discover_sessions": ("9.6",),
+    "links": ("9.6",),
+    "markdowns": ("9.6",),
 }
 
 _VERSION_RE = re.compile(r"^\s*(\d+)\.(\d+)\.(\d+)")

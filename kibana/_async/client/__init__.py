@@ -19,7 +19,9 @@ from kibana._async.client.cases import AsyncCasesClient
 from kibana._async.client.connectors import AsyncConnectorsClient
 from kibana._async.client.dashboards import AsyncDashboardsClient
 from kibana._async.client.data_views import AsyncDataViewsClient
+from kibana._async.client.data_views_v2 import AsyncDataViewsV2Client
 from kibana._async.client.detection_engine import AsyncDetectionEngineClient
+from kibana._async.client.discover_sessions import AsyncDiscoverSessionsClient
 from kibana._async.client.endpoint import AsyncEndpointClient
 from kibana._async.client.entity_analytics import AsyncEntityAnalyticsClient
 from kibana._async.client.exception_lists import AsyncExceptionListsClient
@@ -29,9 +31,11 @@ from kibana._async.client.fleet_enrollment import AsyncFleetEnrollmentClient
 from kibana._async.client.fleet_epm import AsyncFleetEpmClient
 from kibana._async.client.fleet_outputs import AsyncFleetOutputsClient
 from kibana._async.client.fleet_policies import AsyncFleetPoliciesClient
+from kibana._async.client.links import AsyncLinksClient
 from kibana._async.client.lists import AsyncListsClient
 from kibana._async.client.logstash import AsyncLogstashClient
 from kibana._async.client.maintenance_windows import AsyncMaintenanceWindowsClient
+from kibana._async.client.markdowns import AsyncMarkdownsClient
 from kibana._async.client.ml import AsyncMlClient
 from kibana._async.client.observability_ai_assistant import (
     AsyncObservabilityAiAssistantClient,
@@ -46,6 +50,7 @@ from kibana._async.client.spaces import AsyncSpacesClient
 from kibana._async.client.status import AsyncStatusClient
 from kibana._async.client.streams import AsyncStreamsClient
 from kibana._async.client.synthetics import AsyncSyntheticsClient
+from kibana._async.client.tags import AsyncTagsClient
 from kibana._async.client.task_manager import AsyncTaskManagerClient
 from kibana._async.client.timeline import AsyncTimelineClient
 from kibana._async.client.upgrade_assistant import AsyncUpgradeAssistantClient
@@ -104,7 +109,9 @@ class AsyncKibana(AsyncBaseClient):
     connectors: AsyncConnectorsClient
     dashboards: AsyncDashboardsClient
     data_views: AsyncDataViewsClient
+    data_views_v2: AsyncDataViewsV2Client
     detection_engine: AsyncDetectionEngineClient
+    discover_sessions: AsyncDiscoverSessionsClient
     endpoint: AsyncEndpointClient
     entity_analytics: AsyncEntityAnalyticsClient
     exception_lists: AsyncExceptionListsClient
@@ -115,8 +122,10 @@ class AsyncKibana(AsyncBaseClient):
     fleet_outputs: AsyncFleetOutputsClient
     fleet_policies: AsyncFleetPoliciesClient
     lists: AsyncListsClient
+    links: AsyncLinksClient
     logstash: AsyncLogstashClient
     maintenance_windows: AsyncMaintenanceWindowsClient
+    markdowns: AsyncMarkdownsClient
     ml: AsyncMlClient
     observability_ai_assistant: AsyncObservabilityAiAssistantClient
     osquery: AsyncOsqueryClient
@@ -129,6 +138,7 @@ class AsyncKibana(AsyncBaseClient):
     status: AsyncStatusClient
     streams: AsyncStreamsClient
     synthetics: AsyncSyntheticsClient
+    tags: AsyncTagsClient
     task_manager: AsyncTaskManagerClient
     timeline: AsyncTimelineClient
     upgrade_assistant: AsyncUpgradeAssistantClient
@@ -313,7 +323,9 @@ class AsyncKibana(AsyncBaseClient):
         self.connectors = AsyncConnectorsClient(self)
         self.dashboards = AsyncDashboardsClient(self)
         self.data_views = AsyncDataViewsClient(self)
+        self.data_views_v2 = AsyncDataViewsV2Client(self)
         self.detection_engine = AsyncDetectionEngineClient(self)
+        self.discover_sessions = AsyncDiscoverSessionsClient(self)
         self.endpoint = AsyncEndpointClient(self)
         self.entity_analytics = AsyncEntityAnalyticsClient(self)
         self.exception_lists = AsyncExceptionListsClient(self)
@@ -324,8 +336,10 @@ class AsyncKibana(AsyncBaseClient):
         self.fleet_outputs = AsyncFleetOutputsClient(self)
         self.fleet_policies = AsyncFleetPoliciesClient(self)
         self.lists = AsyncListsClient(self)
+        self.links = AsyncLinksClient(self)
         self.logstash = AsyncLogstashClient(self)
         self.maintenance_windows = AsyncMaintenanceWindowsClient(self)
+        self.markdowns = AsyncMarkdownsClient(self)
         self.ml = AsyncMlClient(self)
         self.observability_ai_assistant = AsyncObservabilityAiAssistantClient(self)
         self.osquery = AsyncOsqueryClient(self)
@@ -338,6 +352,7 @@ class AsyncKibana(AsyncBaseClient):
         self.status = AsyncStatusClient(self)
         self.streams = AsyncStreamsClient(self)
         self.synthetics = AsyncSyntheticsClient(self)
+        self.tags = AsyncTagsClient(self)
         self.task_manager = AsyncTaskManagerClient(self)
         self.timeline = AsyncTimelineClient(self)
         self.upgrade_assistant = AsyncUpgradeAssistantClient(self)
@@ -478,7 +493,9 @@ class AsyncSpaceScopedKibana:
     connectors: AsyncConnectorsClient
     dashboards: AsyncDashboardsClient
     data_views: AsyncDataViewsClient
+    data_views_v2: AsyncDataViewsV2Client
     detection_engine: AsyncDetectionEngineClient
+    discover_sessions: AsyncDiscoverSessionsClient
     endpoint: AsyncEndpointClient
     entity_analytics: AsyncEntityAnalyticsClient
     exception_lists: AsyncExceptionListsClient
@@ -489,7 +506,9 @@ class AsyncSpaceScopedKibana:
     fleet_outputs: AsyncFleetOutputsClient
     fleet_policies: AsyncFleetPoliciesClient
     lists: AsyncListsClient
+    links: AsyncLinksClient
     maintenance_windows: AsyncMaintenanceWindowsClient
+    markdowns: AsyncMarkdownsClient
     ml: AsyncMlClient
     observability_ai_assistant: AsyncObservabilityAiAssistantClient
     osquery: AsyncOsqueryClient
@@ -499,6 +518,7 @@ class AsyncSpaceScopedKibana:
     slos: AsyncSlosClient
     streams: AsyncStreamsClient
     synthetics: AsyncSyntheticsClient
+    tags: AsyncTagsClient
     timeline: AsyncTimelineClient
     uptime: AsyncUptimeClient
     visualizations: AsyncVisualizationsClient
@@ -546,7 +566,9 @@ class AsyncSpaceScopedKibana:
         self.connectors = scoped(AsyncConnectorsClient)
         self.dashboards = scoped(AsyncDashboardsClient)
         self.data_views = scoped(AsyncDataViewsClient)
+        self.data_views_v2 = scoped(AsyncDataViewsV2Client)
         self.detection_engine = scoped(AsyncDetectionEngineClient)
+        self.discover_sessions = scoped(AsyncDiscoverSessionsClient)
         self.endpoint = scoped(AsyncEndpointClient)
         self.entity_analytics = scoped(AsyncEntityAnalyticsClient)
         self.exception_lists = scoped(AsyncExceptionListsClient)
@@ -557,7 +579,9 @@ class AsyncSpaceScopedKibana:
         self.fleet_outputs = scoped(AsyncFleetOutputsClient)
         self.fleet_policies = scoped(AsyncFleetPoliciesClient)
         self.lists = scoped(AsyncListsClient)
+        self.links = scoped(AsyncLinksClient)
         self.maintenance_windows = scoped(AsyncMaintenanceWindowsClient)
+        self.markdowns = scoped(AsyncMarkdownsClient)
         self.ml = scoped(AsyncMlClient)
         self.observability_ai_assistant = scoped(AsyncObservabilityAiAssistantClient)
         self.osquery = scoped(AsyncOsqueryClient)
@@ -567,6 +591,7 @@ class AsyncSpaceScopedKibana:
         self.slos = scoped(AsyncSlosClient)
         self.streams = scoped(AsyncStreamsClient)
         self.synthetics = scoped(AsyncSyntheticsClient)
+        self.tags = scoped(AsyncTagsClient)
         self.timeline = scoped(AsyncTimelineClient)
         self.uptime = scoped(AsyncUptimeClient)
         self.visualizations = scoped(AsyncVisualizationsClient)
