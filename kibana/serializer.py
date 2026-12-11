@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import dataclasses
+import enum
 import json
 import uuid
-from datetime import datetime
+from datetime import date, datetime, time
 from typing import Any
 
 from elastic_transport import NdjsonSerializer, TextSerializer
@@ -111,13 +113,25 @@ class JSONSerializer(Serializer):
         """
         Default handler for objects that can't be serialized by json.
 
-        Converts datetime objects to ISO 8601 format strings and UUID
-        objects to their canonical string form (see #79).
+        - ``datetime``, ``date`` and ``time``: ISO 8601 strings (``isoformat()``).
+        - ``uuid.UUID``: the canonical string form (see #79).
+        - ``enum.Enum`` members: their ``.value``, itself serialized.
+        - dataclass instances: an object of their fields, each serialized.
+
+        These match what the removed orjson serializer produced, so a body that
+        worked with orjson installed still works. A non-finite float
+        inside an Enum value or a dataclass field still raises
+        :class:`~kibana.exceptions.SerializationError`, because ``json.dumps``
+        serializes the returned value with ``allow_nan=False``.
         """
-        if isinstance(obj, datetime):
+        if isinstance(obj, (datetime, date, time)):
             return obj.isoformat()
         if isinstance(obj, uuid.UUID):
             return str(obj)
+        if isinstance(obj, enum.Enum):
+            return obj.value
+        if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
+            return {f.name: getattr(obj, f.name) for f in dataclasses.fields(obj)}
         raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
 
 

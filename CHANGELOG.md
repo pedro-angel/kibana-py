@@ -11,8 +11,7 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ### Security
 
-- **kibana-py no longer uses orjson; the `orjson` extra and `OrjsonSerializer` are
-  removed** (breaking for code that imports `OrjsonSerializer`). orjson has four open
+- **kibana-py no longer uses orjson** (see *Removed*). orjson has four open
   advisories with no fixed release (PYSEC-2026-4403 to 4406: GHSA-8w9h-qcf8-jg86,
   GHSA-gxwc-9pfr-x84p, GHSA-xx49-6mph-j9xm, GHSA-x24x-6cph-g679), and every release since
   2.0.10 has at least one. Earlier versions used orjson for JSON request and response bodies
@@ -20,16 +19,29 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
   collision applied to those installs. Every JSON body now goes through the standard-library
   serializer. Measured on saved-object bodies of 8 KB to 8.5 MB, orjson with kibana-py's
   non-finite-float guard was no faster on writes and saved at most about 11 ms on an 8.5 MB
-  read, so nothing measurable is lost. `pip install kibana-py[orjson]` now only warns that
-  the extra does not exist; `all` installs `async` and `observability`.
+  read, so nothing measurable is lost. Contributors: `pip install -e ".[dev,all]"` does not
+  uninstall orjson from an existing `.venv`, so run `.venv/bin/pip uninstall orjson` (or
+  delete `.venv`) or `make audit` will report it.
 - **`make audit` ignores only dated, reasoned advisories.** It now runs
   `scripts/checks/pip-audit.py`, which passes pip-audit the entries in
   `scripts/checks/pip-audit-ignore.toml` (each with an ID, a reason and an `until` date) and
   fails once an entry's date has passed. CI's audit step runs the same script. No
   advisories are ignored now that orjson is gone.
 
+### Removed
+
+- **`OrjsonSerializer` and the `orjson` extra** (breaking). `kibana.OrjsonSerializer` and
+  `kibana.serializer.OrjsonSerializer` no longer exist; `JSONSerializer` serializes every
+  JSON body. `pip install kibana-py[orjson]` now only warns that the extra does not exist,
+  and `all` installs `async` and `observability`.
+
 ### Changed
 
+- **The JSON serializer accepts `date`, `time`, `Enum` members and dataclass instances**,
+  as orjson did. `date` and `time` become ISO 8601 strings, an `Enum` member its `.value`,
+  and a dataclass an object of its fields. Bodies with these values worked on installs
+  that had orjson and raised `TypeError` on installs without it; they now work on both.
+  A non-finite float inside one still raises `SerializationError`.
 - **`SECURITY.md` now lists 0.8.x as the supported version** (it still said 0.1.x) and
   states that fixes ship only in the latest minor line. Vulnerabilities are reported through
   GitHub's private vulnerability reporting, which is now enabled for the repository.

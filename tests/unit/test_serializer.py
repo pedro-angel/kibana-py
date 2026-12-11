@@ -303,8 +303,8 @@ class TestUUIDSerializationParity:
 
 # --- #79: dataclasses and Enum members -------------------------------------
 #
-# stdlib has no ``_default`` support for dataclasses or Enum, so
-# ``JSONSerializer`` raises ``TypeError`` for either, whatever the field values.
+# The removed orjson serializer accepted these natively; ``JSONSerializer._default``
+# now converts them the same way, so such bodies keep working.
 
 
 @dataclasses.dataclass
@@ -324,19 +324,43 @@ class _ColorForTests(enum.Enum):
     BAD = float("nan")
 
 
-class TestDataclassAndEnumNonFiniteFloatParity:
-    """Fix-round regression tests for the spec-review BLOCKER."""
+class TestDataclassEnumAndDateBodies:
+    """Values the removed orjson serializer accepted still serialize the same."""
 
-    def test_stdlib_raises_typeerror_for_dataclass_regardless_of_field_values(self):
-        """Pin the parity boundary: stdlib's TypeError for a dataclass is
-        pre-existing, correct, unrelated behavior -- not part of this guard,
-        and not expected to become a SerializationError."""
-        with pytest.raises(TypeError):
-            JSONSerializer().dumps({"p": _PointForTests(x=1.0, y=1.0)})
+    def test_dataclass_serializes_its_fields(self):
+        out = JSONSerializer().dumps({"p": _PointForTests(x=1.0, y=2.0)})
+        assert json.loads(out) == {"p": {"x": 1.0, "y": 2.0}}
 
-    def test_stdlib_raises_typeerror_for_enum_regardless_of_value(self):
+    def test_nested_dataclass_serializes(self):
+        outer = _OuterForTests(inner=_PointForTests(x=1.0, y=2.0), tag="t")
+        out = JSONSerializer().dumps(outer)
+        assert json.loads(out) == {"inner": {"x": 1.0, "y": 2.0}, "tag": "t"}
+
+    def test_nan_inside_dataclass_field_raises_serialization_error(self):
+        with pytest.raises(SerializationError):
+            JSONSerializer().dumps({"p": _PointForTests(x=1.0, y=float("nan"))})
+
+    def test_dataclass_class_object_is_not_serialized(self):
         with pytest.raises(TypeError):
-            JSONSerializer().dumps({"c": _ColorForTests.OK})
+            JSONSerializer().dumps({"cls": _PointForTests})
+
+    def test_enum_serializes_its_value(self):
+        out = JSONSerializer().dumps({"c": _ColorForTests.OK})
+        assert json.loads(out) == {"c": _ColorForTests.OK.value}
+
+    def test_nan_enum_value_raises_serialization_error(self):
+        with pytest.raises(SerializationError):
+            JSONSerializer().dumps({"c": _ColorForTests.BAD})
+
+    def test_date_and_time_serialize_to_iso_8601(self):
+        from datetime import date, time
+
+        out = JSONSerializer().dumps({"d": date(2026, 1, 2), "t": time(3, 4, 5)})
+        assert json.loads(out) == {"d": "2026-01-02", "t": "03:04:05"}
+
+    def test_still_rejects_unknown_types(self):
+        with pytest.raises(TypeError):
+            JSONSerializer().dumps({"s": {1, 2}})
 
 
 # --- #79 round 3: cycles and error honesty ----------------------------------

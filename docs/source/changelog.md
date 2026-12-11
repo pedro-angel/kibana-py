@@ -10,11 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
-- **kibana-py no longer uses orjson; the `orjson` extra and `OrjsonSerializer` are removed** (breaking for code that imports `OrjsonSerializer`). orjson has four open advisories with no fixed release (PYSEC-2026-4403 to 4406), and earlier versions used it for JSON bodies whenever it was installed. Every JSON body now goes through the standard-library serializer; measured on saved-object bodies, orjson gave no meaningful speedup. `pip install kibana-py[orjson]` now only warns that the extra does not exist; `all` installs `async` and `observability`.
+- **kibana-py no longer uses orjson** (see *Removed*). orjson has four open advisories with no fixed release (PYSEC-2026-4403 to 4406), and earlier versions used it for JSON bodies whenever it was installed. Every JSON body now goes through the standard-library serializer; measured on saved-object bodies, orjson gave no meaningful speedup. Contributors: run `.venv/bin/pip uninstall orjson` (or delete `.venv`) in an existing environment, or `make audit` will report it.
 
 - **`make audit` ignores only dated, reasoned advisories**, listed in `scripts/checks/pip-audit-ignore.toml`, and fails once an entry's date has passed. No advisories are ignored now that orjson is gone.
 
+### Removed
+
+- **`OrjsonSerializer` and the `orjson` extra** (breaking). `JSONSerializer` serializes every JSON body. `pip install kibana-py[orjson]` now only warns that the extra does not exist, and `all` installs `async` and `observability`.
+
 ### Changed
+
+- **The JSON serializer accepts `date`, `time`, `Enum` members and dataclass instances**, as orjson did: ISO 8601 strings, the member's `.value`, and an object of the dataclass's fields. A non-finite float inside one still raises `SerializationError`.
 
 - **The security policy now lists 0.8.x as the supported version** and states that fixes ship only in the latest minor line. Report vulnerabilities through GitHub's private vulnerability reporting.
 
