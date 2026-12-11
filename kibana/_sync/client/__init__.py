@@ -15,6 +15,7 @@ from kibana._sync.client._base import DEFAULT, BaseClient, DefaultType
 from kibana._sync.client.actions import ActionsClient
 from kibana._sync.client.agent_builder import AgentBuilderClient
 from kibana._sync.client.alerting import AlertingClient
+from kibana._sync.client.alerting_v2 import AlertingV2Client
 from kibana._sync.client.apm import ApmClient
 from kibana._sync.client.attack_discovery import AttackDiscoveryClient
 from kibana._sync.client.cases import CasesClient
@@ -96,6 +97,7 @@ class Kibana(BaseClient):
     actions: ActionsClient
     agent_builder: AgentBuilderClient
     alerting: AlertingClient
+    alerting_v2: AlertingV2Client
     apm: ApmClient
     attack_discovery: AttackDiscoveryClient
     cases: CasesClient
@@ -304,6 +306,7 @@ class Kibana(BaseClient):
         self.actions = ActionsClient(self)
         self.agent_builder = AgentBuilderClient(self)
         self.alerting = AlertingClient(self)
+        self.alerting_v2 = AlertingV2Client(self)
         self.apm = ApmClient(self)
         self.attack_discovery = AttackDiscoveryClient(self)
         self.cases = CasesClient(self)
@@ -580,6 +583,7 @@ class SpaceScopedKibana:
     actions: ActionsClient
     agent_builder: AgentBuilderClient
     alerting: AlertingClient
+    alerting_v2: AlertingV2Client
     apm: ApmClient
     attack_discovery: AttackDiscoveryClient
     cases: CasesClient
@@ -646,6 +650,7 @@ class SpaceScopedKibana:
         self.actions = scoped(ActionsClient)
         self.agent_builder = scoped(AgentBuilderClient)
         self.alerting = scoped(AlertingClient)
+        self.alerting_v2 = scoped(AlertingV2Client)
         self.apm = scoped(ApmClient)
         self.attack_discovery = scoped(AttackDiscoveryClient)
         self.cases = scoped(CasesClient)

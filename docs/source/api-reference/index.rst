@@ -35,6 +35,7 @@ synchronous and asynchronous parity.
    :caption: Alerting
 
    alerting
+   alerting-v2
    connectors
    cases
    maintenance-windows
@@ -132,6 +133,7 @@ Alerting
 """"""""
 
 - :class:`~kibana._sync.client.alerting.AlertingClient` (``client.alerting``) - Manage alerting rules and backfills
+- :class:`~kibana._sync.client.alerting_v2.AlertingV2Client` (``client.alerting_v2``) - ES|QL rules, action policies and alerts (Kibana 9.6+)
 - :class:`~kibana._sync.client.connectors.ConnectorsClient` (``client.connectors``) - Manage connectors
 - :class:`~kibana._sync.client.cases.CasesClient` (``client.cases``) - Open and track cases
 - :class:`~kibana._sync.client.maintenance_windows.MaintenanceWindowsClient` (``client.maintenance_windows``) - Suppress rule notifications

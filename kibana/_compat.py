@@ -117,6 +117,11 @@ CAPABILITIES: dict[str, tuple[str, ...]] = {
     "streams.upsert_query": ("9.4", "9.5"),
     "streams.delete_query": ("9.4", "9.5"),
     "streams.get_significant_events": ("9.4", "9.5"),
+    # Added, not removed: Kibana 9.6 introduced these APIs, so the row names the
+    # first line that routes them. A key with no dot names a whole namespace; every
+    # method of that namespace is gated on it. When a newer line joins the supported
+    # set, add it here (its integration run fails with KibanaVersionError until then).
+    "alerting_v2": ("9.6",),
 }
 
 _VERSION_RE = re.compile(r"^\s*(\d+)\.(\d+)\.(\d+)")

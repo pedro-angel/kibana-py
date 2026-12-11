@@ -9,7 +9,7 @@
 
 > **Disclaimer:** This is an independent, community-driven project and is **not** officially affiliated with, endorsed by, or supported by Elastic N.V. or any of its subsidiaries. "Kibana" and "Elasticsearch" are trademarks of Elastic N.V. This project is provided "as is", without warranty of any kind. Use it at your own risk. See the [Disclaimer](#disclaimer) section and the [LICENSE](LICENSE) for full details.
 
-A Python client library for the Kibana REST API, covering the platform, Fleet, and Security Solution APIs — 39 namespaces, 610 endpoints, sync and async. New coverage goes first to what a free **Basic** license can use; see [API Coverage](#api-coverage) for what is not covered yet. Built following the design patterns of the [elasticsearch-py](https://github.com/elastic/elasticsearch-py) client, and verified live against **Kibana 9.6.0 and 9.5.7** — see [Version support](#version-support).
+A Python client library for the Kibana REST API, covering the platform, Fleet, and Security Solution APIs — 40 namespaces, 660 endpoints, sync and async. New coverage goes first to what a free **Basic** license can use; see [API Coverage](#api-coverage) for what is not covered yet. Built following the design patterns of the [elasticsearch-py](https://github.com/elastic/elasticsearch-py) client, and verified live against **Kibana 9.6.0 and 9.5.7** — see [Version support](#version-support).
 
 Headline feature: first-class support for the **new Kibana Dashboards HTTP API** (`client.dashboards`, technical preview in 9.4) and its sibling **Visualizations HTTP API** (`client.visualizations`) — manage dashboards and Lens visualizations through a real, documented data model instead of opaque saved objects.
 
@@ -25,7 +25,7 @@ Headline feature: first-class support for the **new Kibana Dashboards HTTP API**
 
 ## Features
 
-- **Broad API coverage**: 39 namespaces, 610 endpoints spanning the Kibana platform, Fleet, and Security Solution REST APIs, every one live-tested against a real Kibana. Not every endpoint in Kibana's OpenAPI spec is covered; [API Coverage](#api-coverage) gives the size of the gap and the priority
+- **Broad API coverage**: 40 namespaces, 660 endpoints spanning the Kibana platform, Fleet, and Security Solution REST APIs, every one live-tested against a real Kibana. Not every endpoint in Kibana's OpenAPI spec is covered; [API Coverage](#api-coverage) gives the size of the gap and the priority
 - **Two Kibana lines, one contract**: the same code runs on Kibana 9.6.x and 9.5.x. Where the server renamed a response between lines, the client carries both names; where an endpoint was removed, it says so instead of returning a bare 404. See [Version support](#version-support)
 - **Fleet & Security Solution**: full clients for Fleet (agents, policies, integrations/EPM, outputs, enrollment) and Security Solution (detection engine, exceptions, value lists, timelines, endpoint response actions, entity analytics, osquery, AI assistant, attack discovery)
 - **New Dashboards & Visualizations APIs**: first-class clients for the tech-preview Dashboards and Lens Visualizations HTTP APIs introduced in Kibana 9.4
@@ -131,11 +131,11 @@ For more examples and detailed usage, see:
 
 ## API Coverage
 
-39 namespaces and 610 endpoints across the Kibana platform, Fleet, and Security Solution REST APIs, with identical sync and async surfaces, live-tested on every [supported version](#version-support).
+40 namespaces and 660 endpoints across the Kibana platform, Fleet, and Security Solution REST APIs, with identical sync and async surfaces, live-tested on every [supported version](#version-support).
 
-This is not every endpoint Kibana publishes. Compared with the Kibana 9.6.0 OpenAPI spec, about 170 operations are not covered yet, most of them added in 9.6 (Alerting v2, data views v2, Discover sessions, Links, Markdowns, Cases attachments). Coverage is extended first for APIs that work on a free Basic license. APIs that need a paid subscription (for example SLOs, Workflows, Agent Builder, Attack Discovery) or that exist only on Elastic Cloud are lower priority; the client methods that already exist for them stay.
+This is not every endpoint Kibana publishes. Compared with the Kibana 9.6.0 OpenAPI spec, about 120 operations are not covered yet, most of them added in 9.6 (data views v2, Discover sessions, Links, Markdowns, Cases attachments). Coverage is extended first for APIs that work on a free Basic license. APIs that need a paid subscription (for example SLOs, Workflows, Agent Builder, Attack Discovery) or that exist only on Elastic Cloud are lower priority; the client methods that already exist for them stay.
 
-### Platform (24 namespaces, 269 endpoints)
+### Platform (25 namespaces, 319 endpoints)
 
 | Client namespace | Kibana API | Endpoints | Status |
 |---|---|---|---|
@@ -143,6 +143,7 @@ This is not every endpoint Kibana publishes. Compared with the Kibana 9.6.0 Open
 | `client.visualizations` | Visualizations (Lens) HTTP API | 5 | Tech preview |
 | `client.agent_builder` | Agent Builder (agents, tools, converse, MCP, A2A) | 37 | GA¹ |
 | `client.alerting` | Alerting (`alerting.rule.*`, `alerting.backfill.*`, health, rule types) | 21 | GA |
+| `client.alerting_v2` | Alerting v2 (ES\|QL rules, action policies, alert actions, execution history; Kibana 9.6+) | 50 | GA |
 | `client.apm` | APM (agent configuration, agent keys, annotations, source maps) | 14 | GA |
 | `client.cases` | Cases (cases, comments, files, configuration, activity) | 22 | GA¹ |
 | `client.connectors` | Connectors (formerly "actions"; `client.actions` is a deprecated alias) | 9 | GA |
@@ -325,6 +326,9 @@ routes and the read. Using any of these where it no longer exists raises
 `KibanaVersionError` **before any request is sent**, rather than returning a `404` that
 reads like a missing stream or a `400` about a field you did not know was contested:
 
+Kibana 9.6 also *added* APIs that 9.5 does not route. Their methods are refused on 9.5
+the same way, before any request is sent.
+
 | Capability | Available on | Supported line that has it |
 | :--- | :--- | :--- |
 | `streams.get_queries()` | 9.4.x, 9.5.x | 9.5.x |
@@ -335,6 +339,7 @@ reads like a missing stream or a `400` about a field you did not know was contes
 | `streams.generate_significant_events()` | 9.4.x | none |
 | `streams.preview_significant_events()` | 9.4.x | none |
 | `streams.upsert(queries=...)` | 9.4.x | none |
+| `alerting_v2.*` (every method) | 9.6.x | 9.6.x |
 
 The last three exist on no supported line. They remain in the client, and still work
 against a 9.4 server, because the client does not refuse a server outside the supported
