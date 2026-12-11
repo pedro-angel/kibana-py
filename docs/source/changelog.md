@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## Unreleased
 
+(v0.9.0)=
+## [0.9.0] - 2026-12-11
+
 ### Security
 
 - **kibana-py no longer uses orjson** (see *Removed*). orjson has four open advisories with no fixed release (PYSEC-2026-4403 to 4406), and earlier versions used it for JSON bodies whenever it was installed. Every JSON body now goes through the standard-library serializer; measured on saved-object bodies, orjson gave no meaningful speedup. Contributors: run `.venv/bin/pip uninstall orjson` (or delete `.venv`) in an existing environment, or `make audit` will report it.
@@ -22,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The JSON serializer accepts `date`, `time`, `Enum` members and dataclass instances**, as orjson did: ISO 8601 strings, the member's `.value`, and an object of the dataclass's fields (without `_`-prefixed or `init=False` fields, as orjson did). A non-finite float inside one still raises `SerializationError`.
 
-- **The security policy now lists 0.8.x as the supported version** and states that fixes ship only in the latest minor line. Report vulnerabilities through GitHub's private vulnerability reporting.
+- **The security policy now lists the current minor line (0.9.x) as supported** and states that fixes ship only in the latest minor line. Report vulnerabilities through GitHub's private vulnerability reporting.
 
 ### Fixed
 
@@ -554,7 +557,7 @@ When version 1.0 is released, this section will contain upgrade instructions.
 
 ## Support
 
-- **Current stable**: 0.8.x
+- **Current stable**: 0.9.x
 - **Python support**: 3.11+
 - **Kibana support**: 9.x
 
@@ -565,7 +568,8 @@ When version 1.0 is released, this section will contain upgrade instructions.
 - [PyPI Package](https://pypi.org/project/kibana-py/)
 - [Documentation](https://kibana-py.readthedocs.io/)
 
-[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.9.0
 [0.8.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.8.0
 [0.7.1]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.7.1
 [0.7.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.7.0
