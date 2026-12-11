@@ -41,19 +41,6 @@ This installs:
 
 Use this if you need to make concurrent requests or integrate with async Python applications.
 
-### High-Performance JSON
-
-For faster JSON serialization and deserialization:
-
-```bash
-pip install kibana-py[orjson]
-```
-
-This installs:
-- `orjson` (>=3) - High-performance JSON library
-
-The library automatically uses orjson when available, providing significant performance improvements for large payloads.
-
 ### Observability
 
 For OpenTelemetry distributed tracing support:
@@ -76,7 +63,7 @@ Use this for production monitoring and distributed tracing. See the {doc}`user-g
 To install all optional dependencies at once:
 
 ```bash
-pip install kibana-py[async,orjson,observability]
+pip install kibana-py[async,observability]
 ```
 
 Or use the `all` extra:
@@ -128,13 +115,6 @@ try:
     print("✓ Async support available")
 except ImportError:
     print("✗ Async support not available (install with: pip install kibana-py[async])")
-
-# Check if orjson is available
-try:
-    import orjson
-    print("✓ orjson available")
-except ImportError:
-    print("✗ orjson not available (install with: pip install kibana-py[orjson])")
 
 # Check if OpenTelemetry is available
 try:

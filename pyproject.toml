@@ -39,7 +39,6 @@ dependencies = [
 
 [project.optional-dependencies]
 async = ["aiohttp>=3,<4"]
-orjson = ["orjson>=3"]
 observability = [
     "opentelemetry-api>=1.39.0",
     "opentelemetry-sdk>=1.39.0",
@@ -57,7 +56,7 @@ docs = [
     "sphinxcontrib-mermaid>=1.0",
 ]
 build = ["build", "twine>=6.2.0", "cyclonedx-bom"]
-all = ["kibana-py[async,orjson,observability]"]
+all = ["kibana-py[async,observability]"]
 # Per-test hang bound for the integration-probe workflow (integration tests can
 # stall against a real stack). pytest-randomly lives in `dev` below: with the
 # test-isolation bug fixed (#34), the unit suite is order-independent, so

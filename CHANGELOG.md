@@ -11,24 +11,38 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ### Security
 
-- **orjson has four open advisories with no fixed release yet**
-  (PYSEC-2026-4403 to 4406: GHSA-8w9h-qcf8-jg86, GHSA-gxwc-9pfr-x84p, GHSA-xx49-6mph-j9xm,
-  GHSA-x24x-6cph-g679). kibana-py uses orjson for JSON request and response bodies whenever
-  orjson is installed (the `orjson` extra, also in `all`), so the two `dumps()` heap
-  overflows and the `loads()` key-hash collision apply to those installs; the `loads()`
-  memoryview bug does not, because the transport passes `bytes`. Every orjson release since
-  2.0.10 is affected by at least one, so no pin avoids them. Until orjson ships a fix, either
-  uninstall orjson or set
-  `kibana.serializer.DEFAULT_SERIALIZERS["application/json"] = kibana.serializer.JSONSerializer()`
-  before creating a client to use the standard-library serializer.
+- **kibana-py no longer uses orjson** (see *Removed*). orjson has four open
+  advisories with no fixed release (PYSEC-2026-4403 to 4406: GHSA-8w9h-qcf8-jg86,
+  GHSA-gxwc-9pfr-x84p, GHSA-xx49-6mph-j9xm, GHSA-x24x-6cph-g679), and every release since
+  2.0.10 has at least one. Earlier versions used orjson for JSON request and response bodies
+  whenever it was installed, so the two `dumps()` heap overflows and the `loads()` key-hash
+  collision applied to those installs. Every JSON body now goes through the standard-library
+  serializer. Measured on saved-object bodies of 8 KB to 8.5 MB, orjson with kibana-py's
+  non-finite-float guard was no faster on writes and saved at most about 11 ms on an 8.5 MB
+  read, so nothing measurable is lost. Contributors: `pip install -e ".[dev,all]"` does not
+  uninstall orjson from an existing `.venv`, so run `.venv/bin/pip uninstall orjson` (or
+  delete `.venv`) or `make audit` will report it.
 - **`make audit` ignores only dated, reasoned advisories.** It now runs
   `scripts/checks/pip-audit.py`, which passes pip-audit the entries in
   `scripts/checks/pip-audit-ignore.toml` (each with an ID, a reason and an `until` date) and
-  fails once an entry's date has passed. CI's audit step runs the same script. The four
-  orjson advisories above are ignored until 2027-01-10.
+  fails once an entry's date has passed. CI's audit step runs the same script. No
+  advisories are ignored now that orjson is gone.
+
+### Removed
+
+- **`OrjsonSerializer` and the `orjson` extra** (breaking). `kibana.OrjsonSerializer` and
+  `kibana.serializer.OrjsonSerializer` no longer exist; `JSONSerializer` serializes every
+  JSON body. `pip install kibana-py[orjson]` now only warns that the extra does not exist,
+  and `all` installs `async` and `observability`.
 
 ### Changed
 
+- **The JSON serializer accepts `date`, `time`, `Enum` members and dataclass instances**,
+  as orjson did. `date` and `time` become ISO 8601 strings, an `Enum` member its `.value`,
+  and a dataclass an object of its fields (leaving out `_`-prefixed and `init=False` fields,
+  as orjson did). Bodies with these values worked on installs
+  that had orjson and raised `TypeError` on installs without it; they now work on both.
+  A non-finite float inside one still raises `SerializationError`.
 - **`SECURITY.md` now lists 0.8.x as the supported version** (it still said 0.1.x) and
   states that fixes ship only in the latest minor line. Vulnerabilities are reported through
   GitHub's private vulnerability reporting, which is now enabled for the repository.

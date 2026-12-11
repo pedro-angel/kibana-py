@@ -106,13 +106,7 @@ from kibana.exceptions import (
 # Import serializers
 from kibana.serializer import DEFAULT_SERIALIZERS, JSONSerializer, Serializer
 
-# Try to import optional OrjsonSerializer
-try:
-    from kibana.serializer import OrjsonSerializer
-
-    __all_serializers__ = [Serializer, JSONSerializer, OrjsonSerializer]
-except ImportError:
-    __all_serializers__ = [Serializer, JSONSerializer]
+__all_serializers__ = [Serializer, JSONSerializer]
 
 # Import utility functions, observability, and structured logging
 from kibana._utils import deprecated, warn_deprecated
@@ -166,7 +160,3 @@ __all__ = [
     # Logging
     "JSONFormatter",
 ]
-
-# Add OrjsonSerializer to __all__ if available
-if "OrjsonSerializer" in dir():
-    __all__.append("OrjsonSerializer")

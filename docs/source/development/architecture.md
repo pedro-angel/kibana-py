@@ -355,13 +355,9 @@ class Serializer(ABC):
 class JSONSerializer(Serializer):
     """Standard library JSON serializer."""
 
-class OrjsonSerializer(Serializer):
-    """High-performance orjson serializer."""
 ```
 
-The serializer is auto-selected based on availability:
-- `OrjsonSerializer` if orjson is installed
-- `JSONSerializer` as fallback
+`JSONSerializer` (the standard-library `json` module) handles every JSON body.
 
 ### 5. Options Pattern
 
