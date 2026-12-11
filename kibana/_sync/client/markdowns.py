@@ -252,7 +252,6 @@ class MarkdownsClient(NamespaceClient):
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
             ValueError: If a required parameter is empty.
-            NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.

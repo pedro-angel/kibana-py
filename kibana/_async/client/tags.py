@@ -215,7 +215,6 @@ class AsyncTagsClient(AsyncNamespaceClient):
 
         Raises:
             ValueError: If a required parameter is empty.
-            NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.

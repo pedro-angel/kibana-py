@@ -150,6 +150,7 @@ class AsyncDataViewsV2Client(AsyncNamespaceClient):
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
             ValueError: If a required parameter is empty.
+            ConflictError: If a data view with the same name already exists.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -274,7 +275,6 @@ class AsyncDataViewsV2Client(AsyncNamespaceClient):
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
             ValueError: If a required parameter is empty.
-            NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
