@@ -1,0 +1,34 @@
+# Vulnerabilities `make audit` and CI's pip-audit step may ignore, read by
+# scripts/checks/pip-audit.py. Every entry needs all three keys:
+#
+#   id     the advisory ID pip-audit prints (PYSEC-..., GHSA-... or CVE-...)
+#   until  the last day the ignore holds (a TOML date). From the next day the audit
+#          fails again, so the decision is revisited rather than forgotten.
+#   reason why ignoring is acceptable for now, and what ends the ignore.
+#
+# Remove an entry in the change that upgrades past the advisory. Keep `until` within
+# about 30 days; extending it is a new decision with a new reason.
+
+# orjson: four advisories published 2026-12-08/10 with no fixed release yet. Every
+# orjson release since 2.0.10 has at least one of them, so no pin passes the audit.
+# kibana-py uses orjson as its JSON serializer whenever orjson is installed (the
+# `orjson` extra, included in `all` and `dev`). End: orjson ships a fixed release.
+[[ignore]]
+id = "PYSEC-2026-4403"
+until = 2027-01-10
+reason = "orjson loads() hash collision can swap object keys (GHSA-8w9h-qcf8-jg86); no fixed orjson release yet."
+
+[[ignore]]
+id = "PYSEC-2026-4404"
+until = 2027-01-10
+reason = "orjson dumps() heap overflow, strings followed by numbers (GHSA-gxwc-9pfr-x84p); affects 3.12.0 and 3.13.0, no fixed release yet."
+
+[[ignore]]
+id = "PYSEC-2026-4405"
+until = 2027-01-10
+reason = "orjson loads() use-after-free on a released memoryview (GHSA-xx49-6mph-j9xm); not reachable here, the transport passes bytes. No fixed release yet."
+
+[[ignore]]
+id = "PYSEC-2026-4406"
+until = 2027-01-10
+reason = "orjson dumps() heap overflow closing nested arrays (GHSA-x24x-6cph-g679); no fixed orjson release yet."
