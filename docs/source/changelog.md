@@ -10,9 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
-- **orjson has four open advisories with no fixed release yet** (PYSEC-2026-4403 to 4406). kibana-py uses orjson for JSON bodies whenever it is installed (the `orjson` extra, also in `all`), so the two `dumps()` heap overflows and the `loads()` key-hash collision apply to those installs; the memoryview bug does not. No orjson release avoids them all. Until orjson ships a fix, uninstall orjson, or set `kibana.serializer.DEFAULT_SERIALIZERS["application/json"] = kibana.serializer.JSONSerializer()` before creating a client.
+- **kibana-py no longer uses orjson; the `orjson` extra and `OrjsonSerializer` are removed** (breaking for code that imports `OrjsonSerializer`). orjson has four open advisories with no fixed release (PYSEC-2026-4403 to 4406), and earlier versions used it for JSON bodies whenever it was installed. Every JSON body now goes through the standard-library serializer; measured on saved-object bodies, orjson gave no meaningful speedup. `pip install kibana-py[orjson]` now only warns that the extra does not exist; `all` installs `async` and `observability`.
 
-- **`make audit` ignores only dated, reasoned advisories**, listed in `scripts/checks/pip-audit-ignore.toml`, and fails once an entry's date has passed. The orjson advisories are ignored until 2027-01-10.
+- **`make audit` ignores only dated, reasoned advisories**, listed in `scripts/checks/pip-audit-ignore.toml`, and fails once an entry's date has passed. No advisories are ignored now that orjson is gone.
 
 ### Changed
 

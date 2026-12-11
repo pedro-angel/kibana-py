@@ -485,7 +485,7 @@ jobs:
       - name: Install dependencies
         run: |
                     python -m pip install --upgrade pip
-                    pip install -e ".[dev,async,orjson,observability]"
+                    pip install -e ".[dev,all]"
 
             - name: Run pre-commit hooks
                 run: |

@@ -48,7 +48,6 @@ pip install kibana-py
 
 **Optional dependencies:**
 - `kibana-py[async]` - Async client support
-- `kibana-py[orjson]` - High-performance JSON serialization
 - `kibana-py[observability]` - OpenTelemetry tracing support
 
 For detailed installation instructions, see the [Installation Guide](https://kibana-py.readthedocs.io/en/latest/installation.html).

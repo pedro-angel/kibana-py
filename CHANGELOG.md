@@ -11,21 +11,22 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ### Security
 
-- **orjson has four open advisories with no fixed release yet**
-  (PYSEC-2026-4403 to 4406: GHSA-8w9h-qcf8-jg86, GHSA-gxwc-9pfr-x84p, GHSA-xx49-6mph-j9xm,
-  GHSA-x24x-6cph-g679). kibana-py uses orjson for JSON request and response bodies whenever
-  orjson is installed (the `orjson` extra, also in `all`), so the two `dumps()` heap
-  overflows and the `loads()` key-hash collision apply to those installs; the `loads()`
-  memoryview bug does not, because the transport passes `bytes`. Every orjson release since
-  2.0.10 is affected by at least one, so no pin avoids them. Until orjson ships a fix, either
-  uninstall orjson or set
-  `kibana.serializer.DEFAULT_SERIALIZERS["application/json"] = kibana.serializer.JSONSerializer()`
-  before creating a client to use the standard-library serializer.
+- **kibana-py no longer uses orjson; the `orjson` extra and `OrjsonSerializer` are
+  removed** (breaking for code that imports `OrjsonSerializer`). orjson has four open
+  advisories with no fixed release (PYSEC-2026-4403 to 4406: GHSA-8w9h-qcf8-jg86,
+  GHSA-gxwc-9pfr-x84p, GHSA-xx49-6mph-j9xm, GHSA-x24x-6cph-g679), and every release since
+  2.0.10 has at least one. Earlier versions used orjson for JSON request and response bodies
+  whenever it was installed, so the two `dumps()` heap overflows and the `loads()` key-hash
+  collision applied to those installs. Every JSON body now goes through the standard-library
+  serializer. Measured on saved-object bodies of 8 KB to 8.5 MB, orjson with kibana-py's
+  non-finite-float guard was no faster on writes and saved at most about 11 ms on an 8.5 MB
+  read, so nothing measurable is lost. `pip install kibana-py[orjson]` now only warns that
+  the extra does not exist; `all` installs `async` and `observability`.
 - **`make audit` ignores only dated, reasoned advisories.** It now runs
   `scripts/checks/pip-audit.py`, which passes pip-audit the entries in
   `scripts/checks/pip-audit-ignore.toml` (each with an ID, a reason and an `until` date) and
-  fails once an entry's date has passed. CI's audit step runs the same script. The four
-  orjson advisories above are ignored until 2027-01-10.
+  fails once an entry's date has passed. CI's audit step runs the same script. No
+  advisories are ignored now that orjson is gone.
 
 ### Changed
 
