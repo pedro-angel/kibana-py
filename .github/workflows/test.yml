@@ -56,7 +56,7 @@ jobs:
 
       - name: Security audit dependencies
         run: |
-          pip-audit
+          python scripts/checks/pip-audit.py
 
       - name: SAST scan
         run: |

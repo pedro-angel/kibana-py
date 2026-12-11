@@ -164,7 +164,9 @@ audit: | $(VENV_READY) ## Audit dependencies for known vulnerabilities
 	@# One source, not a hand-synced copy; the upgrade line stays visible below so
 	@# a self-heal is observable, not silent.
 	PYTHON=$(VENV_BIN)/python ./scripts/upgrade-base-build-tools.sh
-	$(VENV_BIN)/pip-audit
+	@# Dated, reasoned ignores live in scripts/checks/pip-audit-ignore.toml; an expired
+	@# one fails here before pip-audit runs.
+	$(VENV_BIN)/python scripts/checks/pip-audit.py
 
 .PHONY: sast
 sast: | $(VENV_READY) ## Run SAST scan with bandit
