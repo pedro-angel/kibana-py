@@ -9,6 +9,8 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-11
+
 ### Security
 
 - **kibana-py no longer uses orjson** (see *Removed*). orjson has four open
@@ -43,7 +45,7 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
   as orjson did). Bodies with these values worked on installs
   that had orjson and raised `TypeError` on installs without it; they now work on both.
   A non-finite float inside one still raises `SerializationError`.
-- **`SECURITY.md` now lists 0.8.x as the supported version** (it still said 0.1.x) and
+- **`SECURITY.md` now lists the current minor line (0.9.x) as supported** (it still said 0.1.x) and
   states that fixes ship only in the latest minor line. Vulnerabilities are reported through
   GitHub's private vulnerability reporting, which is now enabled for the repository.
 
@@ -1386,7 +1388,8 @@ Initial release of kibana-py, a Python client library for the Kibana REST API.
 
 ---
 
-[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.9.0
 [0.8.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.8.0
 [0.7.1]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.7.1
 [0.7.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.7.0
