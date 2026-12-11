@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **The JSON serializer accepts `date`, `time`, `Enum` members and dataclass instances**, as orjson did: ISO 8601 strings, the member's `.value`, and an object of the dataclass's fields. A non-finite float inside one still raises `SerializationError`.
+- **The JSON serializer accepts `date`, `time`, `Enum` members and dataclass instances**, as orjson did: ISO 8601 strings, the member's `.value`, and an object of the dataclass's fields (without `_`-prefixed or `init=False` fields, as orjson did). A non-finite float inside one still raises `SerializationError`.
 
 - **The security policy now lists 0.8.x as the supported version** and states that fixes ship only in the latest minor line. Report vulnerabilities through GitHub's private vulnerability reporting.
 

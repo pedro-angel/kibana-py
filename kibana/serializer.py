@@ -42,8 +42,8 @@ class JSONSerializer(Serializer):
         Serialize data to JSON bytes.
 
         Byte/string bodies are passed through untouched so pre-encoded
-        payloads survive. Handles datetime and UUID objects by converting
-        them to strings (ISO 8601 and canonical UUID form respectively).
+        payloads survive. ``datetime``/``date``/``time``, ``UUID``, ``Enum``
+        and dataclass values are converted by :meth:`_default`.
 
         ``allow_nan=False`` makes NaN/Infinity/-Infinity raise
         :class:`~kibana.exceptions.SerializationError` instead of silently
@@ -116,7 +116,8 @@ class JSONSerializer(Serializer):
         - ``datetime``, ``date`` and ``time``: ISO 8601 strings (``isoformat()``).
         - ``uuid.UUID``: the canonical string form (see #79).
         - ``enum.Enum`` members: their ``.value``, itself serialized.
-        - dataclass instances: an object of their fields, each serialized.
+        - dataclass instances: an object of their fields, each serialized,
+          leaving out fields whose name starts with ``_`` and ``init=False`` fields.
 
         These match what the removed orjson serializer produced, so a body that
         worked with orjson installed still works. A non-finite float
@@ -131,7 +132,12 @@ class JSONSerializer(Serializer):
         if isinstance(obj, enum.Enum):
             return obj.value
         if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
-            return {f.name: getattr(obj, f.name) for f in dataclasses.fields(obj)}
+            # orjson leaves out underscore-prefixed and ``init=False`` fields.
+            return {
+                f.name: getattr(obj, f.name)
+                for f in dataclasses.fields(obj)
+                if f.init and not f.name.startswith("_")
+            }
         raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
 
 

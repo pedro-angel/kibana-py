@@ -340,6 +340,16 @@ class TestDataclassEnumAndDateBodies:
         with pytest.raises(SerializationError):
             JSONSerializer().dumps({"p": _PointForTests(x=1.0, y=float("nan"))})
 
+    def test_dataclass_leaves_out_private_and_non_init_fields_like_orjson(self):
+        @dataclasses.dataclass
+        class _WithHidden:
+            x: int = 1
+            _p: int = 5
+            y: int = dataclasses.field(default=2, init=False)
+            z: int = dataclasses.field(default=3, repr=False)
+
+        assert json.loads(JSONSerializer().dumps(_WithHidden())) == {"x": 1, "z": 3}
+
     def test_dataclass_class_object_is_not_serialized(self):
         with pytest.raises(TypeError):
             JSONSerializer().dumps({"cls": _PointForTests})

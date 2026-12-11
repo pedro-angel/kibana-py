@@ -39,7 +39,8 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 - **The JSON serializer accepts `date`, `time`, `Enum` members and dataclass instances**,
   as orjson did. `date` and `time` become ISO 8601 strings, an `Enum` member its `.value`,
-  and a dataclass an object of its fields. Bodies with these values worked on installs
+  and a dataclass an object of its fields (leaving out `_`-prefixed and `init=False` fields,
+  as orjson did). Bodies with these values worked on installs
   that had orjson and raised `TypeError` on installs without it; they now work on both.
   A non-finite float inside one still raises `SerializationError`.
 - **`SECURITY.md` now lists 0.8.x as the supported version** (it still said 0.1.x) and
