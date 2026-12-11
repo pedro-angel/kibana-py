@@ -1880,7 +1880,8 @@ class CasesClient(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
-            NotFoundError: If the resource does not exist.
+            NotFoundError: If the case does not exist or has no attachments
+                (Kibana answers 404 for an empty case).
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -1946,13 +1947,13 @@ class CasesClient(NamespaceClient):
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
         """
+        if not owner:
+            raise ValueError("Parameter 'owner' is required")
         self._require_capability(
             "cases.field_definitions",
             _CASES_96_HINT,
         )
-        params: dict[str, Any] = {}
-        if owner is not None:
-            params["owner"] = owner
+        params: dict[str, Any] = {"owner": owner}
         if is_global is not None:
             params["isGlobal"] = is_global
         if page is not None:

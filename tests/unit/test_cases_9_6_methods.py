@@ -2,7 +2,7 @@
 
 Each case names the request a method must send: verb, path (with path parameters
 URL-encoded), JSON body and query parameters. The live behavior behind these shapes
-is covered by tests/integration/test_cases_integration.py.
+is covered by tests/integration/test_cases_9_6_integration.py.
 """
 
 from __future__ import annotations
