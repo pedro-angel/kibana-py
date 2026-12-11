@@ -8,7 +8,7 @@ and exceptions in the kibana-py library. The documentation is automatically
 generated from code docstrings and includes usage examples.
 
 The client covers much of the Kibana platform, Fleet and Security Solution APIs
-across 40 namespaces (not every endpoint Kibana publishes; see the README's
+across 45 namespaces (not every endpoint Kibana publishes; see the README's
 API Coverage section) — headlined by the new
 :doc:`Dashboards HTTP API <dashboards>` (technical preview) — with full
 synchronous and asynchronous parity.
@@ -27,6 +27,11 @@ synchronous and asynchronous parity.
    dashboards
    visualizations
    data-views
+   data-views-v2
+   discover-sessions
+   links
+   markdowns
+   tags
    saved-objects
    short-urls
 
@@ -126,6 +131,11 @@ Analytics
 - :class:`~kibana._sync.client.dashboards.DashboardsClient` (``client.dashboards``) - Manage dashboards as code (tech preview)
 - :class:`~kibana._sync.client.visualizations.VisualizationsClient` (``client.visualizations``) - Manage Lens visualizations (tech preview)
 - :class:`~kibana._sync.client.data_views.DataViewsClient` (``client.data_views``) - Manage data views and runtime fields
+- :class:`~kibana._sync.client.data_views_v2.DataViewsV2Client` (``client.data_views_v2``) - Data views v2 API (Kibana 9.6+)
+- :class:`~kibana._sync.client.discover_sessions.DiscoverSessionsClient` (``client.discover_sessions``) - Discover sessions (Kibana 9.6+)
+- :class:`~kibana._sync.client.links.LinksClient` (``client.links``) - Links library items (Kibana 9.6+, experimental)
+- :class:`~kibana._sync.client.markdowns.MarkdownsClient` (``client.markdowns``) - Markdown library items (Kibana 9.6+, experimental)
+- :class:`~kibana._sync.client.tags.TagsClient` (``client.tags``) - Tags (experimental)
 - :class:`~kibana.SavedObjectsClient` (``client.saved_objects``) - Manage saved objects
 - :class:`~kibana._sync.client.short_urls.ShortUrlsClient` (``client.short_urls``) - Create and resolve short URLs
 

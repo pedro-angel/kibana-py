@@ -22,7 +22,9 @@ from kibana._sync.client.cases import CasesClient
 from kibana._sync.client.connectors import ConnectorsClient
 from kibana._sync.client.dashboards import DashboardsClient
 from kibana._sync.client.data_views import DataViewsClient
+from kibana._sync.client.data_views_v2 import DataViewsV2Client
 from kibana._sync.client.detection_engine import DetectionEngineClient
+from kibana._sync.client.discover_sessions import DiscoverSessionsClient
 from kibana._sync.client.endpoint import EndpointClient
 from kibana._sync.client.entity_analytics import EntityAnalyticsClient
 from kibana._sync.client.exception_lists import ExceptionListsClient
@@ -32,9 +34,11 @@ from kibana._sync.client.fleet_enrollment import FleetEnrollmentClient
 from kibana._sync.client.fleet_epm import FleetEpmClient
 from kibana._sync.client.fleet_outputs import FleetOutputsClient
 from kibana._sync.client.fleet_policies import FleetPoliciesClient
+from kibana._sync.client.links import LinksClient
 from kibana._sync.client.lists import ListsClient
 from kibana._sync.client.logstash import LogstashClient
 from kibana._sync.client.maintenance_windows import MaintenanceWindowsClient
+from kibana._sync.client.markdowns import MarkdownsClient
 from kibana._sync.client.ml import MlClient
 from kibana._sync.client.observability_ai_assistant import (
     ObservabilityAiAssistantClient,
@@ -49,6 +53,7 @@ from kibana._sync.client.spaces import SpacesClient
 from kibana._sync.client.status import StatusClient
 from kibana._sync.client.streams import StreamsClient
 from kibana._sync.client.synthetics import SyntheticsClient
+from kibana._sync.client.tags import TagsClient
 from kibana._sync.client.task_manager import TaskManagerClient
 from kibana._sync.client.timeline import TimelineClient
 from kibana._sync.client.upgrade_assistant import UpgradeAssistantClient
@@ -104,7 +109,9 @@ class Kibana(BaseClient):
     connectors: ConnectorsClient
     dashboards: DashboardsClient
     data_views: DataViewsClient
+    data_views_v2: DataViewsV2Client
     detection_engine: DetectionEngineClient
+    discover_sessions: DiscoverSessionsClient
     endpoint: EndpointClient
     entity_analytics: EntityAnalyticsClient
     exception_lists: ExceptionListsClient
@@ -115,8 +122,10 @@ class Kibana(BaseClient):
     fleet_outputs: FleetOutputsClient
     fleet_policies: FleetPoliciesClient
     lists: ListsClient
+    links: LinksClient
     logstash: LogstashClient
     maintenance_windows: MaintenanceWindowsClient
+    markdowns: MarkdownsClient
     ml: MlClient
     observability_ai_assistant: ObservabilityAiAssistantClient
     osquery: OsqueryClient
@@ -129,6 +138,7 @@ class Kibana(BaseClient):
     status: StatusClient
     streams: StreamsClient
     synthetics: SyntheticsClient
+    tags: TagsClient
     task_manager: TaskManagerClient
     timeline: TimelineClient
     upgrade_assistant: UpgradeAssistantClient
@@ -313,7 +323,9 @@ class Kibana(BaseClient):
         self.connectors = ConnectorsClient(self)
         self.dashboards = DashboardsClient(self)
         self.data_views = DataViewsClient(self)
+        self.data_views_v2 = DataViewsV2Client(self)
         self.detection_engine = DetectionEngineClient(self)
+        self.discover_sessions = DiscoverSessionsClient(self)
         self.endpoint = EndpointClient(self)
         self.entity_analytics = EntityAnalyticsClient(self)
         self.exception_lists = ExceptionListsClient(self)
@@ -324,8 +336,10 @@ class Kibana(BaseClient):
         self.fleet_outputs = FleetOutputsClient(self)
         self.fleet_policies = FleetPoliciesClient(self)
         self.lists = ListsClient(self)
+        self.links = LinksClient(self)
         self.logstash = LogstashClient(self)
         self.maintenance_windows = MaintenanceWindowsClient(self)
+        self.markdowns = MarkdownsClient(self)
         self.ml = MlClient(self)
         self.observability_ai_assistant = ObservabilityAiAssistantClient(self)
         self.osquery = OsqueryClient(self)
@@ -338,6 +352,7 @@ class Kibana(BaseClient):
         self.status = StatusClient(self)
         self.streams = StreamsClient(self)
         self.synthetics = SyntheticsClient(self)
+        self.tags = TagsClient(self)
         self.task_manager = TaskManagerClient(self)
         self.timeline = TimelineClient(self)
         self.upgrade_assistant = UpgradeAssistantClient(self)
@@ -590,7 +605,9 @@ class SpaceScopedKibana:
     connectors: ConnectorsClient
     dashboards: DashboardsClient
     data_views: DataViewsClient
+    data_views_v2: DataViewsV2Client
     detection_engine: DetectionEngineClient
+    discover_sessions: DiscoverSessionsClient
     endpoint: EndpointClient
     entity_analytics: EntityAnalyticsClient
     exception_lists: ExceptionListsClient
@@ -601,7 +618,9 @@ class SpaceScopedKibana:
     fleet_outputs: FleetOutputsClient
     fleet_policies: FleetPoliciesClient
     lists: ListsClient
+    links: LinksClient
     maintenance_windows: MaintenanceWindowsClient
+    markdowns: MarkdownsClient
     ml: MlClient
     observability_ai_assistant: ObservabilityAiAssistantClient
     osquery: OsqueryClient
@@ -611,6 +630,7 @@ class SpaceScopedKibana:
     slos: SlosClient
     streams: StreamsClient
     synthetics: SyntheticsClient
+    tags: TagsClient
     timeline: TimelineClient
     uptime: UptimeClient
     visualizations: VisualizationsClient
@@ -657,7 +677,9 @@ class SpaceScopedKibana:
         self.connectors = scoped(ConnectorsClient)
         self.dashboards = scoped(DashboardsClient)
         self.data_views = scoped(DataViewsClient)
+        self.data_views_v2 = scoped(DataViewsV2Client)
         self.detection_engine = scoped(DetectionEngineClient)
+        self.discover_sessions = scoped(DiscoverSessionsClient)
         self.endpoint = scoped(EndpointClient)
         self.entity_analytics = scoped(EntityAnalyticsClient)
         self.exception_lists = scoped(ExceptionListsClient)
@@ -668,7 +690,9 @@ class SpaceScopedKibana:
         self.fleet_outputs = scoped(FleetOutputsClient)
         self.fleet_policies = scoped(FleetPoliciesClient)
         self.lists = scoped(ListsClient)
+        self.links = scoped(LinksClient)
         self.maintenance_windows = scoped(MaintenanceWindowsClient)
+        self.markdowns = scoped(MarkdownsClient)
         self.ml = scoped(MlClient)
         self.observability_ai_assistant = scoped(ObservabilityAiAssistantClient)
         self.osquery = scoped(OsqueryClient)
@@ -678,6 +702,7 @@ class SpaceScopedKibana:
         self.slos = scoped(SlosClient)
         self.streams = scoped(StreamsClient)
         self.synthetics = scoped(SyntheticsClient)
+        self.tags = scoped(TagsClient)
         self.timeline = scoped(TimelineClient)
         self.uptime = scoped(UptimeClient)
         self.visualizations = scoped(VisualizationsClient)
