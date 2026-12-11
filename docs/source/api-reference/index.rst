@@ -7,8 +7,9 @@ This section provides detailed documentation for all public classes, methods,
 and exceptions in the kibana-py library. The documentation is automatically
 generated from code docstrings and includes usage examples.
 
-The client covers the Kibana 9.4 platform, Fleet and Security Solution APIs
-across 39 namespaces — headlined by the new
+The client covers much of the Kibana platform, Fleet and Security Solution APIs
+across 39 namespaces (not every endpoint Kibana publishes; see the README's
+API Coverage section) — headlined by the new
 :doc:`Dashboards HTTP API <dashboards>` (technical preview) — with full
 synchronous and asynchronous parity.
 

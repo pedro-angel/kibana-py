@@ -9,7 +9,7 @@
 
 > **Disclaimer:** This is an independent, community-driven project and is **not** officially affiliated with, endorsed by, or supported by Elastic N.V. or any of its subsidiaries. "Kibana" and "Elasticsearch" are trademarks of Elastic N.V. This project is provided "as is", without warranty of any kind. Use it at your own risk. See the [Disclaimer](#disclaimer) section and the [LICENSE](LICENSE) for full details.
 
-A Python client library for the Kibana REST API with **complete platform, Fleet, and Security Solution API coverage** — 39 namespaces, 610 endpoints, sync and async. Built following the design patterns of the [elasticsearch-py](https://github.com/elastic/elasticsearch-py) client, and verified live against **Kibana 9.6.0 and 9.5.7** — see [Version support](#version-support).
+A Python client library for the Kibana REST API, covering the platform, Fleet, and Security Solution APIs — 39 namespaces, 610 endpoints, sync and async. New coverage goes first to what a free **Basic** license can use; see [API Coverage](#api-coverage) for what is not covered yet. Built following the design patterns of the [elasticsearch-py](https://github.com/elastic/elasticsearch-py) client, and verified live against **Kibana 9.6.0 and 9.5.7** — see [Version support](#version-support).
 
 Headline feature: first-class support for the **new Kibana Dashboards HTTP API** (`client.dashboards`, technical preview in 9.4) and its sibling **Visualizations HTTP API** (`client.visualizations`) — manage dashboards and Lens visualizations through a real, documented data model instead of opaque saved objects.
 
@@ -25,7 +25,7 @@ Headline feature: first-class support for the **new Kibana Dashboards HTTP API**
 
 ## Features
 
-- **Complete API coverage**: 39 namespaces, 610 endpoints spanning the Kibana platform, Fleet, and Security Solution REST APIs, every one live-tested against a real Kibana
+- **Broad API coverage**: 39 namespaces, 610 endpoints spanning the Kibana platform, Fleet, and Security Solution REST APIs, every one live-tested against a real Kibana. Not every endpoint in Kibana's OpenAPI spec is covered; [API Coverage](#api-coverage) says what is missing
 - **Two Kibana lines, one contract**: the same code runs on Kibana 9.6.x and 9.5.x. Where the server renamed a response between lines, the client carries both names; where an endpoint was removed, it says so instead of returning a bare 404. See [Version support](#version-support)
 - **Fleet & Security Solution**: full clients for Fleet (agents, policies, integrations/EPM, outputs, enrollment) and Security Solution (detection engine, exceptions, value lists, timelines, endpoint response actions, entity analytics, osquery, AI assistant, attack discovery)
 - **New Dashboards & Visualizations APIs**: first-class clients for the tech-preview Dashboards and Lens Visualizations HTTP APIs introduced in Kibana 9.4
@@ -131,7 +131,9 @@ For more examples and detailed usage, see:
 
 ## API Coverage
 
-Full coverage of the Kibana platform, Fleet, and Security Solution REST APIs — 39 namespaces, 610 endpoints, identical sync and async surfaces, live-tested on every [supported version](#version-support).
+39 namespaces and 610 endpoints across the Kibana platform, Fleet, and Security Solution REST APIs, with identical sync and async surfaces, live-tested on every [supported version](#version-support).
+
+This is not every endpoint Kibana publishes. Compared with the Kibana 9.6.0 OpenAPI spec, about 170 operations are not covered yet, most of them added in 9.6 (Alerting v2, data views v2, Discover sessions, Links, Markdowns, Cases attachments). Coverage is extended first for APIs that work on a free Basic license. APIs that need a paid subscription (for example SLOs, Workflows, Agent Builder, Attack Discovery) or that exist only on Elastic Cloud are lower priority; the client methods that already exist for them stay.
 
 ### Platform (24 namespaces, 269 endpoints)
 
