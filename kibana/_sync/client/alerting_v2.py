@@ -414,7 +414,10 @@ class AlertingV2Client(NamespaceClient):
 
         ``PATCH /api/alerting/v2/rules/{id}``
 
-        Only the fields you pass change. A rule's kind cannot be changed.
+        Only the fields you pass change; a field left as ``None`` is not sent,
+        so this method cannot clear one. To clear ``recovery``, ``no_data``,
+        ``state_transition``, ``grouping`` or ``artifacts``, send the whole rule
+        with :meth:`put_rule`. A rule's kind cannot be changed.
 
         Kibana 9.6 and later; generally available and usable on a Basic
         license. On a supported line without it (9.5) the call is refused with
@@ -1598,6 +1601,11 @@ class AlertingV2Client(NamespaceClient):
 
         ``PATCH /api/alerting/v2/action_policies/{id}``
 
+        Only the fields you pass change; a field left as ``None`` is not sent,
+        so this method cannot clear one. To clear ``description``,
+        ``matcher``, ``grouping`` or ``throttle``, send the whole policy with
+        :meth:`put_action_policy`.
+
         Kibana 9.6 and later; generally available and usable on a Basic
         license. On a supported line without it (9.5) the call is refused with
         KibanaVersionError before anything is sent.
@@ -2604,7 +2612,7 @@ class AlertingV2Client(NamespaceClient):
         self,
         *,
         id: str,
-        tags: list[str],
+        tags: list[str] | None,
         space_id: str | None = None,
         validate_spaces: bool | None = None,
     ) -> ObjectApiResponse[Any]:
@@ -2618,7 +2626,8 @@ class AlertingV2Client(NamespaceClient):
 
         Args:
             id: The alert identifier.
-            tags: Tags to set on the alert.
+            tags: Tags to set on the alert (at least one); ``None`` clears
+                them.
             space_id: Optional space ID to scope the operation to.
             validate_spaces: Override space validation setting for this
                 operation.
@@ -2637,8 +2646,6 @@ class AlertingV2Client(NamespaceClient):
         """
         if not id:
             raise ValueError("Parameter 'id' is required")
-        if not tags:
-            raise ValueError("Parameter 'tags' is required")
         self._require_capability(
             "alerting_v2",
             _ALERTING_V2_HINT,

@@ -8,6 +8,7 @@ is covered by tests/integration/test_alerting_v2_integration.py.
 from __future__ import annotations
 
 from unittest.mock import Mock
+from urllib.parse import parse_qs
 
 import pytest
 from elastic_transport import ObjectApiResponse
@@ -800,8 +801,11 @@ def test_sends_the_documented_request(
     assert call[1].get("body") == body
     if params:
         query = call[1]["target"].split("?", 1)[1]
-        for key in params:
-            assert f"{key}=" in query
+        expected = {
+            key: [str(v) for v in value] if isinstance(value, list) else [str(value)]
+            for key, value in params.items()
+        }
+        assert parse_qs(query) == expected
 
 
 @pytest.mark.parametrize(
@@ -872,3 +876,9 @@ def test_sent_on_a_line_with_the_api(
     getattr(client.alerting_v2, name)(**minimal)
     sent = _api_calls(mock_transport)
     assert [call[1]["target"].split("?")[0] for call in sent] == [path]
+
+
+def test_tag_alert_sends_null_to_clear_tags(client, mock_transport):
+    client.alerting_v2.tag_alert(id="a1", tags=None)
+    call = mock_transport.perform_request.call_args
+    assert call[1]["body"] == {"tags": None}

@@ -326,9 +326,6 @@ routes and the read. Using any of these where it no longer exists raises
 `KibanaVersionError` **before any request is sent**, rather than returning a `404` that
 reads like a missing stream or a `400` about a field you did not know was contested:
 
-Kibana 9.6 also *added* APIs that 9.5 does not route. Their methods are refused on 9.5
-the same way, before any request is sent.
-
 | Capability | Available on | Supported line that has it |
 | :--- | :--- | :--- |
 | `streams.get_queries()` | 9.4.x, 9.5.x | 9.5.x |
@@ -336,14 +333,17 @@ the same way, before any request is sent.
 | `streams.upsert_query()` | 9.4.x, 9.5.x | 9.5.x |
 | `streams.delete_query()` | 9.4.x, 9.5.x | 9.5.x |
 | `streams.get_significant_events()` | 9.4.x, 9.5.x | 9.5.x |
+| `alerting_v2.*` (every method) | 9.6.x | 9.6.x |
 | `streams.generate_significant_events()` | 9.4.x | none |
 | `streams.preview_significant_events()` | 9.4.x | none |
 | `streams.upsert(queries=...)` | 9.4.x | none |
-| `alerting_v2.*` (every method) | 9.6.x | 9.6.x |
 
 The last three exist on no supported line. They remain in the client, and still work
 against a 9.4 server, because the client does not refuse a server outside the supported
 set (see below).
+
+Kibana 9.6 also *added* APIs that 9.5 does not route. Their methods are refused on 9.5
+the same way, before any request is sent.
 
 ### Asking the client what it is talking to
 

@@ -83,8 +83,9 @@ SUPPORT_DECISIONS: tuple[tuple[str, str, str, str], ...] = (
 
 #: Endpoints that exist on some Kibana lines and not others.
 #:
-#: Keyed by ``"<namespace>.<method>"``; the value is the tuple of lines where the
-#: endpoint is actually routed, measured live rather than read from release notes
+#: Keyed by ``"<namespace>.<method>"``, or by a bare ``"<namespace>"`` that gates
+#: every method of a namespace Kibana added whole (``alerting_v2``); the value is
+#: the tuple of lines where the endpoint is actually routed, measured live rather than read from release notes
 #: (see ``docs/evidence/multi-version-9.4.5-9.5.2.md`` and
 #: ``docs/evidence/multi-version-9.5.7-9.6.0.md``). A line named here can be one
 #: that has since left :data:`SUPPORTED_VERSIONS`: the row is still what was
