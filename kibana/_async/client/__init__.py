@@ -12,6 +12,7 @@ from kibana._async.client._base import DEFAULT, AsyncBaseClient, DefaultType
 from kibana._async.client.actions import AsyncActionsClient
 from kibana._async.client.agent_builder import AsyncAgentBuilderClient
 from kibana._async.client.alerting import AsyncAlertingClient
+from kibana._async.client.alerting_v2 import AsyncAlertingV2Client
 from kibana._async.client.apm import AsyncApmClient
 from kibana._async.client.attack_discovery import AsyncAttackDiscoveryClient
 from kibana._async.client.cases import AsyncCasesClient
@@ -96,6 +97,7 @@ class AsyncKibana(AsyncBaseClient):
     actions: AsyncActionsClient
     agent_builder: AsyncAgentBuilderClient
     alerting: AsyncAlertingClient
+    alerting_v2: AsyncAlertingV2Client
     apm: AsyncApmClient
     attack_discovery: AsyncAttackDiscoveryClient
     cases: AsyncCasesClient
@@ -304,6 +306,7 @@ class AsyncKibana(AsyncBaseClient):
         self.actions = AsyncActionsClient(self)
         self.agent_builder = AsyncAgentBuilderClient(self)
         self.alerting = AsyncAlertingClient(self)
+        self.alerting_v2 = AsyncAlertingV2Client(self)
         self.apm = AsyncApmClient(self)
         self.attack_discovery = AsyncAttackDiscoveryClient(self)
         self.cases = AsyncCasesClient(self)
@@ -468,6 +471,7 @@ class AsyncSpaceScopedKibana:
     actions: AsyncActionsClient
     agent_builder: AsyncAgentBuilderClient
     alerting: AsyncAlertingClient
+    alerting_v2: AsyncAlertingV2Client
     apm: AsyncApmClient
     attack_discovery: AsyncAttackDiscoveryClient
     cases: AsyncCasesClient
@@ -535,6 +539,7 @@ class AsyncSpaceScopedKibana:
         self.actions = scoped(AsyncActionsClient)
         self.agent_builder = scoped(AsyncAgentBuilderClient)
         self.alerting = scoped(AsyncAlertingClient)
+        self.alerting_v2 = scoped(AsyncAlertingV2Client)
         self.apm = scoped(AsyncApmClient)
         self.attack_discovery = scoped(AsyncAttackDiscoveryClient)
         self.cases = scoped(AsyncCasesClient)

@@ -208,6 +208,7 @@ doc; this is the working summary.
 | A field one line requires and the other rejects | `queries` in a stream upsert body — 9.4 requires it, 9.5 rejects it | a `CAPABILITIES` row for the **field**, checked before the body is built | yes |
 | Endpoint removed | significant-events `_generate` and `_preview` (9.5); the query routes and the read (9.6) | a `CAPABILITIES` row plus `_require_capability()` in the method | yes |
 | A query-string encoding one line accepts and another rejects | visualizations `fields`: 9.5 accepts a JSON-array string, 9.6 rejects it | the one spelling every line accepts — here repeated keys, with a lone value sent twice | no |
+| Endpoint added | Alerting v2 (9.6) | a `CAPABILITIES` row naming the first line that routes it, plus `_require_capability()` in each method | yes |
 
 The rule that survives measurement: **responses can be absorbed without knowing the
 version; a request can only when some spelling satisfies every line.** A response's shape
@@ -217,6 +218,14 @@ the common spelling first — the `fields` case had one — and gate only when t
 Even so, the client has no version-branched *code path* — one field and seven methods each
 resolve through the same `CAPABILITIES` table lookup, and everything else is identical on
 both lines.
+
+A row for an *added* endpoint names the lines measured to route it, starting at the line
+that added it (Alerting v2: `("9.6",)`). Two steps of the procedure touch such rows. When a
+newer line joins the set, add it to each row once its live run passes; until then the
+client refuses that line, and the integration run says so with `KibanaVersionError`. When
+the oldest line without the endpoint leaves the set, the row routes on every supported
+line, `test_every_gated_capability_names_real_lines` fails, and the row and its
+`_require_capability()` calls are removed.
 
 A `CAPABILITIES` row may name a line that has left the supported set. The three 9.4-only
 rows do: they are still what was measured, they still make the refusal on 9.5 and 9.6 say

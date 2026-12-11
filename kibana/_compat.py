@@ -83,8 +83,9 @@ SUPPORT_DECISIONS: tuple[tuple[str, str, str, str], ...] = (
 
 #: Endpoints that exist on some Kibana lines and not others.
 #:
-#: Keyed by ``"<namespace>.<method>"``; the value is the tuple of lines where the
-#: endpoint is actually routed, measured live rather than read from release notes
+#: Keyed by ``"<namespace>.<method>"``, or by a bare ``"<namespace>"`` that gates
+#: every method of a namespace Kibana added whole (``alerting_v2``); the value is
+#: the tuple of lines where the endpoint is actually routed, measured live rather than read from release notes
 #: (see ``docs/evidence/multi-version-9.4.5-9.5.2.md`` and
 #: ``docs/evidence/multi-version-9.5.7-9.6.0.md``). A line named here can be one
 #: that has since left :data:`SUPPORTED_VERSIONS`: the row is still what was
@@ -117,6 +118,11 @@ CAPABILITIES: dict[str, tuple[str, ...]] = {
     "streams.upsert_query": ("9.4", "9.5"),
     "streams.delete_query": ("9.4", "9.5"),
     "streams.get_significant_events": ("9.4", "9.5"),
+    # Added, not removed: Kibana 9.6 introduced these APIs, so the row names the
+    # first line that routes them. A key with no dot names a whole namespace; every
+    # method of that namespace is gated on it. When a newer line joins the supported
+    # set, add it here (its integration run fails with KibanaVersionError until then).
+    "alerting_v2": ("9.6",),
 }
 
 _VERSION_RE = re.compile(r"^\s*(\d+)\.(\d+)\.(\d+)")

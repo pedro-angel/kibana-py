@@ -9,6 +9,10 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+### Added
+
+- **`client.alerting_v2`: the Kibana 9.6 Alerting v2 API** (50 endpoints, sync and async). Rules (create, put, update, delete, enable, disable, run, bulk operations, operations by query, execution history), action policies (CRUD, enable, disable, snooze, API keys, bulk operations, execution history) and alert actions (acknowledge, activate, deactivate, assign, tag, one at a time or in bulk). Alerting v2 is generally available in 9.6 and works on a Basic license. Against Kibana 9.5 every method raises `KibanaVersionError` before sending, through a new `alerting_v2` row in `CAPABILITIES` that names the first line that routes it. The `*_by_query` methods only preview unless `force=True`, as Kibana does.
+
 ### Fixed
 
 - **`saved_objects.bulk_update()` now reaches Kibana.** It sent `POST /api/saved_objects/_bulk_update`, but Kibana registers that route as `PUT`, so the POST fell through to the create route and every call failed with `400`. The docstring had blamed the server ("route not registered"). The method now sends `PUT` and is live-tested on 9.6.0 and 9.5.7. The endpoint itself remains deprecated by Kibana.
