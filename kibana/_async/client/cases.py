@@ -64,6 +64,12 @@ def _encode_multipart_file(
     return b"".join(parts), f"multipart/form-data; boundary={boundary}"
 
 
+_CASES_96_HINT = (
+    "Kibana 9.6 added case attachments and field definitions; on earlier lines "
+    "use add_comment()/get_comments() and the custom fields of the case configuration."
+)
+
+
 class AsyncCasesClient(AsyncNamespaceClient):
     """Async client for the Kibana Cases API.
 
@@ -1523,4 +1529,1089 @@ class AsyncCasesClient(AsyncNamespaceClient):
             path,
             params=params or None,
             headers={"accept": "application/json"},
+        )
+
+    async def find_attachments(
+        self,
+        *,
+        case_id: str,
+        type: Any | None = None,
+        page: int | None = None,
+        per_page: int | None = None,
+        sort_order: str | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """List the attachments of a case.
+
+        ``GET /api/cases/{caseId}/attachments``
+
+        Kibana 9.6 and later; technical preview and usable on a Basic license.
+        On a supported line without it (9.5) the call is refused with
+        KibanaVersionError before anything is sent.
+
+        Args:
+            case_id: The case identifier.
+            type: Attachment type or list of types to return.
+            page: Page number, starting at 1.
+            per_page: Items per page (at most 100).
+            sort_order: ``"asc"`` (oldest first, the default) or ``"desc"``.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the page of attachments.
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not case_id:
+            raise ValueError("Parameter 'case_id' is required")
+        await self._require_capability(
+            "cases.attachments",
+            _CASES_96_HINT,
+        )
+        params: dict[str, Any] = {}
+        if type is not None:
+            params["type"] = type
+        if page is not None:
+            params["page"] = page
+        if per_page is not None:
+            params["perPage"] = per_page
+        if sort_order is not None:
+            params["sortOrder"] = sort_order
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/cases/{_quote(case_id)}/attachments", space_id
+        )
+        return await self.perform_request(
+            "GET",
+            path,
+            params=params or None,
+        )
+
+    async def create_attachment(
+        self,
+        *,
+        case_id: str,
+        type: str,
+        owner: str,
+        attachment_ref_id: Any | None = None,
+        data: dict[str, Any] | None = None,
+        metadata: dict[str, Any] | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Attach a comment, alert or other item to a case.
+
+        ``POST /api/cases/{caseId}/attachments``
+
+        Reference types (alerts, events) need attachment_ref_id; value types
+        (comments) need data instead.
+
+        Kibana 9.6 and later; technical preview and usable on a Basic license.
+        On a supported line without it (9.5) the call is refused with
+        KibanaVersionError before anything is sent.
+
+        Args:
+            case_id: The case identifier.
+            type: Attachment type, such as ``"comment"``, ``"security.alert"``
+                or ``"stack.alert"``.
+            owner: Owning application: ``"cases"``, ``"observability"`` or
+                ``"securitySolution"``.
+            attachment_ref_id: For reference types (alerts, events): id of the
+                attached item, or a list of ids. Leave out for value types.
+            data: For value types: the content, for example ``{"content":
+                "text"}`` for a comment.
+            metadata: Extra details; for alerts, the alert index and rule.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the attachment, including its ``id`` and
+            ``version``.
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not case_id:
+            raise ValueError("Parameter 'case_id' is required")
+        if not type:
+            raise ValueError("Parameter 'type' is required")
+        if not owner:
+            raise ValueError("Parameter 'owner' is required")
+        await self._require_capability(
+            "cases.attachments",
+            _CASES_96_HINT,
+        )
+        body: dict[str, Any] = {"type": type, "owner": owner}
+        if attachment_ref_id is not None:
+            body["attachmentId"] = attachment_ref_id
+        if data is not None:
+            body["data"] = data
+        if metadata is not None:
+            body["metadata"] = metadata
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/cases/{_quote(case_id)}/attachments", space_id
+        )
+        return await self.perform_request(
+            "POST",
+            path,
+            body=body,
+        )
+
+    async def get_attachment(
+        self,
+        *,
+        case_id: str,
+        attachment_id: str,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Get one attachment of a case.
+
+        ``GET /api/cases/{caseId}/attachments/{attachmentId}``
+
+        Kibana 9.6 and later; technical preview and usable on a Basic license.
+        On a supported line without it (9.5) the call is refused with
+        KibanaVersionError before anything is sent.
+
+        Args:
+            case_id: The case identifier.
+            attachment_id: The attachment identifier.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the attachment.
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not case_id:
+            raise ValueError("Parameter 'case_id' is required")
+        if not attachment_id:
+            raise ValueError("Parameter 'attachment_id' is required")
+        await self._require_capability(
+            "cases.attachments",
+            _CASES_96_HINT,
+        )
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/cases/{_quote(case_id)}/attachments/{_quote(attachment_id)}",
+            space_id,
+        )
+        return await self.perform_request(
+            "GET",
+            path,
+        )
+
+    async def replace_attachment(
+        self,
+        *,
+        case_id: str,
+        attachment_id: str,
+        type: str,
+        owner: str,
+        version: str,
+        attachment_ref_id: Any | None = None,
+        data: dict[str, Any] | None = None,
+        metadata: dict[str, Any] | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Replace an attachment of a case.
+
+        ``PUT /api/cases/{caseId}/attachments/{attachmentId}``
+
+        The type and owner must match the existing attachment, and version
+        must be its current ``version`` (from get_attachment() or
+        find_attachments()); Kibana refuses a stale one.
+
+        Kibana 9.6 and later; technical preview and usable on a Basic license.
+        On a supported line without it (9.5) the call is refused with
+        KibanaVersionError before anything is sent.
+
+        Args:
+            case_id: The case identifier.
+            attachment_id: The attachment identifier.
+            type: Attachment type, such as ``"comment"``, ``"security.alert"``
+                or ``"stack.alert"``.
+            owner: Owning application: ``"cases"``, ``"observability"`` or
+                ``"securitySolution"``.
+            version: The attachment's current version token.
+            attachment_ref_id: For reference types (alerts, events): id of the
+                attached item, or a list of ids. Leave out for value types.
+            data: For value types: the content, for example ``{"content":
+                "text"}`` for a comment.
+            metadata: Extra details; for alerts, the alert index and rule.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the attachment.
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not case_id:
+            raise ValueError("Parameter 'case_id' is required")
+        if not attachment_id:
+            raise ValueError("Parameter 'attachment_id' is required")
+        if not type:
+            raise ValueError("Parameter 'type' is required")
+        if not owner:
+            raise ValueError("Parameter 'owner' is required")
+        if not version:
+            raise ValueError("Parameter 'version' is required")
+        await self._require_capability(
+            "cases.attachments",
+            _CASES_96_HINT,
+        )
+        body: dict[str, Any] = {"type": type, "owner": owner, "version": version}
+        if attachment_ref_id is not None:
+            body["attachmentId"] = attachment_ref_id
+        if data is not None:
+            body["data"] = data
+        if metadata is not None:
+            body["metadata"] = metadata
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/cases/{_quote(case_id)}/attachments/{_quote(attachment_id)}",
+            space_id,
+        )
+        return await self.perform_request(
+            "PUT",
+            path,
+            body=body,
+        )
+
+    async def delete_attachment(
+        self,
+        *,
+        case_id: str,
+        attachment_id: str,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Delete an attachment of a case.
+
+        ``DELETE /api/cases/{caseId}/attachments/{attachmentId}``
+
+        Kibana 9.6 and later; technical preview and usable on a Basic license.
+        On a supported line without it (9.5) the call is refused with
+        KibanaVersionError before anything is sent.
+
+        Args:
+            case_id: The case identifier.
+            attachment_id: The attachment identifier.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with an empty body (HTTP 204).
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not case_id:
+            raise ValueError("Parameter 'case_id' is required")
+        if not attachment_id:
+            raise ValueError("Parameter 'attachment_id' is required")
+        await self._require_capability(
+            "cases.attachments",
+            _CASES_96_HINT,
+        )
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/cases/{_quote(case_id)}/attachments/{_quote(attachment_id)}",
+            space_id,
+        )
+        return await self.perform_request(
+            "DELETE",
+            path,
+        )
+
+    async def delete_all_attachments(
+        self,
+        *,
+        case_id: str,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Delete every attachment of a case.
+
+        ``DELETE /api/cases/{caseId}/attachments``
+
+        Kibana 9.6 and later; technical preview and usable on a Basic license.
+        On a supported line without it (9.5) the call is refused with
+        KibanaVersionError before anything is sent.
+
+        Args:
+            case_id: The case identifier.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with an empty body (HTTP 204).
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not case_id:
+            raise ValueError("Parameter 'case_id' is required")
+        await self._require_capability(
+            "cases.attachments",
+            _CASES_96_HINT,
+        )
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/cases/{_quote(case_id)}/attachments", space_id
+        )
+        return await self.perform_request(
+            "DELETE",
+            path,
+        )
+
+    async def find_field_definitions(
+        self,
+        *,
+        owner: Any,
+        is_global: bool | None = None,
+        page: int | None = None,
+        per_page: int | None = None,
+        sort_field: str | None = None,
+        sort_order: str | None = None,
+        search: str | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """List case field definitions.
+
+        ``GET /api/cases/field_definitions``
+
+        Kibana 9.6 and later; technical preview and usable on a Basic license.
+        On a supported line without it (9.5) the call is refused with
+        KibanaVersionError before anything is sent.
+
+        Args:
+            owner: Owning application, or a list of them.
+            is_global: Only global (``True``) or only template (``False``)
+                fields.
+            page: Page number, starting at 1.
+            per_page: Items per page (at most 100).
+            sort_field: ``"name"``, ``"owner"``, ``"isGlobal"`` or
+                ``"displayOrder"``.
+            sort_order: ``"asc"`` or ``"desc"``.
+            search: Substring matched against name and description.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with ``fieldDefinitions``, ``page``, ``perPage``
+            and ``total``.
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        await self._require_capability(
+            "cases.field_definitions",
+            _CASES_96_HINT,
+        )
+        params: dict[str, Any] = {}
+        if owner is not None:
+            params["owner"] = owner
+        if is_global is not None:
+            params["isGlobal"] = is_global
+        if page is not None:
+            params["page"] = page
+        if per_page is not None:
+            params["perPage"] = per_page
+        if sort_field is not None:
+            params["sortField"] = sort_field
+        if sort_order is not None:
+            params["sortOrder"] = sort_order
+        if search is not None:
+            params["search"] = search
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path("/api/cases/field_definitions", space_id)
+        return await self.perform_request(
+            "GET",
+            path,
+            params=params or None,
+        )
+
+    async def create_field_definition(
+        self,
+        *,
+        definition: str,
+        owner: str,
+        name: str | None = None,
+        description: str | None = None,
+        is_global: bool | None = None,
+        dry_run: bool | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Create a case field definition.
+
+        ``POST /api/cases/field_definitions``
+
+        Kibana 9.6 and later; technical preview and usable on a Basic license.
+        On a supported line without it (9.5) the call is refused with
+        KibanaVersionError before anything is sent.
+
+        Args:
+            definition: The field as a YAML string (name, label, type,
+                control, metadata).
+            owner: Owning application: ``"cases"``, ``"observability"`` or
+                ``"securitySolution"``.
+            name: Field name, unique per owner; must match ``name`` in the
+                YAML.
+            description: What the field is for.
+            is_global: Show the field on every case of the owner, whatever the
+                template.
+            dry_run: Validate only; store nothing.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the field definition.
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not definition:
+            raise ValueError("Parameter 'definition' is required")
+        if not owner:
+            raise ValueError("Parameter 'owner' is required")
+        await self._require_capability(
+            "cases.field_definitions",
+            _CASES_96_HINT,
+        )
+        body: dict[str, Any] = {"definition": definition, "owner": owner}
+        if name is not None:
+            body["name"] = name
+        if description is not None:
+            body["description"] = description
+        if is_global is not None:
+            body["isGlobal"] = is_global
+        params: dict[str, Any] = {}
+        if dry_run is not None:
+            params["dry_run"] = dry_run
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path("/api/cases/field_definitions", space_id)
+        return await self.perform_request(
+            "POST",
+            path,
+            params=params or None,
+            body=body,
+        )
+
+    async def get_field_definition(
+        self,
+        *,
+        field_definition_id: str,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Get one case field definition.
+
+        ``GET /api/cases/field_definitions/{field_definition_id}``
+
+        Kibana 9.6 and later; technical preview and usable on a Basic license.
+        On a supported line without it (9.5) the call is refused with
+        KibanaVersionError before anything is sent.
+
+        Args:
+            field_definition_id: The field definition identifier.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the field definition.
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not field_definition_id:
+            raise ValueError("Parameter 'field_definition_id' is required")
+        await self._require_capability(
+            "cases.field_definitions",
+            _CASES_96_HINT,
+        )
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/cases/field_definitions/{_quote(field_definition_id)}", space_id
+        )
+        return await self.perform_request(
+            "GET",
+            path,
+        )
+
+    async def update_field_definition(
+        self,
+        *,
+        field_definition_id: str,
+        definition: str,
+        owner: str,
+        name: str | None = None,
+        description: str | None = None,
+        is_global: bool | None = None,
+        dry_run: bool | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Replace a case field definition.
+
+        ``PUT /api/cases/field_definitions/{field_definition_id}``
+
+        Kibana 9.6 and later; technical preview and usable on a Basic license.
+        On a supported line without it (9.5) the call is refused with
+        KibanaVersionError before anything is sent.
+
+        Args:
+            field_definition_id: The field definition identifier.
+            definition: The field as a YAML string (name, label, type,
+                control, metadata).
+            owner: Owning application: ``"cases"``, ``"observability"`` or
+                ``"securitySolution"``.
+            name: Field name, unique per owner; must match ``name`` in the
+                YAML.
+            description: What the field is for.
+            is_global: Show the field on every case of the owner, whatever the
+                template.
+            dry_run: Validate only; store nothing.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the field definition.
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not field_definition_id:
+            raise ValueError("Parameter 'field_definition_id' is required")
+        if not definition:
+            raise ValueError("Parameter 'definition' is required")
+        if not owner:
+            raise ValueError("Parameter 'owner' is required")
+        await self._require_capability(
+            "cases.field_definitions",
+            _CASES_96_HINT,
+        )
+        body: dict[str, Any] = {"definition": definition, "owner": owner}
+        if name is not None:
+            body["name"] = name
+        if description is not None:
+            body["description"] = description
+        if is_global is not None:
+            body["isGlobal"] = is_global
+        params: dict[str, Any] = {}
+        if dry_run is not None:
+            params["dry_run"] = dry_run
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/cases/field_definitions/{_quote(field_definition_id)}", space_id
+        )
+        return await self.perform_request(
+            "PUT",
+            path,
+            params=params or None,
+            body=body,
+        )
+
+    async def delete_field_definition(
+        self,
+        *,
+        field_definition_id: str,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Delete a case field definition.
+
+        ``DELETE /api/cases/field_definitions/{field_definition_id}``
+
+        Kibana 9.6 and later; technical preview and usable on a Basic license.
+        On a supported line without it (9.5) the call is refused with
+        KibanaVersionError before anything is sent.
+
+        Args:
+            field_definition_id: The field definition identifier.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with an empty body (HTTP 204).
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not field_definition_id:
+            raise ValueError("Parameter 'field_definition_id' is required")
+        await self._require_capability(
+            "cases.field_definitions",
+            _CASES_96_HINT,
+        )
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/cases/field_definitions/{_quote(field_definition_id)}", space_id
+        )
+        return await self.perform_request(
+            "DELETE",
+            path,
+        )
+
+    async def get_fields(
+        self,
+        *,
+        owner: str,
+        template_id: str | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Get the fields that apply to a new case.
+
+        ``GET /api/cases/fields``
+
+        Technical preview in Kibana; usable on a Basic license.
+
+        Args:
+            owner: Owning application.
+            template_id: Include the fields of this template.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with ``fields``.
+
+        Raises:
+            ValueError: If a required parameter is empty.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not owner:
+            raise ValueError("Parameter 'owner' is required")
+        params: dict[str, Any] = {}
+        if owner is not None:
+            params["owner"] = owner
+        if template_id is not None:
+            params["templateId"] = template_id
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path("/api/cases/fields", space_id)
+        return await self.perform_request(
+            "GET",
+            path,
+            params=params or None,
+        )
+
+    async def get_case_fields(
+        self,
+        *,
+        case_id: str,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Get the fields that apply to an existing case.
+
+        ``GET /api/cases/{caseId}/fields``
+
+        Technical preview in Kibana; usable on a Basic license.
+
+        Args:
+            case_id: The case identifier.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with ``fields``.
+
+        Raises:
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not case_id:
+            raise ValueError("Parameter 'case_id' is required")
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(f"/api/cases/{_quote(case_id)}/fields", space_id)
+        return await self.perform_request(
+            "GET",
+            path,
+        )
+
+    async def find_templates(
+        self,
+        *,
+        page: int | None = None,
+        per_page: int | None = None,
+        sort_field: str | None = None,
+        sort_order: str | None = None,
+        search: str | None = None,
+        owner: Any | None = None,
+        tags: Any | None = None,
+        author: Any | None = None,
+        is_enabled: bool | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """List case templates.
+
+        ``GET /api/cases/templates``
+
+        Technical preview in Kibana; usable on a Basic license.
+
+        Args:
+            page: Page number, starting at 1.
+            per_page: Items per page (at most 100).
+            sort_field: Sort field, such as ``"name"`` (the default) or
+                ``"templateVersion"``.
+            sort_order: ``"asc"`` or ``"desc"``.
+            search: ``simple_query_string`` filter.
+            owner: Owning application, or a list of them.
+            tags: Tag, or list of tags.
+            author: Author username, or a list of them.
+            is_enabled: Only enabled or only disabled templates.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with ``templates``, ``page``, ``perPage`` and
+            ``total``.
+
+        Raises:
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        params: dict[str, Any] = {}
+        if page is not None:
+            params["page"] = page
+        if per_page is not None:
+            params["perPage"] = per_page
+        if sort_field is not None:
+            params["sortField"] = sort_field
+        if sort_order is not None:
+            params["sortOrder"] = sort_order
+        if search is not None:
+            params["search"] = search
+        if owner is not None:
+            params["owner"] = owner
+        if tags is not None:
+            params["tags"] = tags
+        if author is not None:
+            params["author"] = author
+        if is_enabled is not None:
+            params["isEnabled"] = is_enabled
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path("/api/cases/templates", space_id)
+        return await self.perform_request(
+            "GET",
+            path,
+            params=params or None,
+        )
+
+    async def create_template(
+        self,
+        *,
+        definition: str,
+        owner: str,
+        name: str | None = None,
+        description: str | None = None,
+        is_enabled: bool | None = None,
+        tags: list[str] | None = None,
+        dry_run: bool | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Create a case template.
+
+        ``POST /api/cases/templates``
+
+        Technical preview in Kibana; usable on a Basic license.
+
+        Args:
+            definition: The template as a YAML string: case defaults (name,
+                severity, tags, ...) and a ``fields`` list, which Kibana
+                requires even when empty (``fields: []``).
+            owner: Owning application: ``"cases"``, ``"observability"`` or
+                ``"securitySolution"``.
+            name: Template name, unique per owner; may come from the YAML
+                instead.
+            description: Description of the template.
+            is_enabled: Disabled templates are hidden when creating a case.
+            tags: Tags that categorize the template.
+            dry_run: Validate only; store nothing.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the template.
+
+        Raises:
+            ValueError: If a required parameter is empty.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not definition:
+            raise ValueError("Parameter 'definition' is required")
+        if not owner:
+            raise ValueError("Parameter 'owner' is required")
+        body: dict[str, Any] = {"definition": definition, "owner": owner}
+        if name is not None:
+            body["name"] = name
+        if description is not None:
+            body["description"] = description
+        if is_enabled is not None:
+            body["isEnabled"] = is_enabled
+        if tags is not None:
+            body["tags"] = tags
+        params: dict[str, Any] = {}
+        if dry_run is not None:
+            params["dry_run"] = dry_run
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path("/api/cases/templates", space_id)
+        return await self.perform_request(
+            "POST",
+            path,
+            params=params or None,
+            body=body,
+        )
+
+    async def get_template(
+        self,
+        *,
+        template_id: str,
+        version: int | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Get one case template.
+
+        ``GET /api/cases/templates/{template_id}``
+
+        Technical preview in Kibana; usable on a Basic license.
+
+        Args:
+            template_id: The template identifier.
+            version: A specific template version; the latest when omitted.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the template.
+
+        Raises:
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not template_id:
+            raise ValueError("Parameter 'template_id' is required")
+        params: dict[str, Any] = {}
+        if version is not None:
+            params["version"] = version
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/cases/templates/{_quote(template_id)}", space_id
+        )
+        return await self.perform_request(
+            "GET",
+            path,
+            params=params or None,
+        )
+
+    async def update_template(
+        self,
+        *,
+        template_id: str,
+        definition: str,
+        owner: str,
+        name: str | None = None,
+        description: str | None = None,
+        is_enabled: bool | None = None,
+        tags: list[str] | None = None,
+        dry_run: bool | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Replace a case template.
+
+        ``PUT /api/cases/templates/{template_id}``
+
+        Technical preview in Kibana; usable on a Basic license.
+
+        Args:
+            template_id: The template identifier.
+            definition: The template as a YAML string: case defaults (name,
+                severity, tags, ...) and a ``fields`` list, which Kibana
+                requires even when empty (``fields: []``).
+            owner: Owning application: ``"cases"``, ``"observability"`` or
+                ``"securitySolution"``.
+            name: Template name, unique per owner; may come from the YAML
+                instead.
+            description: Description of the template.
+            is_enabled: Disabled templates are hidden when creating a case.
+            tags: Tags that categorize the template.
+            dry_run: Validate only; store nothing.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the template.
+
+        Raises:
+            ValueError: If a required parameter is empty.
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not template_id:
+            raise ValueError("Parameter 'template_id' is required")
+        if not definition:
+            raise ValueError("Parameter 'definition' is required")
+        if not owner:
+            raise ValueError("Parameter 'owner' is required")
+        body: dict[str, Any] = {"definition": definition, "owner": owner}
+        if name is not None:
+            body["name"] = name
+        if description is not None:
+            body["description"] = description
+        if is_enabled is not None:
+            body["isEnabled"] = is_enabled
+        if tags is not None:
+            body["tags"] = tags
+        params: dict[str, Any] = {}
+        if dry_run is not None:
+            params["dry_run"] = dry_run
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/cases/templates/{_quote(template_id)}", space_id
+        )
+        return await self.perform_request(
+            "PUT",
+            path,
+            params=params or None,
+            body=body,
+        )
+
+    async def delete_template(
+        self,
+        *,
+        template_id: str,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Delete a case template.
+
+        ``DELETE /api/cases/templates/{template_id}``
+
+        Technical preview in Kibana; usable on a Basic license.
+
+        Args:
+            template_id: The template identifier.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with an empty body (HTTP 204).
+
+        Raises:
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not template_id:
+            raise ValueError("Parameter 'template_id' is required")
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/cases/templates/{_quote(template_id)}", space_id
+        )
+        return await self.perform_request(
+            "DELETE",
+            path,
         )
