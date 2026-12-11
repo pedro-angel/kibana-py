@@ -239,7 +239,7 @@ class TestSavedObjectsBulk:
     """Test the bulk_* lifecycle against the live server."""
 
     def test_bulk_lifecycle(self, kibana_client, created_saved_objects, unique_suffix):
-        """bulk_create -> bulk_get -> bulk_update -> bulk_resolve -> bulk_delete."""
+        """bulk_create -> bulk_get -> bulk_resolve -> bulk_delete."""
         ids = [f"{PREFIX}-bulk-{unique_suffix}-{i}" for i in range(2)]
         for obj_id in ids:
             created_saved_objects.append(("tag", obj_id))
