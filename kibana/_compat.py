@@ -133,7 +133,7 @@ CAPABILITIES: dict[str, tuple[str, ...]] = {
     "fleet.get_data_streams_data": ("9.6",),
     "fleet_agents.restart": ("9.6",),
     "fleet_enrollment.rotate_uninstall_token": ("9.6",),
-    "synthetics.bulk_monitors": ("9.6",),
+    "synthetics.bulk_create_monitors": ("9.6",),
     "entity_analytics.history_snapshot": ("9.6",),
 }
 

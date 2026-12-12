@@ -348,7 +348,7 @@ reads like a missing stream or a `400` about a field you did not know was contes
 | `fleet.get_data_streams_data()` | 9.6.x | 9.6.x |
 | `fleet_agents.restart()`, `fleet_agents.bulk_restart()` | 9.6.x | 9.6.x |
 | `fleet_enrollment.rotate_uninstall_token()` | 9.6.x | 9.6.x |
-| `synthetics.bulk_create_monitors()`, `synthetics.bulk_update_monitors()` | 9.6.x | 9.6.x |
+| `synthetics.bulk_create_monitors()` (`bulk_update_monitors()` works on 9.5 too) | 9.6.x | 9.6.x |
 | `entity_analytics.enable_entity_store_history_snapshot()`, `entity_analytics.disable_entity_store_history_snapshot()` | 9.6.x | 9.6.x |
 | `streams.generate_significant_events()` | 9.4.x | none |
 | `streams.preview_significant_events()` | 9.4.x | none |

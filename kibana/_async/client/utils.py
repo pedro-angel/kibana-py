@@ -112,7 +112,10 @@ class AsyncNamespaceClient:
         be determined, or it is off the supported set entirely. The client never
         refuses on a guess, and the server stays the authority on its own routes.
 
-        :param capability: ``"<namespace>.<method>"`` key into ``CAPABILITIES``.
+        :param capability: Key into ``CAPABILITIES``: ``"<namespace>.<method>"``,
+            a bare ``"<namespace>"`` gating every method of a namespace, or a
+            dotted group name (such as ``"cases.attachments"``) shared by
+            several methods.
         :param hint: Optional guidance on what to use instead on this server.
         :raises KibanaVersionError: If the connected server's line is supported
             and is known not to have this capability.

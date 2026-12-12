@@ -13,8 +13,8 @@ if TYPE_CHECKING:
 
 
 _SYNTHETICS_96_HINT = (
-    "Kibana 9.6 added bulk monitor create and update; on earlier lines call "
-    "create_monitor() or update_monitor() per monitor."
+    "Kibana 9.6 added bulk monitor create; on earlier lines call "
+    "create_monitor() per monitor."
 )
 
 
@@ -1261,7 +1261,7 @@ class AsyncSyntheticsClient(AsyncNamespaceClient):
         if not monitors:
             raise ValueError("Parameter 'monitors' is required")
         await self._require_capability(
-            "synthetics.bulk_monitors",
+            "synthetics.bulk_create_monitors",
             _SYNTHETICS_96_HINT,
         )
         body: dict[str, Any] = {"monitors": monitors}
@@ -1284,8 +1284,10 @@ class AsyncSyntheticsClient(AsyncNamespaceClient):
 
         ``PUT /api/synthetics/monitors/_bulk_update``
 
-        Kibana 9.6 and later. On a supported line without it (9.5) the call is
-        refused with KibanaVersionError before anything is sent.
+        Kibana 9.5 and later: unlike bulk_create_monitors, 9.5 already routes it
+        (measured on 9.5.7). An unknown id is reported in the response's
+        ``result`` entry for it (``updated: false`` with an ``error``), not as
+        an HTTP error.
 
         Args:
             updates: One entry per monitor: ``{"id": ..., "attributes":
@@ -1300,8 +1302,6 @@ class AsyncSyntheticsClient(AsyncNamespaceClient):
             errors.
 
         Raises:
-            KibanaVersionError: If the connected Kibana is a supported line
-                without this API (it was added in Kibana 9.6).
             ValueError: If a required parameter is empty.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1309,10 +1309,6 @@ class AsyncSyntheticsClient(AsyncNamespaceClient):
         """
         if not updates:
             raise ValueError("Parameter 'updates' is required")
-        await self._require_capability(
-            "synthetics.bulk_monitors",
-            _SYNTHETICS_96_HINT,
-        )
         body: dict[str, Any] = {"updates": updates}
         await self._maybe_validate_space(space_id, validate_spaces)
         path = self._build_space_path("/api/synthetics/monitors/_bulk_update", space_id)

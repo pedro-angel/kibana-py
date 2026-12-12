@@ -29,7 +29,7 @@ CASES = [
         {"monitors": [{"k": "v"}]},
         None,
         {"monitors": [{"k": "v"}]},
-        "synthetics.bulk_monitors",
+        "synthetics.bulk_create_monitors",
     ),
     (
         "bulk_update_monitors",
@@ -39,7 +39,7 @@ CASES = [
         {"updates": [{"k": "v"}]},
         None,
         {"updates": [{"k": "v"}]},
-        "synthetics.bulk_monitors",
+        None,
     ),
 ]
 
@@ -165,6 +165,24 @@ def test_sent_on_a_line_with_the_api(
     client, mock_transport, name, _verb, path, _kwargs, _body, _params, minimal, _cap
 ):
     _on_version(mock_transport, STATUS_NEW)
+    getattr(client.synthetics, name)(**minimal)
+    sent = _api_calls(mock_transport)
+    assert [call[1]["target"].split("?")[0] for call in sent] == [path]
+
+
+UNGATED = [case for case in CASES if not case[7]]
+
+
+@pytest.mark.parametrize(
+    "name,_verb,path,_kwargs,_body,_params,minimal,_cap",
+    UNGATED,
+    ids=[c[0] for c in UNGATED],
+)
+def test_ungated_method_is_sent_on_the_oldest_line(
+    client, mock_transport, name, _verb, path, _kwargs, _body, _params, minimal, _cap
+):
+    # bulk_update_monitors routes on 9.5 (measured on 9.5.7), so it is not gated.
+    _on_version(mock_transport, STATUS_OLD)
     getattr(client.synthetics, name)(**minimal)
     sent = _api_calls(mock_transport)
     assert [call[1]["target"].split("?")[0] for call in sent] == [path]

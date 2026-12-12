@@ -297,12 +297,11 @@ class TestFleetEnrollmentAndPackages:
 
 class TestSyntheticsBulk:
     def test_bulk_create_and_update(self, kibana_client, agent_policy_id, name):
-        _need(kibana_client, "synthetics.bulk_monitors")
+        _need(kibana_client, "synthetics.bulk_create_monitors")
         syn = kibana_client.synthetics
         location = syn.create_private_location(
             label=f"{name}-loc", agent_policy_id=agent_policy_id, tags=[name]
         ).body
-        ids: list[str] = []
         try:
             created = syn.bulk_create_monitors(
                 monitors=[
@@ -317,9 +316,9 @@ class TestSyntheticsBulk:
                     for i in range(2)
                 ]
             ).body
+            assert all(item.get("created") for item in created["result"])
             ids = [item["id"] for item in created["result"]]
             assert len(ids) == 2
-            assert all(item["created"] for item in created["result"])
             syn.bulk_update_monitors(
                 updates=[
                     {"id": monitor_id, "attributes": {"enabled": False}}
@@ -330,9 +329,29 @@ class TestSyntheticsBulk:
             assert sorted(m["config_id"] for m in monitors) == sorted(ids)
             assert all(m["enabled"] is False for m in monitors)
         finally:
-            if ids:
-                syn.bulk_delete_monitors(ids=ids)
-            syn.delete_private_location(id=location["id"])
+            # Clean up by tag, not by the ids the create returned: a create that
+            # fails partway leaves monitors whose ids the test never saw, and the
+            # private location cannot be deleted while a monitor uses it.
+            try:
+                leftover = syn.get_monitors(tags=[name]).body["monitors"]
+                if leftover:
+                    syn.bulk_delete_monitors(ids=[m["config_id"] for m in leftover])
+            finally:
+                syn.delete_private_location(id=location["id"])
+
+    def test_bulk_update_reports_an_unknown_id(self, kibana_client):
+        # Not gated: 9.5 routes the bulk update even though only 9.6 has the bulk
+        # create, so this runs on every supported line.
+        body = kibana_client.synthetics.bulk_update_monitors(
+            updates=[{"id": "kbnpy-no-such-monitor", "attributes": {"enabled": False}}]
+        ).body
+        assert body["result"] == [
+            {
+                "id": "kbnpy-no-such-monitor",
+                "updated": False,
+                "error": "Monitor id kbnpy-no-such-monitor not found!",
+            }
+        ]
 
 
 class TestEntityStore:
@@ -377,12 +396,8 @@ class TestRefusedWithout:
                 ),
             ),
             (
-                "synthetics.bulk_monitors",
+                "synthetics.bulk_create_monitors",
                 lambda: k.synthetics.bulk_create_monitors(monitors=[{}]),
-            ),
-            (
-                "synthetics.bulk_monitors",
-                lambda: k.synthetics.bulk_update_monitors(updates=[{"id": "x"}]),
             ),
             (
                 "entity_analytics.history_snapshot",
