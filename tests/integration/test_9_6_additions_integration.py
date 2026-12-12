@@ -245,12 +245,12 @@ class TestOsquery:
 
 class TestFleetAgents:
     def test_restart_of_a_missing_agent(self, kibana_client):
-        _need(kibana_client, "fleet_agents.restart")
+        _need(kibana_client, "fleet_agents.restarts")
         with pytest.raises(NotFoundError):
             kibana_client.fleet_agents.restart(agent_id=f"{PREFIX}-missing")
 
     def test_bulk_restart_returns_an_action(self, kibana_client):
-        _need(kibana_client, "fleet_agents.restart")
+        _need(kibana_client, "fleet_agents.restarts")
         body = kibana_client.fleet_agents.bulk_restart(
             agents=[f"{PREFIX}-missing"]
         ).body
@@ -309,6 +309,7 @@ class TestSyntheticsBulk:
         location = syn.create_private_location(
             label=f"{name}-loc", agent_policy_id=agent_policy_id, tags=[name]
         ).body
+        ids: list[str] = []
         try:
             created = syn.bulk_create_monitors(
                 monitors=[
@@ -323,8 +324,8 @@ class TestSyntheticsBulk:
                     for i in range(2)
                 ]
             ).body
+            ids = [item["id"] for item in created["result"] if "id" in item]
             assert all(item.get("created") for item in created["result"])
-            ids = [item["id"] for item in created["result"]]
             assert len(ids) == 2
             syn.bulk_update_monitors(
                 updates=[
@@ -336,13 +337,17 @@ class TestSyntheticsBulk:
             assert sorted(m["config_id"] for m in monitors) == sorted(ids)
             assert all(m["enabled"] is False for m in monitors)
         finally:
-            # Clean up by tag, not by the ids the create returned: a create that
-            # fails partway leaves monitors whose ids the test never saw, and the
-            # private location cannot be deleted while a monitor uses it.
+            # Clean up the ids the create returned and whatever carries the tag: a
+            # create that fails partway leaves monitors whose ids the test never
+            # saw, and the private location cannot be deleted while one uses it.
             try:
-                leftover = syn.get_monitors(tags=[name]).body["monitors"]
-                if leftover:
-                    syn.bulk_delete_monitors(ids=[m["config_id"] for m in leftover])
+                leftover = set(ids)
+                try:
+                    found = syn.get_monitors(tags=[name]).body["monitors"]
+                    leftover |= {m["config_id"] for m in found}
+                finally:
+                    if leftover:
+                        syn.bulk_delete_monitors(ids=sorted(leftover))
             finally:
                 syn.delete_private_location(id=location["id"])
 
@@ -386,12 +391,17 @@ class TestAsync:
 
 class TestRefusedWithout:
     def test_9_6_methods_are_refused(self, kibana_client):
-        if capability_available("fleet_agents.restart", kibana_client.server_version()):
+        if capability_available(
+            "fleet_agents.restarts", kibana_client.server_version()
+        ):
             pytest.skip("This Kibana line routes the 9.6 additions")
         k = kibana_client
         for capability, call in (
-            ("fleet_agents.restart", lambda: k.fleet_agents.restart(agent_id="x")),
-            ("fleet_agents.restart", lambda: k.fleet_agents.bulk_restart(agents=["x"])),
+            ("fleet_agents.restarts", lambda: k.fleet_agents.restart(agent_id="x")),
+            (
+                "fleet_agents.restarts",
+                lambda: k.fleet_agents.bulk_restart(agents=["x"]),
+            ),
             (
                 "fleet_enrollment.rotate_uninstall_token",
                 lambda: k.fleet_enrollment.rotate_uninstall_token(agent_policy_id="x"),

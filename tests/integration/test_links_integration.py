@@ -130,9 +130,11 @@ class TestLifecycle:
             with pytest.raises(NotFoundError):
                 api.get(id=item_id)
         finally:
-            if item_id:
-                _delete(api, item_id, space_id=space_id)
-            kibana_client.spaces.delete(id=space_id)
+            try:
+                if item_id:
+                    _delete(api, item_id, space_id=space_id)
+            finally:
+                kibana_client.spaces.delete(id=space_id)
 
 
 class TestAsync:
@@ -178,6 +180,8 @@ class TestTagFilters:
             excluded = api.get_all(excluded_tags=[tag_id], query=name).body["data"]
             assert item_id not in [item["id"] for item in excluded]
         finally:
-            if item_id:
-                _delete(api, item_id)
-            kibana_client.tags.delete(id=tag_id)
+            try:
+                if item_id:
+                    _delete(api, item_id)
+            finally:
+                kibana_client.tags.delete(id=tag_id)
