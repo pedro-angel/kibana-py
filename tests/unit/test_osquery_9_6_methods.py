@@ -8,6 +8,7 @@ is covered by tests/integration/test_osquery_integration.py.
 from __future__ import annotations
 
 from unittest.mock import Mock
+from urllib.parse import parse_qs
 
 import pytest
 from elastic_transport import ObjectApiResponse
@@ -276,3 +277,29 @@ def test_sent_on_a_line_with_the_api(
     getattr(client.osquery, name)(**minimal)
     sent = _api_calls(mock_transport)
     assert [call[1]["target"].split("?")[0] for call in sent] == [path]
+
+
+def test_history_passes_comma_separated_strings_through(client, mock_transport):
+    client.osquery.get_history(user_ids="a,b", source_filters="live")
+    target = mock_transport.perform_request.call_args[1]["target"]
+    assert parse_qs(target.split("?", 1)[1]) == {
+        "userIds": ["a,b"],
+        "sourceFilters": ["live"],
+    }
+
+
+@pytest.mark.parametrize(
+    "name,suffix",
+    [
+        ("get_scheduled_action_results", "/s1/3"),
+        ("get_scheduled_query_results", "/s1/3/results"),
+        ("export_scheduled_query_results", "/s1/3/_export"),
+    ],
+)
+def test_an_integer_execution_count_is_sent(client, mock_transport, name, suffix):
+    kwargs = {"schedule_id": "s1", "execution_count": 3}
+    if name.startswith("export"):
+        kwargs["format"] = "csv"
+    getattr(client.osquery, name)(**kwargs)
+    target = mock_transport.perform_request.call_args[1]["target"]
+    assert target.split("?")[0].endswith(suffix)

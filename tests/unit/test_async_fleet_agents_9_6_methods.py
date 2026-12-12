@@ -61,7 +61,12 @@ CASES = [
     ),
 ]
 
-ID_METHODS = [("restart", "agent_id"), ("remove_collector", "agent_id")]
+ID_METHODS = [
+    ("restart", "agent_id"),
+    ("remove_collector", "agent_id"),
+    ("bulk_restart", "agents"),
+    ("bulk_remove_collectors", "agents"),
+]
 
 STATUS_OLD = {"version": {"number": "9.5.7"}}
 STATUS_NEW = {"version": {"number": "9.6.0"}}
