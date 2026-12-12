@@ -214,9 +214,9 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
             kind: Rule kind: ``"alert"`` raises alerts; ``"signal"`` records
                 breaches without alert lifecycle.
             metadata: Rule metadata: ``name`` (required), ``description``,
-                ``tags``, ``routing_tags``.
-            query: ES|QL query: ``base`` and an optional ``breach`` segment
-                (and ``recovery``).
+                ``tags``, ``routing_tags``, ``builder``.
+            query: ES|QL query: ``base`` and an optional ``breach`` segment.
+                A recovery query goes in ``recovery``.
             schedule: How often the rule runs: ``every`` and ``lookback`` (for
                 example ``{"every": "1m", "lookback": "5m"}``).
             artifacts: Related artifacts (for example dashboards or runbooks)
@@ -321,9 +321,9 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
             kind: Rule kind: ``"alert"`` raises alerts; ``"signal"`` records
                 breaches without alert lifecycle.
             metadata: Rule metadata: ``name`` (required), ``description``,
-                ``tags``, ``routing_tags``.
-            query: ES|QL query: ``base`` and an optional ``breach`` segment
-                (and ``recovery``).
+                ``tags``, ``routing_tags``, ``builder``.
+            query: ES|QL query: ``base`` and an optional ``breach`` segment.
+                A recovery query goes in ``recovery``.
             schedule: How often the rule runs: ``every`` and ``lookback`` (for
                 example ``{"every": "1m", "lookback": "5m"}``).
             artifacts: Related artifacts (for example dashboards or runbooks)
@@ -424,10 +424,12 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
 
         Args:
             id: The rule identifier.
-            metadata: Rule metadata: ``name`` (required), ``description``,
-                ``tags``, ``routing_tags``.
-            query: ES|QL query: ``base`` and an optional ``breach`` segment
-                (and ``recovery``).
+            metadata: Rule metadata to change: ``name``, ``description``,
+                ``tags``, ``routing_tags``, ``builder``. A ``None`` inside it is
+                sent as JSON ``null``, which the PATCH schema accepts for all
+                of them except ``name``.
+            query: ES|QL query: ``base`` and an optional ``breach`` segment.
+                A recovery query goes in ``recovery``.
             schedule: How often the rule runs: ``every`` and ``lookback`` (for
                 example ``{"every": "1m", "lookback": "5m"}``).
             artifacts: Related artifacts (for example dashboards or runbooks)
@@ -752,9 +754,10 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
                 operation.
 
         Returns:
-            ObjectApiResponse with ``affected_count`` and ``errors`` (one
-            entry per id that failed, with a code and message). The call
-            succeeds even when some ids fail.
+            ObjectApiResponse with the found rules in ``items`` and, in
+            ``errors``, one entry per id that matched no rule (code
+            ``RULE_NOT_FOUND``). The call succeeds even when some ids match
+            nothing.
 
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
@@ -1345,8 +1348,8 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
             per_page: Items per page.
             filter: KQL filter on the resource's fields.
             search: Free-text search.
-            sort_field: Field to sort by (rules: ``kind``, ``enabled`` or
-                ``name``).
+            sort_field: Field to sort by: ``name``, ``created_at`` or
+                ``updated_at``.
             sort_order: ``"asc"`` or ``"desc"``.
             space_id: Optional space ID to scope the operation to.
             validate_spaces: Override space validation setting for this
@@ -2392,7 +2395,7 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
                 operation.
 
         Returns:
-            ObjectApiResponse with the parsed response body.
+            ObjectApiResponse with an empty body (HTTP 204).
 
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
@@ -2441,7 +2444,7 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
                 operation.
 
         Returns:
-            ObjectApiResponse with the parsed response body.
+            ObjectApiResponse with an empty body (HTTP 204).
 
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
@@ -2492,7 +2495,7 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
                 operation.
 
         Returns:
-            ObjectApiResponse with the parsed response body.
+            ObjectApiResponse with an empty body (HTTP 204).
 
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
@@ -2546,7 +2549,7 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
                 operation.
 
         Returns:
-            ObjectApiResponse with the parsed response body.
+            ObjectApiResponse with an empty body (HTTP 204).
 
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
@@ -2580,7 +2583,7 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         self,
         *,
         id: str,
-        assignee_uid: Any,
+        assignee_uid: str | None,
         space_id: str | None = None,
         validate_spaces: bool | None = None,
     ) -> ObjectApiResponse[Any]:
@@ -2601,7 +2604,7 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
                 operation.
 
         Returns:
-            ObjectApiResponse with the parsed response body.
+            ObjectApiResponse with an empty body (HTTP 204).
 
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
@@ -2654,7 +2657,7 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
                 operation.
 
         Returns:
-            ObjectApiResponse with the parsed response body.
+            ObjectApiResponse with an empty body (HTTP 204).
 
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line

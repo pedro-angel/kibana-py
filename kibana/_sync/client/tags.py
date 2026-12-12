@@ -121,6 +121,8 @@ class TagsClient(NamespaceClient):
 
         Raises:
             ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -164,6 +166,7 @@ class TagsClient(NamespaceClient):
             ``meta``.
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -214,6 +217,8 @@ class TagsClient(NamespaceClient):
 
         Raises:
             ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -260,6 +265,7 @@ class TagsClient(NamespaceClient):
             ObjectApiResponse with an empty body (HTTP 204).
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.

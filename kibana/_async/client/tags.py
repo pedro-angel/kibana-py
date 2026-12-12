@@ -20,8 +20,8 @@ class AsyncTagsClient(AsyncNamespaceClient):
     without the saved objects API. It is experimental and may change.
 
     Example:
-        >>> tag = client.tags.create(name="Security", color="#F04E98")
-        >>> client.tags.get_all(query="Security")
+        >>> tag = await client.tags.create(name="Security", color="#F04E98")
+        >>> await client.tags.get_all(query="Security")
     """
 
     def __init__(
@@ -122,6 +122,8 @@ class AsyncTagsClient(AsyncNamespaceClient):
 
         Raises:
             ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -166,6 +168,7 @@ class AsyncTagsClient(AsyncNamespaceClient):
             ``meta``.
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -215,6 +218,8 @@ class AsyncTagsClient(AsyncNamespaceClient):
 
         Raises:
             ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -260,6 +265,7 @@ class AsyncTagsClient(AsyncNamespaceClient):
             ObjectApiResponse with an empty body (HTTP 204).
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.

@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **The README no longer claims complete API coverage.** Compared with the Kibana 9.6.0 OpenAPI spec, about 170 operations are not covered yet. The API Coverage section now says so and states the priority: APIs that work on a free Basic license first.
+- **The README no longer claims complete API coverage.** Compared with the Kibana 9.6.0 OpenAPI spec, about 170 operations were not covered before this release added the ones that work on Basic; about 55 remain. The API Coverage section now says so and states the priority: APIs that work on a free Basic license first.
 
 (v0.9.0)=
 ## [0.9.0] - 2026-12-11

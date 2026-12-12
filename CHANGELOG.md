@@ -25,7 +25,7 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ### Changed
 
-- **The README no longer claims complete API coverage.** Compared with the Kibana 9.6.0 OpenAPI spec, about 170 operations are not covered yet. The API Coverage section now says so and states the priority: APIs that work on a free Basic license first.
+- **The README no longer claims complete API coverage.** Compared with the Kibana 9.6.0 OpenAPI spec, about 170 operations were not covered before this release added the ones that work on Basic; about 55 remain. The API Coverage section now says so and states the priority: APIs that work on a free Basic license first.
 
 ## [0.9.0] - 2026-12-11
 

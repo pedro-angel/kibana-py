@@ -25,7 +25,7 @@ class AsyncDiscoverSessionsClient(AsyncNamespaceClient):
     they can be managed without the saved objects API.
 
     Example:
-        >>> session = client.discover_sessions.create(
+        >>> session = await client.discover_sessions.create(
         ...     title="Web logs",
         ...     tabs=[{
         ...         "id": "logs",
@@ -219,6 +219,7 @@ class AsyncDiscoverSessionsClient(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -279,6 +280,8 @@ class AsyncDiscoverSessionsClient(AsyncNamespaceClient):
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
             ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -333,6 +336,7 @@ class AsyncDiscoverSessionsClient(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
