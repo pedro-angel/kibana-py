@@ -127,6 +127,9 @@ CAPABILITIES: dict[str, tuple[str, ...]] = {
     "discover_sessions": ("9.6",),
     "links": ("9.6",),
     "markdowns": ("9.6",),
+    # A dotted key that is not a method name names a group of methods sharing one gate.
+    "cases.attachments": ("9.6",),
+    "cases.field_definitions": ("9.6",),
 }
 
 _VERSION_RE = re.compile(r"^\s*(\d+)\.(\d+)\.(\d+)")

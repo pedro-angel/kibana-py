@@ -106,6 +106,40 @@ client is scoped to).
       # Find the cases an alert is attached to
       cases = client.cases.get_cases_by_alert(alert_id="alert-id")
 
+   .. rubric:: Attachments, Field Definitions and Templates (Kibana 9.6+)
+
+   Kibana 9.6 added a unified attachments API and reusable field definitions.
+   On 9.5 these methods raise ``KibanaVersionError`` before sending; use
+   ``add_comment()`` and the case configuration's custom fields there instead.
+   Templates and the field lists are not gated.
+
+   .. code-block:: python
+
+      # Attach a comment, list attachments, remove it
+      att = client.cases.create_attachment(
+          case_id=case_id,
+          type="comment",
+          owner="cases",
+          data={"content": "Root cause found."},
+      )
+      client.cases.find_attachments(case_id=case_id)
+
+      # A reusable field, defined in YAML
+      field = client.cases.create_field_definition(
+          owner="cases",
+          definition=(
+              "name: priority\n"
+              "label: Priority\n"
+              "type: keyword\n"
+              "control: SELECT_BASIC\n"
+              "metadata:\n"
+              "  options: [low, medium, high]\n"
+          ),
+      )
+
+      # Templates prefill new cases
+      templates = client.cases.find_templates(owner="cases")
+
    .. rubric:: Deleting Cases
 
    .. code-block:: python
