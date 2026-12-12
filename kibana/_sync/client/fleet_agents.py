@@ -12,6 +12,12 @@ if TYPE_CHECKING:
     from kibana._sync.client import Kibana
 
 
+_FLEET_AGENTS_96_HINT = (
+    "Kibana 9.6 added agent restarts; on earlier lines there is no public restart "
+    "action."
+)
+
+
 class FleetAgentsClient(NamespaceClient):
     """Client for the Kibana Fleet Elastic Agents API.
 
@@ -1912,4 +1918,203 @@ class FleetAgentsClient(NamespaceClient):
             path,
             params=params or None,
             headers={"accept": "application/json"},
+        )
+
+    def restart(
+        self,
+        *,
+        agent_id: str,
+        force: bool | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Restart an Elastic Agent.
+
+        ``POST /api/fleet/agents/{agentId}/restart``
+
+        Kibana 9.6 and later; experimental. On a supported line without it
+        (9.5) the call is refused with KibanaVersionError before anything is
+        sent.
+
+        Args:
+            agent_id: The agent identifier.
+            force: Restart even when the agent is managed by a policy that
+                forbids it.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the action id.
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not agent_id:
+            raise ValueError("Parameter 'agent_id' is required")
+        self._require_capability(
+            "fleet_agents.restart",
+            _FLEET_AGENTS_96_HINT,
+        )
+        body: dict[str, Any] = {}
+        if force is not None:
+            body["force"] = force
+        path = self._build_space_path(
+            f"/api/fleet/agents/{_quote(agent_id)}/restart", space_id, validate_spaces
+        )
+        return self.perform_request(
+            "POST",
+            path,
+            body=body,
+        )
+
+    def bulk_restart(
+        self,
+        *,
+        agents: Any,
+        batch_size: int | None = None,
+        force: bool | None = None,
+        include_inactive: bool | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Restart several Elastic Agents.
+
+        ``POST /api/fleet/agents/bulk_restart``
+
+        Kibana 9.6 and later; experimental. On a supported line without it
+        (9.5) the call is refused with KibanaVersionError before anything is
+        sent.
+
+        Args:
+            agents: Agent ids (a list) or a KQL query selecting agents (a
+                string).
+            batch_size: Agents per batch.
+            force: Restart even where a policy forbids it.
+            include_inactive: Include inactive agents in a KQL selection.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with ``actionId``.
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        self._require_capability(
+            "fleet_agents.restart",
+            _FLEET_AGENTS_96_HINT,
+        )
+        body: dict[str, Any] = {"agents": agents}
+        if batch_size is not None:
+            body["batchSize"] = batch_size
+        if force is not None:
+            body["force"] = force
+        if include_inactive is not None:
+            body["includeInactive"] = include_inactive
+        path = self._build_space_path(
+            "/api/fleet/agents/bulk_restart", space_id, validate_spaces
+        )
+        return self.perform_request(
+            "POST",
+            path,
+            body=body,
+        )
+
+    def remove_collector(
+        self,
+        *,
+        agent_id: str,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Remove an OpAMP collector agent.
+
+        ``POST /api/fleet/agents/{agentId}/remove_collector``
+
+        Kibana 9.5 and later; experimental.
+
+        Args:
+            agent_id: The agent identifier.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the result.
+
+        Raises:
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not agent_id:
+            raise ValueError("Parameter 'agent_id' is required")
+        path = self._build_space_path(
+            f"/api/fleet/agents/{_quote(agent_id)}/remove_collector",
+            space_id,
+            validate_spaces,
+        )
+        return self.perform_request(
+            "POST",
+            path,
+        )
+
+    def bulk_remove_collectors(
+        self,
+        *,
+        agents: Any,
+        dry_run: bool | None = None,
+        include_inactive: bool | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Remove several OpAMP collector agents.
+
+        ``POST /api/fleet/agents/bulk_remove_collectors``
+
+        Kibana 9.5 and later; experimental.
+
+        Args:
+            agents: Agent ids (a list) or a KQL query selecting agents (a
+                string).
+            dry_run: Report what would be removed without removing it.
+            include_inactive: Include inactive agents in a KQL selection.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the result.
+
+        Raises:
+            ValueError: If a required parameter is empty.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        body: dict[str, Any] = {"agents": agents}
+        if dry_run is not None:
+            body["dryRun"] = dry_run
+        if include_inactive is not None:
+            body["includeInactive"] = include_inactive
+        path = self._build_space_path(
+            "/api/fleet/agents/bulk_remove_collectors", space_id, validate_spaces
+        )
+        return self.perform_request(
+            "POST",
+            path,
+            body=body,
         )

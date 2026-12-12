@@ -130,6 +130,11 @@ CAPABILITIES: dict[str, tuple[str, ...]] = {
     # A dotted key that is not a method name names a group of methods sharing one gate.
     "cases.attachments": ("9.6",),
     "cases.field_definitions": ("9.6",),
+    "fleet.get_data_streams_data": ("9.6",),
+    "fleet_agents.restart": ("9.6",),
+    "fleet_enrollment.rotate_uninstall_token": ("9.6",),
+    "synthetics.bulk_monitors": ("9.6",),
+    "entity_analytics.history_snapshot": ("9.6",),
 }
 
 _VERSION_RE = re.compile(r"^\s*(\d+)\.(\d+)\.(\d+)")

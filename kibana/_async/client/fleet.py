@@ -12,6 +12,12 @@ if TYPE_CHECKING:
     from kibana._async.client import AsyncKibana
 
 
+_FLEET_96_HINT = (
+    "Kibana 9.6 added the data streams data check; on earlier lines query the data "
+    "streams in Elasticsearch."
+)
+
+
 class AsyncFleetClient(AsyncNamespaceClient):
     """Async client for the Kibana Fleet core API (setup, settings, health).
 
@@ -436,4 +442,60 @@ class AsyncFleetClient(AsyncNamespaceClient):
             path,
             params=params,
             headers={"accept": "application/json"},
+        )
+
+    async def get_data_streams_data(
+        self,
+        *,
+        data_streams: str,
+        start: str,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Check whether data streams have data since a time.
+
+        ``GET /api/fleet/data_streams/data``
+
+        Kibana 9.6 and later. On a supported line without it (9.5) the call is
+        refused with KibanaVersionError before anything is sent.
+
+        Args:
+            data_streams: Comma-separated data stream names; Kibana rejects
+                wildcard patterns.
+            start: Start of the time range as an ISO 8601 timestamp (date
+                math such as ``now-1h`` is rejected).
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse saying which data streams have data.
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not data_streams:
+            raise ValueError("Parameter 'data_streams' is required")
+        if not start:
+            raise ValueError("Parameter 'start' is required")
+        await self._require_capability(
+            "fleet.get_data_streams_data",
+            _FLEET_96_HINT,
+        )
+        params: dict[str, Any] = {}
+        if data_streams is not None:
+            params["dataStreams"] = data_streams
+        if start is not None:
+            params["start"] = start
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path("/api/fleet/data_streams/data", space_id)
+        return await self.perform_request(
+            "GET",
+            path,
+            params=params or None,
         )

@@ -15,8 +15,10 @@ The kibana-py library provides both synchronous and asynchronous interfaces for
 communicating with Kibana instances, built on top of the elastic-transport library
 for reliable HTTP communication.
 
-kibana-py targets Kibana 9.4 and covers the full platform API surface — 24
-namespaces and roughly 270 endpoints — including the new (technical preview)
+kibana-py is verified against Kibana 9.6 and 9.5 and covers 45 namespaces and
+726 endpoints of the platform, Fleet and Security Solution APIs (not every
+endpoint Kibana publishes; see the README's API Coverage section), including the
+new (technical preview)
 :doc:`Dashboards HTTP API <user-guide/dashboards>` for managing dashboards as
 code. It requires Python 3.11 or newer.
 

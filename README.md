@@ -9,7 +9,7 @@
 
 > **Disclaimer:** This is an independent, community-driven project and is **not** officially affiliated with, endorsed by, or supported by Elastic N.V. or any of its subsidiaries. "Kibana" and "Elasticsearch" are trademarks of Elastic N.V. This project is provided "as is", without warranty of any kind. Use it at your own risk. See the [Disclaimer](#disclaimer) section and the [LICENSE](LICENSE) for full details.
 
-A Python client library for the Kibana REST API, covering the platform, Fleet, and Security Solution APIs — 45 namespaces, 703 endpoints, sync and async. New coverage goes first to what a free **Basic** license can use; see [API Coverage](#api-coverage) for what is not covered yet. Built following the design patterns of the [elasticsearch-py](https://github.com/elastic/elasticsearch-py) client, and verified live against **Kibana 9.6.0 and 9.5.7** — see [Version support](#version-support).
+A Python client library for the Kibana REST API, covering the platform, Fleet, and Security Solution APIs — 45 namespaces, 726 endpoints, sync and async. New coverage goes first to what a free **Basic** license can use; see [API Coverage](#api-coverage) for what is not covered yet. Built following the design patterns of the [elasticsearch-py](https://github.com/elastic/elasticsearch-py) client, and verified live against **Kibana 9.6.0 and 9.5.7** — see [Version support](#version-support).
 
 Headline feature: first-class support for the **new Kibana Dashboards HTTP API** (`client.dashboards`, technical preview in 9.4) and its sibling **Visualizations HTTP API** (`client.visualizations`) — manage dashboards and Lens visualizations through a real, documented data model instead of opaque saved objects.
 
@@ -25,7 +25,7 @@ Headline feature: first-class support for the **new Kibana Dashboards HTTP API**
 
 ## Features
 
-- **Broad API coverage**: 45 namespaces, 703 endpoints spanning the Kibana platform, Fleet, and Security Solution REST APIs, every one live-tested against a real Kibana. Not every endpoint in Kibana's OpenAPI spec is covered; [API Coverage](#api-coverage) gives the size of the gap and the priority
+- **Broad API coverage**: 45 namespaces, 726 endpoints spanning the Kibana platform, Fleet, and Security Solution REST APIs, every one live-tested against a real Kibana. Not every endpoint in Kibana's OpenAPI spec is covered; [API Coverage](#api-coverage) gives the size of the gap and the priority
 - **Two Kibana lines, one contract**: the same code runs on Kibana 9.6.x and 9.5.x. Where the server renamed a response between lines, the client carries both names; where an endpoint was removed, it says so instead of returning a bare 404. See [Version support](#version-support)
 - **Fleet & Security Solution**: full clients for Fleet (agents, policies, integrations/EPM, outputs, enrollment) and Security Solution (detection engine, exceptions, value lists, timelines, endpoint response actions, entity analytics, osquery, AI assistant, attack discovery)
 - **New Dashboards & Visualizations APIs**: first-class clients for the tech-preview Dashboards and Lens Visualizations HTTP APIs introduced in Kibana 9.4
@@ -131,18 +131,18 @@ For more examples and detailed usage, see:
 
 ## API Coverage
 
-45 namespaces and 703 endpoints across the Kibana platform, Fleet, and Security Solution REST APIs, with identical sync and async surfaces, live-tested on every [supported version](#version-support).
+45 namespaces and 726 endpoints across the Kibana platform, Fleet, and Security Solution REST APIs, with identical sync and async surfaces, live-tested on every [supported version](#version-support).
 
-This is not every endpoint Kibana publishes. Compared with the Kibana 9.6.0 OpenAPI spec, about 80 operations are not covered yet, most of them added in 9.6 (Osquery history, Fleet agent restart, Synthetics bulk monitors). Coverage is extended first for APIs that work on a free Basic license. APIs that need a paid subscription (for example SLOs, Workflows, Agent Builder, Attack Discovery) or that exist only on Elastic Cloud are lower priority; the client methods that already exist for them stay.
+This is not every endpoint Kibana publishes. Compared with the Kibana 9.6.0 OpenAPI spec, about 55 operations are not covered yet. Most of them need a paid license (Agent Builder, Workflows, Attack Discovery, SLO snapshots) or are not routed on a self-managed Basic stack (context engine, profiling, Fleet agentless and cloud onboarding); the rest are the experimental Fleet managed integrations and a few setup routes. Coverage is extended first for APIs that work on a free Basic license. APIs that need a paid subscription (for example SLOs, Workflows, Agent Builder, Attack Discovery) or that exist only on Elastic Cloud are lower priority; the client methods that already exist for them stay.
 
-### Platform (30 namespaces, 362 endpoints)
+### Platform (30 namespaces, 367 endpoints)
 
 | Client namespace | Kibana API | Endpoints | Status |
 |---|---|---|---|
 | `client.dashboards` | Dashboards HTTP API | 5 | Tech preview |
 | `client.visualizations` | Visualizations (Lens) HTTP API | 5 | Tech preview |
 | `client.agent_builder` | Agent Builder (agents, tools, converse, MCP, A2A) | 37 | GA¹ |
-| `client.alerting` | Alerting (`alerting.rule.*`, `alerting.backfill.*`, health, rule types) | 21 | GA |
+| `client.alerting` | Alerting (`alerting.rule.*`, `alerting.backfill.*`, health, rule types, alert snooze, query inspector) | 24 | GA |
 | `client.alerting_v2` | Alerting v2 (ES\|QL rules, action policies, alert actions, execution history; Kibana 9.6+) | 50 | GA |
 | `client.apm` | APM (agent configuration, agent keys, annotations, source maps) | 14 | GA |
 | `client.cases` | Cases (cases, comments, files, configuration, activity, attachments, field definitions, templates) | 40 | GA¹ |
@@ -163,25 +163,25 @@ This is not every endpoint Kibana publishes. Compared with the Kibana 9.6.0 Open
 | `client.spaces` | Spaces (CRUD, copy/share saved objects between spaces) | 10 | GA |
 | `client.status` | Status, stats, and features | 3 | GA¹ |
 | `client.streams` | Streams (wired streams, significant events, content packs) | 25 | Tech preview |
-| `client.synthetics` | Synthetics (monitors, private locations, parameters, test-now) | 18 | GA |
+| `client.synthetics` | Synthetics (monitors, private locations, parameters, test-now, bulk create and update) | 20 | GA |
 | `client.tags` | Tags (Kibana 9.5+) | 5 | Experimental |
 | `client.task_manager` | Task Manager health | 1 | GA |
 | `client.upgrade_assistant` | Upgrade Assistant readiness | 1 | Tech preview |
 | `client.uptime` | Uptime settings | 2 | GA |
 | `client.workflows` | Workflows (definitions, executions, logs) | 26 | GA |
 
-### Fleet (6 namespaces, 140 endpoints)
+### Fleet (6 namespaces, 148 endpoints)
 
 | Client namespace | Kibana API | Endpoints | Status |
 |---|---|---|---|
-| `client.fleet` | Fleet setup, settings, space settings, health check, permissions | 7 | GA |
-| `client.fleet_agents` | Elastic Agents (list, actions, bulk actions, status, uploads, tags) | 33 | GA |
+| `client.fleet` | Fleet setup, settings, space settings, health check, permissions, data stream data | 8 | GA |
+| `client.fleet_agents` | Elastic Agents (list, actions, bulk actions, status, uploads, tags, restart, collectors) | 37 | GA |
 | `client.fleet_policies` | Agent policies, package policies, agentless policies | 23 | GA |
-| `client.fleet_epm` | Elastic Package Manager (integrations, installs, assets, custom integrations) | 37 | GA |
+| `client.fleet_epm` | Elastic Package Manager (integrations, installs, assets, custom integrations, namespace customization) | 38 | GA |
 | `client.fleet_outputs` | Outputs, Fleet Server hosts, proxies, download sources, cloud connectors | 29 | GA |
-| `client.fleet_enrollment` | Enrollment keys, service/logstash tokens, uninstall tokens, signing, kubernetes | 11 | GA |
+| `client.fleet_enrollment` | Enrollment keys, service/logstash tokens, uninstall tokens, signing, kubernetes | 13 | GA |
 
-### Security Solution (9 namespaces, 201 endpoints)
+### Security Solution (9 namespaces, 211 endpoints)
 
 | Client namespace | Kibana API | Endpoints | Status |
 |---|---|---|---|
@@ -190,8 +190,8 @@ This is not every endpoint Kibana publishes. Compared with the Kibana 9.6.0 Open
 | `client.lists` | Value lists & items (index, import/export) | 18 | GA |
 | `client.timeline` | Timelines, notes, pinned events, drafts, import/export | 17 | GA |
 | `client.endpoint` | Endpoint metadata, response actions, scripts library | 29 | GA |
-| `client.entity_analytics` | Asset criticality, risk score, entity store, monitoring, watchlists³ | 42 | GA³ |
-| `client.osquery` | Osquery packs, saved queries, live queries | 14 | GA |
+| `client.entity_analytics` | Asset criticality, risk score, entity store, monitoring, watchlists, history snapshots³ | 45 | GA³ |
+| `client.osquery` | Osquery packs, saved queries, live queries, history, scheduled results | 21 | GA |
 | `client.security_ai_assistant` | AI Assistant conversations, prompts, knowledge base, chat complete | 21 | GA |
 | `client.attack_discovery` | AI attack discoveries, generations, schedules | 13 | Tech preview |
 
@@ -345,6 +345,11 @@ reads like a missing stream or a `400` about a field you did not know was contes
 | `markdowns.*` (every method) | 9.6.x | 9.6.x |
 | `cases` attachment methods (`*_attachment*`) | 9.6.x | 9.6.x |
 | `cases` field definition methods (`*_field_definition*`) | 9.6.x | 9.6.x |
+| `fleet.get_data_streams_data()` | 9.6.x | 9.6.x |
+| `fleet_agents.restart()`, `fleet_agents.bulk_restart()` | 9.6.x | 9.6.x |
+| `fleet_enrollment.rotate_uninstall_token()` | 9.6.x | 9.6.x |
+| `synthetics.bulk_create_monitors()`, `synthetics.bulk_update_monitors()` | 9.6.x | 9.6.x |
+| `entity_analytics.enable_entity_store_history_snapshot()`, `entity_analytics.disable_entity_store_history_snapshot()` | 9.6.x | 9.6.x |
 | `streams.generate_significant_events()` | 9.4.x | none |
 | `streams.preview_significant_events()` | 9.4.x | none |
 | `streams.upsert(queries=...)` | 9.4.x | none |

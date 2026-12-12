@@ -755,6 +755,171 @@ class AsyncRulesClient(AsyncNamespaceClient):
         )
         return await self.perform_request("POST", path)
 
+    async def snooze_alert(
+        self,
+        *,
+        rule_id: str,
+        alert_id: str,
+        expires_at: str | None = None,
+        conditions: list[dict[str, Any]] | None = None,
+        condition_operator: str | None = None,
+        validate_alerts_existence: bool | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Snooze one alert of a rule.
+
+        ``POST /api/alerting/rule/{rule_id}/alert/{alert_id}/_snooze``
+
+        Stops notifications for this alert until expires_at, or until the
+        conditions are met.
+
+        Kibana 9.5 and later; generally available.
+
+        Args:
+            rule_id: The rule identifier.
+            alert_id: The alert identifier.
+            expires_at: ISO 8601 time the snooze ends, with milliseconds
+                (``"2030-01-01T00:00:00.000Z"``); Kibana rejects other forms.
+            conditions: Conditions that end the snooze early (for example a
+                severity change).
+            condition_operator: ``"any"`` or ``"all"``: how the conditions
+                combine.
+            validate_alerts_existence: Check that the alert exists first.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with an empty body (HTTP 204).
+
+        Raises:
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not rule_id:
+            raise ValueError("Parameter 'rule_id' is required")
+        if not alert_id:
+            raise ValueError("Parameter 'alert_id' is required")
+        body: dict[str, Any] = {}
+        if expires_at is not None:
+            body["expires_at"] = expires_at
+        if conditions is not None:
+            body["conditions"] = conditions
+        if condition_operator is not None:
+            body["condition_operator"] = condition_operator
+        params: dict[str, Any] = {}
+        if validate_alerts_existence is not None:
+            params["validate_alerts_existence"] = validate_alerts_existence
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/alerting/rule/{_quote(rule_id)}/alert/{_quote(alert_id)}/_snooze",
+            space_id,
+        )
+        return await self.perform_request(
+            "POST",
+            path,
+            params=params or None,
+            body=body,
+        )
+
+    async def unsnooze_alert(
+        self,
+        *,
+        rule_id: str,
+        alert_id: str,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """End the snooze of one alert of a rule.
+
+        ``POST /api/alerting/rule/{rule_id}/alert/{alert_id}/_unsnooze``
+
+        Kibana 9.5 and later; generally available.
+
+        Args:
+            rule_id: The rule identifier.
+            alert_id: The alert identifier.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with an empty body (HTTP 204).
+
+        Raises:
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not rule_id:
+            raise ValueError("Parameter 'rule_id' is required")
+        if not alert_id:
+            raise ValueError("Parameter 'alert_id' is required")
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/alerting/rule/{_quote(rule_id)}/alert/{_quote(alert_id)}/_unsnooze",
+            space_id,
+        )
+        return await self.perform_request(
+            "POST",
+            path,
+        )
+
+    async def get_query_inspector(
+        self,
+        *,
+        id: str,
+        mode: str | None = None,
+        alert_id: str | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Get the Elasticsearch query a rule runs.
+
+        ``GET /api/alerting/rule/{id}/query_inspector``
+
+        Not every rule type supports it: custom threshold rules do, while
+        index threshold and Elasticsearch query rules answer ``400``.
+
+        Args:
+            id: The rule identifier.
+            mode: ``"build"`` (the default) returns only the query;
+                ``"execute"`` also runs it and includes the response.
+            alert_id: Return the query as run for this alert.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the rule's query.
+
+        Raises:
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not id:
+            raise ValueError("Parameter 'id' is required")
+        params: dict[str, Any] = {}
+        if mode is not None:
+            params["mode"] = mode
+        if alert_id is not None:
+            params["alert_id"] = alert_id
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/alerting/rule/{_quote(id)}/query_inspector", space_id
+        )
+        return await self.perform_request(
+            "GET",
+            path,
+            params=params or None,
+        )
+
 
 class AsyncBackfillClient(AsyncNamespaceClient):
     """Async client for Kibana Alerting backfill operations.

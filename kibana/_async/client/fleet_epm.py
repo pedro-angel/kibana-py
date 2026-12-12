@@ -2091,3 +2091,50 @@ class AsyncFleetEpmClient(AsyncNamespaceClient):
             path,
             params=params if params else None,
         )
+
+    async def bulk_namespace_customization(
+        self,
+        *,
+        packages: list[str],
+        enable: list[str] | None = None,
+        disable: list[str] | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Turn namespace-level customization on or off for several packages.
+
+        ``POST /api/fleet/epm/packages/_bulk_namespace_customization``
+
+        Args:
+            packages: Package names.
+            enable: Namespaces to turn customization on for.
+            disable: Namespaces to turn customization off for.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with per-package results.
+
+        Raises:
+            ValueError: If a required parameter is empty.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not packages:
+            raise ValueError("Parameter 'packages' is required")
+        body: dict[str, Any] = {"packages": packages}
+        if enable is not None:
+            body["enable"] = enable
+        if disable is not None:
+            body["disable"] = disable
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            "/api/fleet/epm/packages/_bulk_namespace_customization", space_id
+        )
+        return await self.perform_request(
+            "POST",
+            path,
+            body=body,
+        )
