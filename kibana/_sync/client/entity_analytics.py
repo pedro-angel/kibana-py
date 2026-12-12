@@ -52,6 +52,12 @@ def _build_csv_multipart_body(
     return body, f"multipart/form-data; boundary={boundary}"
 
 
+_ENTITY_96_HINT = (
+    "Kibana 9.6 added the entity store history snapshot task; earlier lines do not "
+    "have it."
+)
+
+
 class EntityAnalyticsClient(NamespaceClient):
     """Client for the Kibana Security Entity Analytics API.
 
@@ -2520,4 +2526,133 @@ class EntityAnalyticsClient(NamespaceClient):
             path,
             headers={"accept": "application/json"},
             body={"entity_ids": entity_ids},
+        )
+
+    def enable_entity_store_history_snapshot(
+        self,
+        *,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Turn on the entity store history snapshot task.
+
+        ``PUT /api/security/entity_store/history_snapshot/enable``
+
+        Needs an installed entity store; without one Kibana answers ``404``.
+
+        Kibana 9.6 and later. On a supported line without it (9.5) the call is
+        refused with KibanaVersionError before anything is sent.
+
+        Args:
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the task state.
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        self._require_capability(
+            "entity_analytics.history_snapshot",
+            _ENTITY_96_HINT,
+        )
+        path = self._build_space_path(
+            "/api/security/entity_store/history_snapshot/enable",
+            space_id,
+            validate_spaces,
+        )
+        return self.perform_request(
+            "PUT",
+            path,
+        )
+
+    def disable_entity_store_history_snapshot(
+        self,
+        *,
+        clear_history_snapshots: bool | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Turn off the entity store history snapshot task.
+
+        ``PUT /api/security/entity_store/history_snapshot/disable``
+
+        Needs an installed entity store; without one Kibana answers ``404``.
+
+        Kibana 9.6 and later. On a supported line without it (9.5) the call is
+        refused with KibanaVersionError before anything is sent.
+
+        Args:
+            clear_history_snapshots: Also delete the snapshots taken so far.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the task state.
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        self._require_capability(
+            "entity_analytics.history_snapshot",
+            _ENTITY_96_HINT,
+        )
+        body: dict[str, Any] = {}
+        if clear_history_snapshots is not None:
+            body["clearHistorySnapshots"] = clear_history_snapshots
+        path = self._build_space_path(
+            "/api/security/entity_store/history_snapshot/disable",
+            space_id,
+            validate_spaces,
+        )
+        return self.perform_request(
+            "PUT",
+            path,
+            body=body,
+        )
+
+    def update_entity_store_api_key(
+        self,
+        *,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Regenerate the API key the entity store tasks run with.
+
+        ``POST /api/security/entity_store/update_api_key``
+
+        Generally available; usable on a Basic license.
+
+        Args:
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with ``ok``, ``updated`` and ``failed``.
+
+        Raises:
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        body: dict[str, Any] = {}
+        path = self._build_space_path(
+            "/api/security/entity_store/update_api_key", space_id, validate_spaces
+        )
+        return self.perform_request(
+            "POST",
+            path,
+            body=body,
         )

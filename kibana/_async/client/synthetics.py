@@ -12,6 +12,12 @@ if TYPE_CHECKING:
     from kibana._async.client import AsyncKibana
 
 
+_SYNTHETICS_96_HINT = (
+    "Kibana 9.6 added bulk monitor create and update; on earlier lines call "
+    "create_monitor() or update_monitor() per monitor."
+)
+
+
 class AsyncSyntheticsClient(AsyncNamespaceClient):
     """Async client for the Kibana Synthetics API.
 
@@ -1217,4 +1223,101 @@ class AsyncSyntheticsClient(AsyncNamespaceClient):
             "DELETE",
             path,
             headers={"accept": "application/json"},
+        )
+
+    async def bulk_create_monitors(
+        self,
+        *,
+        monitors: list[dict[str, Any]],
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Create several Synthetics monitors in one request.
+
+        ``POST /api/synthetics/monitors/_bulk_create``
+
+        Kibana 9.6 and later. On a supported line without it (9.5) the call is
+        refused with KibanaVersionError before anything is sent.
+
+        Args:
+            monitors: Monitor definitions, each shaped like create_monitor's
+                request body.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the created monitors and any per-monitor
+            errors.
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not monitors:
+            raise ValueError("Parameter 'monitors' is required")
+        await self._require_capability(
+            "synthetics.bulk_monitors",
+            _SYNTHETICS_96_HINT,
+        )
+        body: dict[str, Any] = {"monitors": monitors}
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path("/api/synthetics/monitors/_bulk_create", space_id)
+        return await self.perform_request(
+            "POST",
+            path,
+            body=body,
+        )
+
+    async def bulk_update_monitors(
+        self,
+        *,
+        updates: list[dict[str, Any]],
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Update several Synthetics monitors in one request.
+
+        ``PUT /api/synthetics/monitors/_bulk_update``
+
+        Kibana 9.6 and later. On a supported line without it (9.5) the call is
+        refused with KibanaVersionError before anything is sent.
+
+        Args:
+            updates: One entry per monitor: ``{"id": ..., "attributes":
+                {...}}``, where ``attributes`` holds the fields to change (the
+                same fields as update_monitor) and may not be empty.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the updated monitors and any per-monitor
+            errors.
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not updates:
+            raise ValueError("Parameter 'updates' is required")
+        await self._require_capability(
+            "synthetics.bulk_monitors",
+            _SYNTHETICS_96_HINT,
+        )
+        body: dict[str, Any] = {"updates": updates}
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path("/api/synthetics/monitors/_bulk_update", space_id)
+        return await self.perform_request(
+            "PUT",
+            path,
+            body=body,
         )

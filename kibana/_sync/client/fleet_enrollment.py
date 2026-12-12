@@ -12,6 +12,12 @@ if TYPE_CHECKING:
     from kibana._sync.client import Kibana
 
 
+_FLEET_ENROLLMENT_96_HINT = (
+    "Kibana 9.6 added uninstall token rotation; on earlier lines a token changes "
+    "only when Kibana regenerates it."
+)
+
+
 class FleetEnrollmentClient(NamespaceClient):
     """Client for the Kibana Fleet enrollment keys and tokens API.
 
@@ -684,4 +690,107 @@ class FleetEnrollmentClient(NamespaceClient):
             path,
             params=params,
             headers={"accept": "text/x-yaml"},
+        )
+
+    def rotate_uninstall_token(
+        self,
+        *,
+        agent_policy_id: str,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Rotate the uninstall token of an agent policy.
+
+        ``POST /api/fleet/uninstall_tokens/{agentPolicyId}/rotate``
+
+        Only a policy with tamper protection enabled has a token to rotate;
+        for any other policy Kibana answers ``400``.
+
+        Kibana 9.6 and later. On a supported line without it (9.5) the call is
+        refused with KibanaVersionError before anything is sent.
+
+        Args:
+            agent_policy_id: The agent policy identifier.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the new token's metadata.
+
+        Raises:
+            KibanaVersionError: If the connected Kibana is a supported line
+                without this API (it was added in Kibana 9.6).
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not agent_policy_id:
+            raise ValueError("Parameter 'agent_policy_id' is required")
+        self._require_capability(
+            "fleet_enrollment.rotate_uninstall_token",
+            _FLEET_ENROLLMENT_96_HINT,
+        )
+        path = self._build_space_path(
+            f"/api/fleet/uninstall_tokens/{_quote(agent_policy_id)}/rotate",
+            space_id,
+            validate_spaces,
+        )
+        return self.perform_request(
+            "POST",
+            path,
+        )
+
+    def bulk_delete_enrollment_api_keys(
+        self,
+        *,
+        token_ids: list[str] | None = None,
+        kuery: str | None = None,
+        force_delete: bool | None = None,
+        include_hidden: bool | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Revoke or delete several enrollment API keys.
+
+        ``POST /api/fleet/enrollment_api_keys/_bulk_delete``
+
+        Select keys by token_ids or by kuery.
+
+        Kibana 9.5 and later; generally available.
+
+        Args:
+            token_ids: Ids of the keys.
+            kuery: KQL query selecting keys.
+            force_delete: Delete the keys instead of only revoking them.
+            include_hidden: Include hidden keys in a KQL selection.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the result.
+
+        Raises:
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        body: dict[str, Any] = {}
+        if token_ids is not None:
+            body["tokenIds"] = token_ids
+        if kuery is not None:
+            body["kuery"] = kuery
+        if force_delete is not None:
+            body["forceDelete"] = force_delete
+        if include_hidden is not None:
+            body["includeHidden"] = include_hidden
+        path = self._build_space_path(
+            "/api/fleet/enrollment_api_keys/_bulk_delete", space_id, validate_spaces
+        )
+        return self.perform_request(
+            "POST",
+            path,
+            body=body,
         )

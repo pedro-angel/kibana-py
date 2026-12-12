@@ -1033,3 +1033,428 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
             params=params,
             headers={"accept": "application/json"},
         )
+
+    async def get_history(
+        self,
+        *,
+        page_size: int | None = None,
+        next_page: str | None = None,
+        kuery: str | None = None,
+        user_ids: str | list[str] | None = None,
+        source_filters: str | list[str] | None = None,
+        start_date: str | None = None,
+        end_date: str | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Get the unified history of live and scheduled queries.
+
+        ``GET /api/osquery/history``
+
+        Generally available; usable on a Basic license.
+
+        Args:
+            page_size: Results per page.
+            next_page: Cursor from the previous page.
+            kuery: KQL filter.
+            user_ids: Only queries run by these users: a list, or a
+                comma-separated string. Sent as one comma-separated value.
+            source_filters: Only these sources (live, scheduled, ...): a list,
+                or a comma-separated string. Sent as one comma-separated value.
+            start_date: Start of the time range.
+            end_date: End of the time range.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with ``data`` and ``hasMore``.
+
+        Raises:
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        params: dict[str, Any] = {}
+        if page_size is not None:
+            params["pageSize"] = page_size
+        if next_page is not None:
+            params["nextPage"] = next_page
+        if kuery is not None:
+            params["kuery"] = kuery
+        if user_ids is not None:
+            params["userIds"] = (
+                user_ids if isinstance(user_ids, str) else ",".join(user_ids)
+            )
+        if source_filters is not None:
+            params["sourceFilters"] = (
+                source_filters
+                if isinstance(source_filters, str)
+                else ",".join(source_filters)
+            )
+        if start_date is not None:
+            params["startDate"] = start_date
+        if end_date is not None:
+            params["endDate"] = end_date
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path("/api/osquery/history", space_id)
+        return await self.perform_request(
+            "GET",
+            path,
+            params=params or None,
+        )
+
+    async def copy_pack(
+        self,
+        *,
+        id: str,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Copy a pack.
+
+        ``POST /api/osquery/packs/{id}/copy``
+
+        Generally available; usable on a Basic license.
+
+        Args:
+            id: The pack identifier.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the new pack.
+
+        Raises:
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not id:
+            raise ValueError("Parameter 'id' is required")
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(f"/api/osquery/packs/{_quote(id)}/copy", space_id)
+        return await self.perform_request(
+            "POST",
+            path,
+        )
+
+    async def copy_saved_query(
+        self,
+        *,
+        id: str,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Copy a saved query.
+
+        ``POST /api/osquery/saved_queries/{id}/copy``
+
+        Generally available; usable on a Basic license.
+
+        Args:
+            id: The saved query identifier.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the new saved query.
+
+        Raises:
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not id:
+            raise ValueError("Parameter 'id' is required")
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/osquery/saved_queries/{_quote(id)}/copy", space_id
+        )
+        return await self.perform_request(
+            "POST",
+            path,
+        )
+
+    async def export_live_query_results(
+        self,
+        *,
+        id: str,
+        action_id: str,
+        format: str,
+        agent_ids: list[str] | None = None,
+        es_filters: list[dict[str, Any]] | None = None,
+        kuery: str | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Export the results of a live query.
+
+        ``POST /api/osquery/live_queries/{id}/results/{actionId}/_export``
+
+        Generally available; usable on a Basic license.
+
+        Args:
+            id: The live query identifier.
+            action_id: The action identifier of one query in it.
+            format: Export format, for example ``"csv"``, ``"ndjson"`` or
+                ``"json"``.
+            agent_ids: Only results from these agents.
+            es_filters: Elasticsearch filters to apply.
+            kuery: KQL filter.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            The exported results: an ObjectApiResponse for ``format="json"``,
+            a TextApiResponse for ``"csv"`` and a ListApiResponse for
+            ``"ndjson"``.
+
+        Raises:
+            ValueError: If a required parameter is empty.
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not id:
+            raise ValueError("Parameter 'id' is required")
+        if not action_id:
+            raise ValueError("Parameter 'action_id' is required")
+        if not format:
+            raise ValueError("Parameter 'format' is required")
+        body: dict[str, Any] = {}
+        if agent_ids is not None:
+            body["agentIds"] = agent_ids
+        if es_filters is not None:
+            body["esFilters"] = es_filters
+        if kuery is not None:
+            body["kuery"] = kuery
+        params: dict[str, Any] = {}
+        if format is not None:
+            params["format"] = format
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/osquery/live_queries/{_quote(id)}/results/{_quote(action_id)}/_export",
+            space_id,
+        )
+        return await self.perform_request(
+            "POST",
+            path,
+            params=params or None,
+            body=body,
+        )
+
+    async def get_scheduled_action_results(
+        self,
+        *,
+        schedule_id: str,
+        execution_count: int | str,
+        kuery: str | None = None,
+        page: int | None = None,
+        page_size: int | None = None,
+        sort: str | None = None,
+        sort_order: str | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Get the per-agent action results of one scheduled query execution.
+
+        ``GET /api/osquery/scheduled_results/{scheduleId}/{executionCount}``
+
+        Generally available; usable on a Basic license.
+
+        Args:
+            schedule_id: The schedule identifier (the pack query's schedule
+                id).
+            execution_count: Which execution of the schedule.
+            kuery: KQL filter.
+            page: Page number.
+            page_size: Results per page.
+            sort: Field to sort by.
+            sort_order: ``"asc"`` or ``"desc"``.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the action results.
+
+        Raises:
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not schedule_id:
+            raise ValueError("Parameter 'schedule_id' is required")
+        if execution_count is None or execution_count == "":
+            raise ValueError("Parameter 'execution_count' is required")
+        params: dict[str, Any] = {}
+        if kuery is not None:
+            params["kuery"] = kuery
+        if page is not None:
+            params["page"] = page
+        if page_size is not None:
+            params["pageSize"] = page_size
+        if sort is not None:
+            params["sort"] = sort
+        if sort_order is not None:
+            params["sortOrder"] = sort_order
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/osquery/scheduled_results/{_quote(schedule_id)}/{_quote(str(execution_count))}",
+            space_id,
+        )
+        return await self.perform_request(
+            "GET",
+            path,
+            params=params or None,
+        )
+
+    async def get_scheduled_query_results(
+        self,
+        *,
+        schedule_id: str,
+        execution_count: int | str,
+        kuery: str | None = None,
+        page: int | None = None,
+        page_size: int | None = None,
+        sort: str | None = None,
+        sort_order: str | None = None,
+        start_date: str | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Get the rows one scheduled query execution returned.
+
+        ``GET /api/osquery/scheduled_results/{scheduleId}/{executionCount}/results``
+
+        Generally available; usable on a Basic license.
+
+        Args:
+            schedule_id: The schedule identifier (the pack query's schedule
+                id).
+            execution_count: Which execution of the schedule.
+            kuery: KQL filter.
+            page: Page number.
+            page_size: Results per page.
+            sort: Field to sort by.
+            sort_order: ``"asc"`` or ``"desc"``.
+            start_date: Start of the time range.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            ObjectApiResponse with the result rows.
+
+        Raises:
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not schedule_id:
+            raise ValueError("Parameter 'schedule_id' is required")
+        if execution_count is None or execution_count == "":
+            raise ValueError("Parameter 'execution_count' is required")
+        params: dict[str, Any] = {}
+        if kuery is not None:
+            params["kuery"] = kuery
+        if page is not None:
+            params["page"] = page
+        if page_size is not None:
+            params["pageSize"] = page_size
+        if sort is not None:
+            params["sort"] = sort
+        if sort_order is not None:
+            params["sortOrder"] = sort_order
+        if start_date is not None:
+            params["startDate"] = start_date
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/osquery/scheduled_results/{_quote(schedule_id)}/{_quote(str(execution_count))}/results",
+            space_id,
+        )
+        return await self.perform_request(
+            "GET",
+            path,
+            params=params or None,
+        )
+
+    async def export_scheduled_query_results(
+        self,
+        *,
+        schedule_id: str,
+        execution_count: int | str,
+        format: str,
+        agent_ids: list[str] | None = None,
+        es_filters: list[dict[str, Any]] | None = None,
+        kuery: str | None = None,
+        space_id: str | None = None,
+        validate_spaces: bool | None = None,
+    ) -> ObjectApiResponse[Any]:
+        """Export the results of one scheduled query execution.
+
+        ``POST /api/osquery/scheduled_results/{scheduleId}/{executionCount}/_export``
+
+        Generally available; usable on a Basic license.
+
+        Args:
+            schedule_id: The schedule identifier (the pack query's schedule
+                id).
+            execution_count: Which execution of the schedule.
+            format: Export format, for example ``"csv"``, ``"ndjson"`` or
+                ``"json"``.
+            agent_ids: Only results from these agents.
+            es_filters: Elasticsearch filters to apply.
+            kuery: KQL filter.
+            space_id: Optional space ID to scope the operation to.
+            validate_spaces: Override space validation setting for this
+                operation.
+
+        Returns:
+            The exported results: an ObjectApiResponse for ``format="json"``,
+            a TextApiResponse for ``"csv"`` and a ListApiResponse for
+            ``"ndjson"``.
+
+        Raises:
+            ValueError: If a required parameter is empty.
+            NotFoundError: If the resource does not exist.
+            BadRequestError: If Kibana rejects the request.
+            AuthenticationException: If authentication fails.
+            AuthorizationException: If insufficient privileges.
+        """
+        if not schedule_id:
+            raise ValueError("Parameter 'schedule_id' is required")
+        if execution_count is None or execution_count == "":
+            raise ValueError("Parameter 'execution_count' is required")
+        if not format:
+            raise ValueError("Parameter 'format' is required")
+        body: dict[str, Any] = {}
+        if agent_ids is not None:
+            body["agentIds"] = agent_ids
+        if es_filters is not None:
+            body["esFilters"] = es_filters
+        if kuery is not None:
+            body["kuery"] = kuery
+        params: dict[str, Any] = {}
+        if format is not None:
+            params["format"] = format
+        await self._maybe_validate_space(space_id, validate_spaces)
+        path = self._build_space_path(
+            f"/api/osquery/scheduled_results/{_quote(schedule_id)}/{_quote(str(execution_count))}/_export",
+            space_id,
+        )
+        return await self.perform_request(
+            "POST",
+            path,
+            params=params or None,
+            body=body,
+        )
