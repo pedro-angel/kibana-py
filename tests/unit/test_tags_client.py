@@ -15,6 +15,8 @@ from elastic_transport import ObjectApiResponse
 from kibana._sync.client import Kibana
 from kibana._sync.client.tags import TagsClient
 
+from .query_params import assert_query_params
+
 # (method, verb, path, every argument, expected body, expected query params,
 #  the required arguments alone, the capability the method is gated on)
 CASES = [
@@ -131,10 +133,7 @@ def test_sends_the_documented_request(
     assert call[1]["method"] == verb
     assert call[1]["target"].split("?")[0] == path
     assert call[1].get("body") == body
-    if params:
-        query = call[1]["target"].split("?", 1)[1]
-        for key in params:
-            assert f"{key}=" in query
+    assert_query_params(call[1]["target"], params)
 
 
 @pytest.mark.parametrize(

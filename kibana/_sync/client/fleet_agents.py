@@ -1976,7 +1976,7 @@ class FleetAgentsClient(NamespaceClient):
     def bulk_restart(
         self,
         *,
-        agents: Any,
+        agents: list[str] | str,
         batch_size: int | None = None,
         force: bool | None = None,
         include_inactive: bool | None = None,
@@ -2078,7 +2078,7 @@ class FleetAgentsClient(NamespaceClient):
     def bulk_remove_collectors(
         self,
         *,
-        agents: Any,
+        agents: list[str] | str,
         dry_run: bool | None = None,
         include_inactive: bool | None = None,
         space_id: str | None = None,
@@ -2092,7 +2092,9 @@ class FleetAgentsClient(NamespaceClient):
 
         Args:
             agents: Agent ids (a list) or a KQL query selecting agents (a
-                string).
+                string). Kibana reads an empty string as every collector; the
+                client refuses an empty value, so an unset variable cannot
+                remove them all.
             dry_run: Report what would be removed without removing it.
             include_inactive: Include inactive agents in a KQL selection.
             space_id: Optional space ID to scope the operation to.

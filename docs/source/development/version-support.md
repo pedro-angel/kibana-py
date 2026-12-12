@@ -208,7 +208,7 @@ doc; this is the working summary.
 | A field one line requires and the other rejects | `queries` in a stream upsert body — 9.4 requires it, 9.5 rejects it | a `CAPABILITIES` row for the **field**, checked before the body is built | yes |
 | Endpoint removed | significant-events `_generate` and `_preview` (9.5); the query routes and the read (9.6) | a `CAPABILITIES` row plus `_require_capability()` in the method | yes |
 | A query-string encoding one line accepts and another rejects | visualizations `fields`: 9.5 accepts a JSON-array string, 9.6 rejects it | the one spelling every line accepts — here repeated keys, with a lone value sent twice | no |
-| Endpoint added | Alerting v2, data views v2, Discover sessions, links, markdowns, Cases attachments and field definitions, Fleet agent restart (9.6) | a `CAPABILITIES` row naming the first line that routes it (keyed by method, by a whole namespace, or by a dotted group name such as `cases.attachments` shared by several methods), plus `_require_capability()` in each method | yes |
+| Endpoint added | Alerting v2, data views v2, Discover sessions, links, markdowns, Cases attachments and field definitions, Fleet agent restart, Fleet data stream data, uninstall token rotation, Synthetics bulk monitor create, entity store history snapshots (9.6; the README table lists each method) | a `CAPABILITIES` row naming the first line that routes it (keyed by method, by a whole namespace, or by a dotted group name such as `cases.attachments` shared by several methods), plus `_require_capability()` in each method | yes |
 
 The rule that survives measurement: **responses can be absorbed without knowing the
 version; a request can only when some spelling satisfies every line.** A response's shape

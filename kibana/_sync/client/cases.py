@@ -1923,8 +1923,8 @@ class CasesClient(NamespaceClient):
 
         Args:
             owner: Owning application, or a list of them.
-            is_global: Only global (``True``) or only template (``False``)
-                fields.
+            is_global: ``True`` returns only global field definitions (shown
+                on every case); ``False`` or omitted returns all of them.
             page: Page number, starting at 1.
             per_page: Items per page (at most 100).
             sort_field: ``"name"``, ``"owner"``, ``"isGlobal"`` or

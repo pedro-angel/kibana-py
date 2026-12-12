@@ -14,6 +14,7 @@ those methods are driven down the answer Kibana gives in that state.
 import uuid
 
 import pytest
+from elastic_transport import TextApiResponse
 
 from kibana._compat import capability_available
 from kibana.exceptions import BadRequestError, KibanaVersionError, NotFoundError
@@ -198,9 +199,11 @@ class TestOsquery:
             assert copy["data"]["id"] == f"{name}_copy"
             assert copy["data"]["query"] == "select 1;"
         finally:
-            osq.delete_saved_query(id=original["data"]["saved_object_id"])
-            if copy:
-                osq.delete_saved_query(id=copy["data"]["saved_object_id"])
+            try:
+                if copy:
+                    osq.delete_saved_query(id=copy["data"]["saved_object_id"])
+            finally:
+                osq.delete_saved_query(id=original["data"]["saved_object_id"])
 
     def test_copy_pack_and_scheduled_results(self, kibana_client, name):
         osq = kibana_client.osquery
@@ -224,10 +227,14 @@ class TestOsquery:
                 schedule_id=schedule_id, execution_count="1", format="csv"
             )
             assert exported.meta.status == 200
+            # CSV comes back as text, not parsed JSON.
+            assert isinstance(exported, TextApiResponse)
         finally:
-            osq.delete_pack(id=original["data"]["saved_object_id"])
-            if copy:
-                osq.delete_pack(id=copy["data"]["saved_object_id"])
+            try:
+                if copy:
+                    osq.delete_pack(id=copy["data"]["saved_object_id"])
+            finally:
+                osq.delete_pack(id=original["data"]["saved_object_id"])
 
     def test_export_of_a_missing_live_query(self, kibana_client):
         with pytest.raises(NotFoundError):
@@ -297,12 +304,11 @@ class TestFleetEnrollmentAndPackages:
 
 class TestSyntheticsBulk:
     def test_bulk_create_and_update(self, kibana_client, agent_policy_id, name):
-        _need(kibana_client, "synthetics.bulk_monitors")
+        _need(kibana_client, "synthetics.bulk_create_monitors")
         syn = kibana_client.synthetics
         location = syn.create_private_location(
             label=f"{name}-loc", agent_policy_id=agent_policy_id, tags=[name]
         ).body
-        ids: list[str] = []
         try:
             created = syn.bulk_create_monitors(
                 monitors=[
@@ -317,9 +323,9 @@ class TestSyntheticsBulk:
                     for i in range(2)
                 ]
             ).body
+            assert all(item.get("created") for item in created["result"])
             ids = [item["id"] for item in created["result"]]
             assert len(ids) == 2
-            assert all(item["created"] for item in created["result"])
             syn.bulk_update_monitors(
                 updates=[
                     {"id": monitor_id, "attributes": {"enabled": False}}
@@ -330,9 +336,29 @@ class TestSyntheticsBulk:
             assert sorted(m["config_id"] for m in monitors) == sorted(ids)
             assert all(m["enabled"] is False for m in monitors)
         finally:
-            if ids:
-                syn.bulk_delete_monitors(ids=ids)
-            syn.delete_private_location(id=location["id"])
+            # Clean up by tag, not by the ids the create returned: a create that
+            # fails partway leaves monitors whose ids the test never saw, and the
+            # private location cannot be deleted while a monitor uses it.
+            try:
+                leftover = syn.get_monitors(tags=[name]).body["monitors"]
+                if leftover:
+                    syn.bulk_delete_monitors(ids=[m["config_id"] for m in leftover])
+            finally:
+                syn.delete_private_location(id=location["id"])
+
+    def test_bulk_update_reports_an_unknown_id(self, kibana_client):
+        # Not gated: 9.5 routes the bulk update even though only 9.6 has the bulk
+        # create, so this runs on every supported line.
+        body = kibana_client.synthetics.bulk_update_monitors(
+            updates=[{"id": "kbnpy-no-such-monitor", "attributes": {"enabled": False}}]
+        ).body
+        assert body["result"] == [
+            {
+                "id": "kbnpy-no-such-monitor",
+                "updated": False,
+                "error": "Monitor id kbnpy-no-such-monitor not found!",
+            }
+        ]
 
 
 class TestEntityStore:
@@ -377,12 +403,8 @@ class TestRefusedWithout:
                 ),
             ),
             (
-                "synthetics.bulk_monitors",
+                "synthetics.bulk_create_monitors",
                 lambda: k.synthetics.bulk_create_monitors(monitors=[{}]),
-            ),
-            (
-                "synthetics.bulk_monitors",
-                lambda: k.synthetics.bulk_update_monitors(updates=[{"id": "x"}]),
             ),
             (
                 "entity_analytics.history_snapshot",

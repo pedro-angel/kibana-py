@@ -110,7 +110,7 @@ class DataViewsV2Client(NamespaceClient):
         name: str | None = None,
         time_field: str | None = None,
         allow_hidden_indices: bool | None = None,
-        field_filters: list[Any] | None = None,
+        field_filters: list[str] | None = None,
         field_settings: dict[str, Any] | None = None,
         space_id: str | None = None,
         validate_spaces: bool | None = None,
@@ -206,6 +206,7 @@ class DataViewsV2Client(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -233,7 +234,7 @@ class DataViewsV2Client(NamespaceClient):
         name: str | None = None,
         time_field: str | None = None,
         allow_hidden_indices: bool | None = None,
-        field_filters: list[Any] | None = None,
+        field_filters: list[str] | None = None,
         field_settings: dict[str, Any] | None = None,
         space_id: str | None = None,
         validate_spaces: bool | None = None,
@@ -274,6 +275,8 @@ class DataViewsV2Client(NamespaceClient):
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
             ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -333,6 +336,7 @@ class DataViewsV2Client(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.

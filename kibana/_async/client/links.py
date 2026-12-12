@@ -25,7 +25,7 @@ class AsyncLinksClient(AsyncNamespaceClient):
     change.
 
     Example:
-        >>> item = client.links.create(
+        >>> item = await client.links.create(
         ...     title="Runbooks",
         ...     layout="vertical",
         ...     links=[{"type": "externalLink", "destination": "https://example.com",
@@ -218,6 +218,7 @@ class AsyncLinksClient(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -279,6 +280,8 @@ class AsyncLinksClient(AsyncNamespaceClient):
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
             ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -335,6 +338,7 @@ class AsyncLinksClient(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.

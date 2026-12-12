@@ -1058,9 +1058,11 @@ class OsqueryClient(NamespaceClient):
             next_page: Cursor from the previous page.
             kuery: KQL filter.
             user_ids: Only queries run by these users: a list, or a
-                comma-separated string. Sent as one comma-separated value.
+                comma-separated string. Sent as one comma-separated value; an
+                empty list or string sends no filter.
             source_filters: Only these sources (live, scheduled, ...): a list,
-                or a comma-separated string. Sent as one comma-separated value.
+                or a comma-separated string. Sent as one comma-separated value; an
+                empty list or string sends no filter.
             start_date: Start of the time range.
             end_date: End of the time range.
             space_id: Optional space ID to scope the operation to.
@@ -1082,11 +1084,11 @@ class OsqueryClient(NamespaceClient):
             params["nextPage"] = next_page
         if kuery is not None:
             params["kuery"] = kuery
-        if user_ids is not None:
+        if user_ids:
             params["userIds"] = (
                 user_ids if isinstance(user_ids, str) else ",".join(user_ids)
             )
-        if source_filters is not None:
+        if source_filters:
             params["sourceFilters"] = (
                 source_filters
                 if isinstance(source_filters, str)

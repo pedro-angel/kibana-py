@@ -744,8 +744,8 @@ class AsyncSavedObjectsClient(AsyncNamespaceClient):
             :meth:`import_objects` with ``overwrite=True`` instead.
 
         :param objects: List of update descriptors; each supports ``type``
-            (required), ``id`` (required), ``attributes``, ``references``,
-            ``version`` and ``namespace``.
+            (required), ``id`` (required), ``attributes`` (required),
+            ``references``, ``version`` and ``namespace``.
         :param space_id: Optional space ID for space-scoped operations
         :param validate_space: Override space validation setting for this operation
         :return: Bulk update results with a ``saved_objects`` array

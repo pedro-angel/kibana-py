@@ -7,8 +7,7 @@ is covered by tests/integration/test_alerting_v2_integration.py.
 
 from __future__ import annotations
 
-from unittest.mock import Mock
-from urllib.parse import parse_qs
+from unittest.mock import AsyncMock, Mock, call, patch
 
 import pytest
 from elastic_transport import ObjectApiResponse
@@ -16,6 +15,8 @@ from elastic_transport import ObjectApiResponse
 from kibana._async.client import AsyncKibana
 from kibana._async.client.alerting_v2 import AsyncAlertingV2Client
 from kibana.exceptions import KibanaVersionError
+
+from .query_params import assert_query_params
 
 # (method, verb, path, every argument, expected body, expected query params,
 #  the required arguments alone, the capability the method is gated on)
@@ -799,13 +800,7 @@ async def test_sends_the_documented_request(
     assert call[1]["method"] == verb
     assert call[1]["target"].split("?")[0] == path
     assert call[1].get("body") == body
-    if params:
-        query = call[1]["target"].split("?", 1)[1]
-        expected = {
-            key: [str(v) for v in value] if isinstance(value, list) else [str(value)]
-            for key, value in params.items()
-        }
-        assert parse_qs(query) == expected
+    assert_query_params(call[1]["target"], params)
 
 
 @pytest.mark.parametrize(
@@ -846,6 +841,35 @@ async def test_space_id_prefixes_the_path(
     )
     target = mock_async_transport.perform_request.call_args[1]["target"]
     assert target.split("?")[0] == "/s/ops" + path
+
+
+@pytest.mark.parametrize(
+    "name,_verb,_path,kwargs,_body,_params,_minimal,_cap",
+    CASES,
+    ids=[c[0] for c in CASES],
+)
+@pytest.mark.parametrize("validate", [True, False])
+async def test_validate_spaces_is_forwarded(
+    mock_async_transport,
+    name,
+    _verb,
+    _path,
+    kwargs,
+    _body,
+    _params,
+    _minimal,
+    _cap,
+    validate,
+):
+    mock_async_transport.perform_request.return_value = _response({})
+    client = AsyncKibana(_transport=mock_async_transport)
+    with patch.object(
+        AsyncAlertingV2Client, "_validate_space_exists", new_callable=AsyncMock
+    ) as exists:
+        await getattr(client.alerting_v2, name)(
+            **kwargs, space_id="ops", validate_spaces=validate
+        )
+    assert exists.await_args_list == ([call("ops")] if validate else [])
 
 
 @pytest.mark.parametrize("name,arg", ID_METHODS)

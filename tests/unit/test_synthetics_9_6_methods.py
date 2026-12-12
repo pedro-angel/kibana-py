@@ -16,6 +16,8 @@ from kibana._sync.client import Kibana
 from kibana._sync.client.synthetics import SyntheticsClient
 from kibana.exceptions import KibanaVersionError
 
+from .query_params import assert_query_params
+
 # (method, verb, path, every argument, expected body, expected query params,
 #  the required arguments alone, the capability the method is gated on)
 CASES = [
@@ -27,7 +29,7 @@ CASES = [
         {"monitors": [{"k": "v"}]},
         None,
         {"monitors": [{"k": "v"}]},
-        "synthetics.bulk_monitors",
+        "synthetics.bulk_create_monitors",
     ),
     (
         "bulk_update_monitors",
@@ -37,7 +39,7 @@ CASES = [
         {"updates": [{"k": "v"}]},
         None,
         {"updates": [{"k": "v"}]},
-        "synthetics.bulk_monitors",
+        None,
     ),
 ]
 
@@ -80,7 +82,9 @@ def test_namespace_is_wired(client):
     assert isinstance(client.synthetics, SyntheticsClient)
 
 
-def test_every_method_has_a_case():
+def test_every_case_names_a_method():
+    # The namespace predates these cases; its older methods are tested elsewhere,
+    # so this checks only that no case names a method that does not exist.
     public = {
         name
         for name in dir(SyntheticsClient)
@@ -102,10 +106,7 @@ def test_sends_the_documented_request(
     assert call[1]["method"] == verb
     assert call[1]["target"].split("?")[0] == path
     assert call[1].get("body") == body
-    if params:
-        query = call[1]["target"].split("?", 1)[1]
-        for key in params:
-            assert f"{key}=" in query
+    assert_query_params(call[1]["target"], params)
 
 
 @pytest.mark.parametrize(
@@ -164,6 +165,24 @@ def test_sent_on_a_line_with_the_api(
     client, mock_transport, name, _verb, path, _kwargs, _body, _params, minimal, _cap
 ):
     _on_version(mock_transport, STATUS_NEW)
+    getattr(client.synthetics, name)(**minimal)
+    sent = _api_calls(mock_transport)
+    assert [call[1]["target"].split("?")[0] for call in sent] == [path]
+
+
+UNGATED = [case for case in CASES if not case[7]]
+
+
+@pytest.mark.parametrize(
+    "name,_verb,path,_kwargs,_body,_params,minimal,_cap",
+    UNGATED,
+    ids=[c[0] for c in UNGATED],
+)
+def test_ungated_method_is_sent_on_the_oldest_line(
+    client, mock_transport, name, _verb, path, _kwargs, _body, _params, minimal, _cap
+):
+    # bulk_update_monitors routes on 9.5 (measured on 9.5.7), so it is not gated.
+    _on_version(mock_transport, STATUS_OLD)
     getattr(client.synthetics, name)(**minimal)
     sent = _api_calls(mock_transport)
     assert [call[1]["target"].split("?")[0] for call in sent] == [path]

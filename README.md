@@ -143,7 +143,7 @@ This is not every endpoint Kibana publishes. Compared with the Kibana 9.6.0 Open
 | `client.visualizations` | Visualizations (Lens) HTTP API | 5 | Tech preview |
 | `client.agent_builder` | Agent Builder (agents, tools, converse, MCP, A2A) | 37 | GA¹ |
 | `client.alerting` | Alerting (`alerting.rule.*`, `alerting.backfill.*`, health, rule types, alert snooze, query inspector) | 24 | GA |
-| `client.alerting_v2` | Alerting v2 (ES\|QL rules, action policies, alert actions, execution history; Kibana 9.6+) | 50 | GA |
+| `client.alerting_v2` | Alerting v2 (ES\|QL rules, action policies, alert actions, execution history; Kibana 9.6+) | 50 | GA⁴ |
 | `client.apm` | APM (agent configuration, agent keys, annotations, source maps) | 14 | GA |
 | `client.cases` | Cases (cases, comments, files, configuration, activity, attachments, field definitions, templates) | 40 | GA¹ |
 | `client.connectors` | Connectors (formerly "actions"; `client.actions` is a deprecated alias) | 9 | GA |
@@ -179,7 +179,7 @@ This is not every endpoint Kibana publishes. Compared with the Kibana 9.6.0 Open
 | `client.fleet_policies` | Agent policies, package policies, agentless policies | 23 | GA |
 | `client.fleet_epm` | Elastic Package Manager (integrations, installs, assets, custom integrations, namespace customization) | 38 | GA |
 | `client.fleet_outputs` | Outputs, Fleet Server hosts, proxies, download sources, cloud connectors | 29 | GA |
-| `client.fleet_enrollment` | Enrollment keys, service/logstash tokens, uninstall tokens, signing, kubernetes | 13 | GA |
+| `client.fleet_enrollment` | Enrollment keys (incl. bulk delete), service/logstash tokens, uninstall tokens (incl. rotation), signing, kubernetes | 13 | GA |
 
 ### Security Solution (9 namespaces, 211 endpoints)
 
@@ -200,6 +200,8 @@ This is not every endpoint Kibana publishes. Compared with the Kibana 9.6.0 Open
 ² Most single-object and bulk saved-object CRUD endpoints are deprecated by Kibana 9.4 in favor of the type-specific APIs (dashboards, data views, ...) and the export/import APIs; the client methods carry deprecation notes with replacements.
 
 ³ Entity analytics spans several maturity levels in Kibana 9.4: asset-criticality endpoints are deprecated (superseded by the entity store), watchlists and privileged-user monitoring are technical preview, and the risk-score engine and entity store are GA. Method docstrings note the per-endpoint state and any live-server behavior that differs from the OpenAPI spec.
+
+⁴ Alerting v2 action policy writes (create, update, put, enable and bulk enable) need an Enterprise license; every other Alerting v2 endpoint, action policy reads and maintenance included, works on Basic.
 
 For detailed API documentation, see the [API Reference](https://kibana-py.readthedocs.io/en/latest/api-reference/index.html).
 
@@ -348,7 +350,7 @@ reads like a missing stream or a `400` about a field you did not know was contes
 | `fleet.get_data_streams_data()` | 9.6.x | 9.6.x |
 | `fleet_agents.restart()`, `fleet_agents.bulk_restart()` | 9.6.x | 9.6.x |
 | `fleet_enrollment.rotate_uninstall_token()` | 9.6.x | 9.6.x |
-| `synthetics.bulk_create_monitors()`, `synthetics.bulk_update_monitors()` | 9.6.x | 9.6.x |
+| `synthetics.bulk_create_monitors()` (`bulk_update_monitors()` works on 9.5 too) | 9.6.x | 9.6.x |
 | `entity_analytics.enable_entity_store_history_snapshot()`, `entity_analytics.disable_entity_store_history_snapshot()` | 9.6.x | 9.6.x |
 | `streams.generate_significant_events()` | 9.4.x | none |
 | `streams.preview_significant_events()` | 9.4.x | none |
