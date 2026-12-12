@@ -1129,6 +1129,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
             ObjectApiResponse with the new pack.
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1166,6 +1167,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
             ObjectApiResponse with the new saved query.
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1288,6 +1290,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
             ObjectApiResponse with the action results.
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1357,6 +1360,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
             ObjectApiResponse with the result rows.
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.

@@ -1556,6 +1556,7 @@ class CasesClient(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1630,6 +1631,8 @@ class CasesClient(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
@@ -1691,6 +1694,7 @@ class CasesClient(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1763,6 +1767,8 @@ class CasesClient(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
@@ -1830,6 +1836,7 @@ class CasesClient(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1880,6 +1887,7 @@ class CasesClient(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
             NotFoundError: If the case does not exist or has no attachments
                 (Kibana answers 404 for an empty case).
             BadRequestError: If Kibana rejects the request.
@@ -2016,6 +2024,8 @@ class CasesClient(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             ValueError: If a required parameter is empty.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -2076,6 +2086,7 @@ class CasesClient(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -2140,6 +2151,8 @@ class CasesClient(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
@@ -2205,6 +2218,9 @@ class CasesClient(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -2293,6 +2309,7 @@ class CasesClient(NamespaceClient):
             ObjectApiResponse with ``fields``.
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -2418,6 +2435,8 @@ class CasesClient(NamespaceClient):
             ObjectApiResponse with the template.
 
         Raises:
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             ValueError: If a required parameter is empty.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -2472,6 +2491,7 @@ class CasesClient(NamespaceClient):
             ObjectApiResponse with the template.
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -2532,6 +2552,8 @@ class CasesClient(NamespaceClient):
             ObjectApiResponse with the template.
 
         Raises:
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
@@ -2589,6 +2611,7 @@ class CasesClient(NamespaceClient):
             ObjectApiResponse with an empty body (HTTP 204).
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.

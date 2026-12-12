@@ -37,7 +37,7 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
     Every endpoint is space-aware: pass ``space_id`` to target a space.
 
     Example:
-        >>> rule = client.alerting_v2.create_rule(
+        >>> rule = await client.alerting_v2.create_rule(
         ...     kind="alert",
         ...     metadata={"name": "Host CPU high"},
         ...     query={
@@ -48,7 +48,7 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         ...     no_data={"strategy": "keep_last"},
         ...     recovery={"strategy": "no_breach"},
         ... )
-        >>> client.alerting_v2.disable_rule(id=rule.body["id"])
+        >>> await client.alerting_v2.disable_rule(id=rule.body["id"])
     """
 
     def __init__(
