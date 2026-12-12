@@ -289,6 +289,13 @@ def test_history_passes_comma_separated_strings_through(client, mock_transport):
     }
 
 
+@pytest.mark.parametrize("empty", [[], ""])
+def test_history_sends_no_filter_for_an_empty_value(client, mock_transport, empty):
+    client.osquery.get_history(user_ids=empty, source_filters=empty)
+    target = mock_transport.perform_request.call_args[1]["target"]
+    assert "?" not in target
+
+
 @pytest.mark.parametrize(
     "name,suffix",
     [
