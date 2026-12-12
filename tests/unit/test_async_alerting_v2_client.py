@@ -8,7 +8,6 @@ is covered by tests/integration/test_alerting_v2_integration.py.
 from __future__ import annotations
 
 from unittest.mock import Mock
-from urllib.parse import parse_qs
 
 import pytest
 from elastic_transport import ObjectApiResponse
@@ -16,6 +15,8 @@ from elastic_transport import ObjectApiResponse
 from kibana._async.client import AsyncKibana
 from kibana._async.client.alerting_v2 import AsyncAlertingV2Client
 from kibana.exceptions import KibanaVersionError
+
+from .query_params import assert_query_params
 
 # (method, verb, path, every argument, expected body, expected query params,
 #  the required arguments alone, the capability the method is gated on)
@@ -799,13 +800,7 @@ async def test_sends_the_documented_request(
     assert call[1]["method"] == verb
     assert call[1]["target"].split("?")[0] == path
     assert call[1].get("body") == body
-    if params:
-        query = call[1]["target"].split("?", 1)[1]
-        expected = {
-            key: [str(v) for v in value] if isinstance(value, list) else [str(value)]
-            for key, value in params.items()
-        }
-        assert parse_qs(query) == expected
+    assert_query_params(call[1]["target"], params)
 
 
 @pytest.mark.parametrize(

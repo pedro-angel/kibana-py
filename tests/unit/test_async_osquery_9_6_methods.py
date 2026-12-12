@@ -16,6 +16,8 @@ from elastic_transport import ObjectApiResponse
 from kibana._async.client import AsyncKibana
 from kibana._async.client.osquery import AsyncOsqueryClient
 
+from .query_params import assert_query_params
+
 # (method, verb, path, every argument, expected body, expected query params,
 #  the required arguments alone, the capability the method is gated on)
 CASES = [
@@ -199,7 +201,9 @@ def test_namespace_is_wired(client):
     assert isinstance(client.osquery, AsyncOsqueryClient)
 
 
-def test_every_method_has_a_case():
+def test_every_case_names_a_method():
+    # The namespace predates these cases; its older methods are tested elsewhere,
+    # so this checks only that no case names a method that does not exist.
     public = {
         name
         for name in dir(AsyncOsqueryClient)
@@ -221,10 +225,7 @@ async def test_sends_the_documented_request(
     assert call[1]["method"] == verb
     assert call[1]["target"].split("?")[0] == path
     assert call[1].get("body") == body
-    if params:
-        query = call[1]["target"].split("?", 1)[1]
-        for key in params:
-            assert f"{key}=" in query
+    assert_query_params(call[1]["target"], params)
 
 
 @pytest.mark.parametrize(
