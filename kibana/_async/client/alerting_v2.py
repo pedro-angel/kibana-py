@@ -656,6 +656,8 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ConflictError: If the rule is already running (``RULE_ALREADY_RUNNING``),
+                which happens right after it is created or enabled.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.

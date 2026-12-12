@@ -9,12 +9,13 @@ Alerting v2 is usable on a Basic license (probed on 9.6.0 with
 ``POST _license/start_basic``), so nothing here depends on the stack's trial.
 """
 
+import time
 import uuid
 
 import pytest
 
 from kibana._compat import capability_available
-from kibana.exceptions import KibanaVersionError, NotFoundError
+from kibana.exceptions import ConflictError, KibanaVersionError, NotFoundError
 
 from .utils import (
     create_test_async_kibana_client,
@@ -76,6 +77,22 @@ def _rule_args(tag: str, name: str) -> dict:
     }
 
 
+def _run_when_idle(v2, rule_id: str, timeout: float = 60.0):
+    """Run a rule, waiting out the execution Kibana starts when a rule is enabled.
+
+    Enabling a rule schedules a run at once; run_rule during it answers 409
+    RULE_ALREADY_RUNNING, so retry until that run ends.
+    """
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            return v2.run_rule(id=rule_id)
+        except ConflictError:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(1)
+
+
 def _delete_rule(v2, rule_id: str, space_id: str | None = None) -> None:
     try:
         v2.delete_rule(id=rule_id, space_id=space_id)
@@ -113,7 +130,7 @@ class TestRules:
             assert v2.disable_rule(id=rule_id).body["enabled"] is False
             assert v2.enable_rule(id=rule_id).body["enabled"] is True
 
-            ran = v2.run_rule(id=rule_id)
+            ran = _run_when_idle(v2, rule_id)
             assert ran.meta.status == 202
 
             history = v2.get_rule_execution_history(
