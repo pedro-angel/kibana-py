@@ -14,8 +14,10 @@ resources:
   one at a time or in bulk.
 
 .. note::
-   Alerting v2 is generally available in Kibana 9.6 and works on a free Basic
-   license. Against a Kibana 9.5 server every method raises
+   Alerting v2 is generally available in Kibana 9.6. Rules, alerts and
+   reading action policies work on a free Basic license; creating or
+   changing an action policy needs an Enterprise license (Kibana answers 403
+   below it). Against a Kibana 9.5 server every method raises
    :class:`~kibana.KibanaVersionError` before sending anything.
 
 Every method accepts an optional ``space_id``.
