@@ -29,7 +29,7 @@ CASES = [
         {"force": True},
         None,
         {"agent_id": "agent_id 1/x"},
-        "fleet_agents.restart",
+        "fleet_agents.restarts",
     ),
     (
         "bulk_restart",
@@ -39,7 +39,7 @@ CASES = [
         {"agents": "u_1", "batchSize": 2, "force": True, "includeInactive": True},
         None,
         {"agents": "u_1"},
-        "fleet_agents.restart",
+        "fleet_agents.restarts",
     ),
     (
         "remove_collector",

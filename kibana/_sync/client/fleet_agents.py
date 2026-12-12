@@ -1950,6 +1950,9 @@ class FleetAgentsClient(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1958,7 +1961,7 @@ class FleetAgentsClient(NamespaceClient):
         if not agent_id:
             raise ValueError("Parameter 'agent_id' is required")
         self._require_capability(
-            "fleet_agents.restart",
+            "fleet_agents.restarts",
             _FLEET_AGENTS_96_HINT,
         )
         body: dict[str, Any] = {}
@@ -2016,7 +2019,7 @@ class FleetAgentsClient(NamespaceClient):
         if not agents:
             raise ValueError("Parameter 'agents' is required")
         self._require_capability(
-            "fleet_agents.restart",
+            "fleet_agents.restarts",
             _FLEET_AGENTS_96_HINT,
         )
         body: dict[str, Any] = {"agents": agents}
@@ -2058,6 +2061,7 @@ class FleetAgentsClient(NamespaceClient):
             ObjectApiResponse with the result.
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.

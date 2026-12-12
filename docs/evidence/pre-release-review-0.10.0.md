@@ -37,7 +37,7 @@ was sent with curl as `elastic`; a route Kibana does not have answers the generi
 | `GET /api/fleet/data_streams/data` | 404 route not found | 9.6-only, right |
 | `POST /api/fleet/uninstall_tokens/x/rotate` | 404 route not found | 9.6-only, right |
 
-Two readings to keep:
+Three readings to keep:
 
 1. The 9.6.0 spec marks the Synthetics bulk update "Added in 9.5.0", the 9.5.7 spec does
    not list it, and 9.5.7 routes it. The live answer wins; the gate now covers only the

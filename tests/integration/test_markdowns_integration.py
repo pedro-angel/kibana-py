@@ -111,9 +111,11 @@ class TestLifecycle:
             with pytest.raises(NotFoundError):
                 api.get(id=item_id)
         finally:
-            if item_id:
-                _delete(api, item_id, space_id=space_id)
-            kibana_client.spaces.delete(id=space_id)
+            try:
+                if item_id:
+                    _delete(api, item_id, space_id=space_id)
+            finally:
+                kibana_client.spaces.delete(id=space_id)
 
 
 class TestAsync:

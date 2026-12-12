@@ -86,8 +86,9 @@ SUPPORT_DECISIONS: tuple[tuple[str, str, str, str], ...] = (
 #: Keyed by ``"<namespace>.<method>"``, or by a bare ``"<namespace>"`` that gates
 #: every method of a namespace Kibana added whole (``alerting_v2``); the value is
 #: the tuple of lines where the endpoint is actually routed, measured live rather than read from release notes
-#: (see ``docs/evidence/multi-version-9.4.5-9.5.2.md`` and
-#: ``docs/evidence/multi-version-9.5.7-9.6.0.md``). A line named here can be one
+#: (see ``docs/evidence/multi-version-9.4.5-9.5.2.md``,
+#: ``docs/evidence/multi-version-9.5.7-9.6.0.md`` and, for the rows of the
+#: endpoints 9.6 added, ``docs/evidence/pre-release-review-0.10.0.md``). A line named here can be one
 #: that has since left :data:`SUPPORTED_VERSIONS`: the row is still what was
 #: measured, and it is what tells a caller on a supported line where the
 #: capability last existed.
@@ -131,7 +132,7 @@ CAPABILITIES: dict[str, tuple[str, ...]] = {
     "cases.attachments": ("9.6",),
     "cases.field_definitions": ("9.6",),
     "fleet.get_data_streams_data": ("9.6",),
-    "fleet_agents.restart": ("9.6",),
+    "fleet_agents.restarts": ("9.6",),
     "fleet_enrollment.rotate_uninstall_token": ("9.6",),
     "synthetics.bulk_create_monitors": ("9.6",),
     "entity_analytics.history_snapshot": ("9.6",),

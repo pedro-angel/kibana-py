@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from elastic_transport import ObjectApiResponse
+from elastic_transport import ApiResponse, ObjectApiResponse
 
 from kibana._async.client.utils import AsyncNamespaceClient, _quote
 
@@ -1129,6 +1129,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
             ObjectApiResponse with the new pack.
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1166,6 +1167,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
             ObjectApiResponse with the new saved query.
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1193,7 +1195,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
         kuery: str | None = None,
         space_id: str | None = None,
         validate_spaces: bool | None = None,
-    ) -> ObjectApiResponse[Any]:
+    ) -> ApiResponse[Any]:
         """Export the results of a live query.
 
         ``POST /api/osquery/live_queries/{id}/results/{actionId}/_export``
@@ -1288,6 +1290,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
             ObjectApiResponse with the action results.
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1357,6 +1360,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
             ObjectApiResponse with the result rows.
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1401,7 +1405,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
         kuery: str | None = None,
         space_id: str | None = None,
         validate_spaces: bool | None = None,
-    ) -> ObjectApiResponse[Any]:
+    ) -> ApiResponse[Any]:
         """Export the results of one scheduled query execution.
 
         ``POST /api/osquery/scheduled_results/{scheduleId}/{executionCount}/_export``

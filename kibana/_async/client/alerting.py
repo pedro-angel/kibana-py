@@ -794,6 +794,7 @@ class AsyncRulesClient(AsyncNamespaceClient):
             ObjectApiResponse with an empty body (HTTP 204).
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -850,6 +851,7 @@ class AsyncRulesClient(AsyncNamespaceClient):
             ObjectApiResponse with an empty body (HTTP 204).
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -898,6 +900,7 @@ class AsyncRulesClient(AsyncNamespaceClient):
             ObjectApiResponse with the rule's query.
 
         Raises:
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
