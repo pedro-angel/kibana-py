@@ -166,6 +166,7 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -351,6 +352,8 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
@@ -437,11 +440,9 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
             grouping: Alert grouping, for example ``{"fields":
                 ["host.name"]}``.
             no_data: Behavior when the query returns no data, for example
-                ``{"strategy": "keep_last"}``. Kibana requires it, with
-                ``recovery``, when ``kind`` is ``"alert"``.
+                ``{"strategy": "keep_last"}``.
             recovery: Recovery strategy, for example ``{"strategy":
-                "no_breach"}``. Kibana requires it, with ``no_data``, when
-                ``kind`` is ``"alert"``.
+                "no_breach"}``.
             state_transition: Counts needed to move between pending, active
                 and recovering.
             time_field: Time field the lookback window applies to (default
@@ -456,6 +457,9 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -521,6 +525,7 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -566,6 +571,9 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -613,6 +621,9 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -661,6 +672,7 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
             ConflictError: If the rule is already running (``RULE_ALREADY_RUNNING``),
                 which happens right after it is created or enabled.
             NotFoundError: If the resource does not exist.
@@ -1418,6 +1430,7 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1557,6 +1570,8 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
@@ -1641,6 +1656,9 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1703,6 +1721,7 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1751,6 +1770,9 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1799,6 +1821,9 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1849,6 +1874,8 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
@@ -1902,6 +1929,9 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -1950,6 +1980,9 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -2400,6 +2433,9 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -2449,6 +2485,9 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ValueError: If a required parameter is empty.
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
@@ -2500,6 +2539,8 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
@@ -2554,6 +2595,8 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
@@ -2609,6 +2652,8 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.
@@ -2662,6 +2707,8 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
+            ConflictError: If the change conflicts with the current state
+                (HTTP 409).
             ValueError: If a required parameter is empty.
             NotFoundError: If the resource does not exist.
             BadRequestError: If Kibana rejects the request.

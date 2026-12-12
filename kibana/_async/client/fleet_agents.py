@@ -1951,7 +1951,7 @@ class AsyncFleetAgentsClient(AsyncNamespaceClient):
         if not agent_id:
             raise ValueError("Parameter 'agent_id' is required")
         await self._require_capability(
-            "fleet_agents.restart",
+            "fleet_agents.restarts",
             _FLEET_AGENTS_96_HINT,
         )
         body: dict[str, Any] = {}
@@ -2010,7 +2010,7 @@ class AsyncFleetAgentsClient(AsyncNamespaceClient):
         if not agents:
             raise ValueError("Parameter 'agents' is required")
         await self._require_capability(
-            "fleet_agents.restart",
+            "fleet_agents.restarts",
             _FLEET_AGENTS_96_HINT,
         )
         body: dict[str, Any] = {"agents": agents}

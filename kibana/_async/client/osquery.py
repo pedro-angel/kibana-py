@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from elastic_transport import ObjectApiResponse
+from elastic_transport import ApiResponse, ObjectApiResponse
 
 from kibana._async.client.utils import AsyncNamespaceClient, _quote
 
@@ -1193,7 +1193,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
         kuery: str | None = None,
         space_id: str | None = None,
         validate_spaces: bool | None = None,
-    ) -> ObjectApiResponse[Any]:
+    ) -> ApiResponse[Any]:
         """Export the results of a live query.
 
         ``POST /api/osquery/live_queries/{id}/results/{actionId}/_export``
@@ -1401,7 +1401,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
         kuery: str | None = None,
         space_id: str | None = None,
         validate_spaces: bool | None = None,
-    ) -> ObjectApiResponse[Any]:
+    ) -> ApiResponse[Any]:
         """Export the results of one scheduled query execution.
 
         ``POST /api/osquery/scheduled_results/{scheduleId}/{executionCount}/_export``
