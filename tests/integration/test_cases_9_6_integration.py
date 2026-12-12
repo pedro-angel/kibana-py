@@ -197,9 +197,11 @@ class TestAsync:
                 data={"content": "async"},
             )
         ).body
-        listed = (await cases.find_attachments(case_id=case_id)).body["data"]
-        assert [a["id"] for a in listed] == [created["id"]]
-        await cases.delete_attachment(case_id=case_id, attachment_id=created["id"])
+        try:
+            listed = (await cases.find_attachments(case_id=case_id)).body["data"]
+            assert [a["id"] for a in listed] == [created["id"]]
+        finally:
+            await cases.delete_attachment(case_id=case_id, attachment_id=created["id"])
 
 
 class TestRefusedWithout:

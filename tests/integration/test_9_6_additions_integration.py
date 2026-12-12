@@ -14,6 +14,7 @@ those methods are driven down the answer Kibana gives in that state.
 import uuid
 
 import pytest
+from elastic_transport import TextApiResponse
 
 from kibana._compat import capability_available
 from kibana.exceptions import BadRequestError, KibanaVersionError, NotFoundError
@@ -198,9 +199,11 @@ class TestOsquery:
             assert copy["data"]["id"] == f"{name}_copy"
             assert copy["data"]["query"] == "select 1;"
         finally:
-            osq.delete_saved_query(id=original["data"]["saved_object_id"])
-            if copy:
-                osq.delete_saved_query(id=copy["data"]["saved_object_id"])
+            try:
+                if copy:
+                    osq.delete_saved_query(id=copy["data"]["saved_object_id"])
+            finally:
+                osq.delete_saved_query(id=original["data"]["saved_object_id"])
 
     def test_copy_pack_and_scheduled_results(self, kibana_client, name):
         osq = kibana_client.osquery
@@ -224,10 +227,14 @@ class TestOsquery:
                 schedule_id=schedule_id, execution_count="1", format="csv"
             )
             assert exported.meta.status == 200
+            # CSV comes back as text, not parsed JSON.
+            assert isinstance(exported, TextApiResponse)
         finally:
-            osq.delete_pack(id=original["data"]["saved_object_id"])
-            if copy:
-                osq.delete_pack(id=copy["data"]["saved_object_id"])
+            try:
+                if copy:
+                    osq.delete_pack(id=copy["data"]["saved_object_id"])
+            finally:
+                osq.delete_pack(id=original["data"]["saved_object_id"])
 
     def test_export_of_a_missing_live_query(self, kibana_client):
         with pytest.raises(NotFoundError):

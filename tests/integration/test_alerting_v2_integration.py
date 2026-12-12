@@ -88,13 +88,17 @@ def _run_when_idle(v2, rule_id: str, timeout: float = 60.0):
     """Run a rule, waiting out the execution Kibana starts when a rule is enabled.
 
     Enabling a rule schedules a run at once; run_rule during it answers 409
-    RULE_ALREADY_RUNNING, so retry until that run ends.
+    RULE_ALREADY_RUNNING, so retry until that run ends. Any other conflict is a
+    real failure and is raised at once.
     """
     deadline = time.monotonic() + timeout
     while True:
         try:
             return v2.run_rule(id=rule_id)
-        except ConflictError:
+        except ConflictError as exc:
+            body = exc.body if isinstance(exc.body, dict) else {}
+            if body.get("code") != "RULE_ALREADY_RUNNING":
+                raise
             if time.monotonic() > deadline:
                 raise
             time.sleep(1)
@@ -104,9 +108,11 @@ def _needs_enterprise(write):
     """Run an action-policy write; skip when the license is below Enterprise.
 
     Kibana 9.6 answers 403 "Action policies require an active enterprise
-    license" to create, update, put and enable below Enterprise; reading,
-    disabling, snoozing, deleting and key rotation work on any license.
-    ``TestActionPolicyLicense`` covers both sides.
+    license" to create, update, put, enable and bulk enable below Enterprise;
+    reading, disabling, snoozing, deleting and key rotation work on any license
+    (measured on Basic 9.6.0 against an existing policy; see
+    docs/evidence/pre-release-review-0.10.0.md). ``TestActionPolicyLicense``
+    covers both sides where a Basic stack can reach them.
     """
     try:
         return write()
@@ -242,9 +248,11 @@ class TestRules:
             with pytest.raises(NotFoundError):
                 v2.get_rule(id=rule_id)
         finally:
-            if rule_id:
-                _delete_rule(v2, rule_id, space_id=space_id)
-            kibana_client.spaces.delete(id=space_id)
+            try:
+                if rule_id:
+                    _delete_rule(v2, rule_id, space_id=space_id)
+            finally:
+                kibana_client.spaces.delete(id=space_id)
 
 
 class TestActionPolicies:
@@ -311,7 +319,8 @@ class TestActionPolicies:
                 v2.bulk_enable_action_policies(ids=ids),
                 v2.bulk_update_action_policies_api_key(ids=ids),
             ):
-                assert result.body == {"affected_count": 1, "errors": []}
+                assert result.body["affected_count"] == 1
+                assert result.body["errors"] == []
             assert v2.bulk_delete_action_policies(ids=ids).body["affected_count"] == 1
         finally:
             _delete_policy(v2, policy_id)

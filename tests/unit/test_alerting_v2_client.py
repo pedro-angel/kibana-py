@@ -7,7 +7,7 @@ is covered by tests/integration/test_alerting_v2_integration.py.
 
 from __future__ import annotations
 
-from unittest.mock import Mock
+from unittest.mock import Mock, call, patch
 
 import pytest
 from elastic_transport import ObjectApiResponse
@@ -830,6 +830,24 @@ def test_space_id_prefixes_the_path(
     getattr(client.alerting_v2, name)(**kwargs, space_id="ops", validate_spaces=False)
     target = mock_transport.perform_request.call_args[1]["target"]
     assert target.split("?")[0] == "/s/ops" + path
+
+
+@pytest.mark.parametrize(
+    "name,_verb,_path,kwargs,_body,_params,_minimal,_cap",
+    CASES,
+    ids=[c[0] for c in CASES],
+)
+@pytest.mark.parametrize("validate", [True, False])
+def test_validate_spaces_is_forwarded(
+    mock_transport, name, _verb, _path, kwargs, _body, _params, _minimal, _cap, validate
+):
+    mock_transport.perform_request.return_value = _response({})
+    client = Kibana(_transport=mock_transport)
+    with patch.object(AlertingV2Client, "_validate_space_exists") as exists:
+        getattr(client.alerting_v2, name)(
+            **kwargs, space_id="ops", validate_spaces=validate
+        )
+    assert exists.call_args_list == ([call("ops")] if validate else [])
 
 
 @pytest.mark.parametrize("name,arg", ID_METHODS)
