@@ -27,9 +27,10 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
     - **Rules** run an ES|QL query on a schedule and raise alerts when it
       breaches.
     - **Action policies** match alerts (by tag, rule, and so on) and send
-      them to destinations, with grouping, throttling and snoozing. Any
-      license can list and read them; creating or changing one needs an
-      Enterprise license.
+      them to destinations, with grouping, throttling and snoozing. Creating,
+      updating, replacing or enabling one needs an Enterprise license;
+      reading, disabling, snoozing, deleting and rotating its API key work
+      on any license.
     - **Alerts** can be acknowledged, activated or deactivated, assigned and
       tagged, one at a time or in bulk.
 
@@ -1682,10 +1683,10 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
 
         ``DELETE /api/alerting/v2/action_policies/{id}``
 
-        Kibana 9.6 and later; generally available, but it needs an Enterprise
-        license: below that Kibana answers 403 (AuthorizationException). On a
-        supported line without it (9.5) the call is refused with
-        KibanaVersionError before anything is sent.
+        Kibana 9.6 and later; generally available and usable on any license,
+        so existing policies can still be maintained after an Enterprise
+        license lapses. On a supported line without it (9.5) the call is
+        refused with KibanaVersionError before anything is sent.
 
         Args:
             id: The action policy identifier.
@@ -1778,10 +1779,10 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
 
         ``POST /api/alerting/v2/action_policies/{id}/_disable``
 
-        Kibana 9.6 and later; generally available, but it needs an Enterprise
-        license: below that Kibana answers 403 (AuthorizationException). On a
-        supported line without it (9.5) the call is refused with
-        KibanaVersionError before anything is sent.
+        Kibana 9.6 and later; generally available and usable on any license,
+        so existing policies can still be maintained after an Enterprise
+        license lapses. On a supported line without it (9.5) the call is
+        refused with KibanaVersionError before anything is sent.
 
         Args:
             id: The action policy identifier.
@@ -1827,10 +1828,10 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
 
         ``POST /api/alerting/v2/action_policies/{id}/_snooze``
 
-        Kibana 9.6 and later; generally available, but it needs an Enterprise
-        license: below that Kibana answers 403 (AuthorizationException). On a
-        supported line without it (9.5) the call is refused with
-        KibanaVersionError before anything is sent.
+        Kibana 9.6 and later; generally available and usable on any license,
+        so existing policies can still be maintained after an Enterprise
+        license lapses. On a supported line without it (9.5) the call is
+        refused with KibanaVersionError before anything is sent.
 
         Args:
             id: The action policy identifier.
@@ -1881,10 +1882,10 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
 
         ``POST /api/alerting/v2/action_policies/{id}/_unsnooze``
 
-        Kibana 9.6 and later; generally available, but it needs an Enterprise
-        license: below that Kibana answers 403 (AuthorizationException). On a
-        supported line without it (9.5) the call is refused with
-        KibanaVersionError before anything is sent.
+        Kibana 9.6 and later; generally available and usable on any license,
+        so existing policies can still be maintained after an Enterprise
+        license lapses. On a supported line without it (9.5) the call is
+        refused with KibanaVersionError before anything is sent.
 
         Args:
             id: The action policy identifier.
@@ -1929,10 +1930,10 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
 
         ``POST /api/alerting/v2/action_policies/{id}/_update_api_key``
 
-        Kibana 9.6 and later; generally available, but it needs an Enterprise
-        license: below that Kibana answers 403 (AuthorizationException). On a
-        supported line without it (9.5) the call is refused with
-        KibanaVersionError before anything is sent.
+        Kibana 9.6 and later; generally available and usable on any license,
+        so existing policies can still be maintained after an Enterprise
+        license lapses. On a supported line without it (9.5) the call is
+        refused with KibanaVersionError before anything is sent.
 
         Args:
             id: The action policy identifier.
@@ -1977,10 +1978,10 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
 
         ``POST /api/alerting/v2/action_policies/_bulk_delete``
 
-        Kibana 9.6 and later; generally available, but it needs an Enterprise
-        license: below that Kibana answers 403 (AuthorizationException). On a
-        supported line without it (9.5) the call is refused with
-        KibanaVersionError before anything is sent.
+        Kibana 9.6 and later; generally available and usable on any license,
+        so existing policies can still be maintained after an Enterprise
+        license lapses. On a supported line without it (9.5) the call is
+        refused with KibanaVersionError before anything is sent.
 
         Args:
             ids: Identifiers to act on.
@@ -2081,10 +2082,10 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
 
         ``POST /api/alerting/v2/action_policies/_bulk_disable``
 
-        Kibana 9.6 and later; generally available, but it needs an Enterprise
-        license: below that Kibana answers 403 (AuthorizationException). On a
-        supported line without it (9.5) the call is refused with
-        KibanaVersionError before anything is sent.
+        Kibana 9.6 and later; generally available and usable on any license,
+        so existing policies can still be maintained after an Enterprise
+        license lapses. On a supported line without it (9.5) the call is
+        refused with KibanaVersionError before anything is sent.
 
         Args:
             ids: Identifiers to act on.
@@ -2134,10 +2135,10 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
 
         ``POST /api/alerting/v2/action_policies/_bulk_snooze``
 
-        Kibana 9.6 and later; generally available, but it needs an Enterprise
-        license: below that Kibana answers 403 (AuthorizationException). On a
-        supported line without it (9.5) the call is refused with
-        KibanaVersionError before anything is sent.
+        Kibana 9.6 and later; generally available and usable on any license,
+        so existing policies can still be maintained after an Enterprise
+        license lapses. On a supported line without it (9.5) the call is
+        refused with KibanaVersionError before anything is sent.
 
         Args:
             ids: Identifiers to act on.
@@ -2189,10 +2190,10 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
 
         ``POST /api/alerting/v2/action_policies/_bulk_unsnooze``
 
-        Kibana 9.6 and later; generally available, but it needs an Enterprise
-        license: below that Kibana answers 403 (AuthorizationException). On a
-        supported line without it (9.5) the call is refused with
-        KibanaVersionError before anything is sent.
+        Kibana 9.6 and later; generally available and usable on any license,
+        so existing policies can still be maintained after an Enterprise
+        license lapses. On a supported line without it (9.5) the call is
+        refused with KibanaVersionError before anything is sent.
 
         Args:
             ids: Identifiers to act on.
@@ -2241,10 +2242,10 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
 
         ``POST /api/alerting/v2/action_policies/_bulk_update_api_key``
 
-        Kibana 9.6 and later; generally available, but it needs an Enterprise
-        license: below that Kibana answers 403 (AuthorizationException). On a
-        supported line without it (9.5) the call is refused with
-        KibanaVersionError before anything is sent.
+        Kibana 9.6 and later; generally available and usable on any license,
+        so existing policies can still be maintained after an Enterprise
+        license lapses. On a supported line without it (9.5) the call is
+        refused with KibanaVersionError before anything is sent.
 
         Args:
             ids: Identifiers to act on.

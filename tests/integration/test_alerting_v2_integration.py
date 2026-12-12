@@ -5,8 +5,10 @@ refuses every method before sending; ``TestRefusedWithoutAlertingV2`` asserts th
 refusal there instead of skipping, so each supported line drives a real path. The
 other classes skip on such a line.
 
-Alerting v2 is usable on a Basic license (probed on 9.6.0 with
-``POST _license/start_basic``), so nothing here depends on the stack's trial.
+Rules and alerts work on a Basic license (probed on 9.6.0 with
+``POST _license/start_basic``). Creating, updating, replacing or enabling an
+action policy needs an Enterprise license, so the two policy write tests skip
+below it; ``TestActionPolicyLicense`` drives the license boundary itself.
 """
 
 import time
@@ -101,9 +103,10 @@ def _run_when_idle(v2, rule_id: str, timeout: float = 60.0):
 def _needs_enterprise(write):
     """Run an action-policy write; skip when the license is below Enterprise.
 
-    Kibana 9.6 lets any license list and read action policies, but creating or
-    changing one answers 403 "Action policies require an active enterprise
-    license". ``TestActionPolicyLicense`` covers that refusal.
+    Kibana 9.6 answers 403 "Action policies require an active enterprise
+    license" to create, update, put and enable below Enterprise; reading,
+    disabling, snoozing, deleting and key rotation work on any license.
+    ``TestActionPolicyLicense`` covers both sides.
     """
     try:
         return write()
@@ -319,6 +322,20 @@ class TestActionPolicyLicense:
         assert "items" in v2.list_action_policies().body
         history = v2.get_action_policy_execution_history().body
         assert {"items", "total"} <= set(history)
+
+    def test_maintenance_calls_are_not_license_gated(self, v2, tag):
+        """Delete, disable, snooze and key rotation reach the policy on any license."""
+        missing = f"{tag}-missing"
+        for call in (
+            lambda: v2.delete_action_policy(id=missing),
+            lambda: v2.disable_action_policy(id=missing),
+            lambda: v2.snooze_action_policy(
+                id=missing, snoozed_until="2099-01-01T00:00:00.000Z"
+            ),
+            lambda: v2.update_action_policy_api_key(id=missing),
+        ):
+            with pytest.raises(NotFoundError):
+                call()
 
     def test_writes_need_enterprise(self, v2, tag):
         try:
