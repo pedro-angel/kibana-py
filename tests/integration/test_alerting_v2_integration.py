@@ -5,8 +5,10 @@ refuses every method before sending; ``TestRefusedWithoutAlertingV2`` asserts th
 refusal there instead of skipping, so each supported line drives a real path. The
 other classes skip on such a line.
 
-Alerting v2 is usable on a Basic license (probed on 9.6.0 with
-``POST _license/start_basic``), so nothing here depends on the stack's trial.
+Rules and alerts work on a Basic license (probed on 9.6.0 with
+``POST _license/start_basic``). Creating, updating, replacing or enabling an
+action policy needs an Enterprise license, so the two policy write tests skip
+below it; ``TestActionPolicyLicense`` drives the license boundary itself.
 """
 
 import time
@@ -15,7 +17,12 @@ import uuid
 import pytest
 
 from kibana._compat import capability_available
-from kibana.exceptions import ConflictError, KibanaVersionError, NotFoundError
+from kibana.exceptions import (
+    AuthorizationException,
+    ConflictError,
+    KibanaVersionError,
+    NotFoundError,
+)
 
 from .utils import (
     create_test_async_kibana_client,
@@ -91,6 +98,22 @@ def _run_when_idle(v2, rule_id: str, timeout: float = 60.0):
             if time.monotonic() > deadline:
                 raise
             time.sleep(1)
+
+
+def _needs_enterprise(write):
+    """Run an action-policy write; skip when the license is below Enterprise.
+
+    Kibana 9.6 answers 403 "Action policies require an active enterprise
+    license" to create, update, put and enable below Enterprise; reading,
+    disabling, snoozing, deleting and key rotation work on any license.
+    ``TestActionPolicyLicense`` covers both sides.
+    """
+    try:
+        return write()
+    except AuthorizationException as exc:
+        if "enterprise license" in str(exc):
+            pytest.skip("Action policy writes need an Enterprise license")
+        raise
 
 
 def _delete_rule(v2, rule_id: str, space_id: str | None = None) -> None:
@@ -226,10 +249,12 @@ class TestRules:
 
 class TestActionPolicies:
     def test_action_policy_lifecycle(self, v2, tag):
-        created = v2.create_action_policy(
-            name=f"{tag} notify",
-            destinations=[{"type": "workflow", "id": f"{tag}-workflow"}],
-            matcher={"tags": [tag]},
+        created = _needs_enterprise(
+            lambda: v2.create_action_policy(
+                name=f"{tag} notify",
+                destinations=[{"type": "workflow", "id": f"{tag}-workflow"}],
+                matcher={"tags": [tag]},
+            )
         )
         policy_id = created.body["id"]
         try:
@@ -268,10 +293,12 @@ class TestActionPolicies:
     def test_bulk_action_policy_operations(self, v2, tag):
         policy_id = f"{tag}-ap"
         try:
-            stored = v2.put_action_policy(
-                id=policy_id,
-                name="put policy",
-                destinations=[{"type": "workflow", "id": f"{tag}-workflow"}],
+            stored = _needs_enterprise(
+                lambda: v2.put_action_policy(
+                    id=policy_id,
+                    name="put policy",
+                    destinations=[{"type": "workflow", "id": f"{tag}-workflow"}],
+                )
             )
             assert stored.body["id"] == policy_id
             ids = [policy_id]
@@ -288,6 +315,42 @@ class TestActionPolicies:
             assert v2.bulk_delete_action_policies(ids=ids).body["affected_count"] == 1
         finally:
             _delete_policy(v2, policy_id)
+
+
+class TestActionPolicyLicense:
+    def test_reads_work_on_any_license(self, v2):
+        assert "items" in v2.list_action_policies().body
+        history = v2.get_action_policy_execution_history().body
+        assert {"items", "total"} <= set(history)
+
+    def test_maintenance_calls_are_not_license_gated(self, v2, tag):
+        """Delete, disable, snooze and key rotation reach the policy on any license."""
+        missing = f"{tag}-missing"
+        for call in (
+            lambda: v2.delete_action_policy(id=missing),
+            lambda: v2.disable_action_policy(id=missing),
+            lambda: v2.snooze_action_policy(
+                id=missing, snoozed_until="2099-01-01T00:00:00.000Z"
+            ),
+            lambda: v2.update_action_policy_api_key(id=missing),
+        ):
+            with pytest.raises(NotFoundError):
+                call()
+
+    def test_writes_need_enterprise(self, v2, tag):
+        try:
+            created = v2.create_action_policy(
+                name=f"{tag} license",
+                destinations=[{"type": "workflow", "id": f"{tag}-workflow"}],
+            )
+        except AuthorizationException as exc:
+            assert exc.meta.status == 403
+            assert "enterprise license" in str(exc)
+            return
+        _delete_policy(v2, created.body["id"])
+        pytest.skip(
+            "This stack has an Enterprise-level license; the refusal is not reachable"
+        )
 
 
 class TestAlerts:
