@@ -1040,8 +1040,8 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
         page_size: int | None = None,
         next_page: str | None = None,
         kuery: str | None = None,
-        user_ids: list[str] | None = None,
-        source_filters: list[str] | None = None,
+        user_ids: str | list[str] | None = None,
+        source_filters: str | list[str] | None = None,
         start_date: str | None = None,
         end_date: str | None = None,
         space_id: str | None = None,
@@ -1057,8 +1057,10 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
             page_size: Results per page.
             next_page: Cursor from the previous page.
             kuery: KQL filter.
-            user_ids: Only queries run by these users.
-            source_filters: Only these sources (live, scheduled, ...).
+            user_ids: Only queries run by these users: a list, or a
+                comma-separated string. Sent as one comma-separated value.
+            source_filters: Only these sources (live, scheduled, ...): a list,
+                or a comma-separated string. Sent as one comma-separated value.
             start_date: Start of the time range.
             end_date: End of the time range.
             space_id: Optional space ID to scope the operation to.
@@ -1081,9 +1083,15 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
         if kuery is not None:
             params["kuery"] = kuery
         if user_ids is not None:
-            params["userIds"] = user_ids
+            params["userIds"] = (
+                user_ids if isinstance(user_ids, str) else ",".join(user_ids)
+            )
         if source_filters is not None:
-            params["sourceFilters"] = source_filters
+            params["sourceFilters"] = (
+                source_filters
+                if isinstance(source_filters, str)
+                else ",".join(source_filters)
+            )
         if start_date is not None:
             params["startDate"] = start_date
         if end_date is not None:
@@ -1203,7 +1211,9 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
                 operation.
 
         Returns:
-            ObjectApiResponse with the exported results.
+            The exported results: an ObjectApiResponse for ``format="json"``,
+            a TextApiResponse for ``"csv"`` and a ListApiResponse for
+            ``"ndjson"``.
 
         Raises:
             ValueError: If a required parameter is empty.
@@ -1244,7 +1254,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
         self,
         *,
         schedule_id: str,
-        execution_count: str,
+        execution_count: int | str,
         kuery: str | None = None,
         page: int | None = None,
         page_size: int | None = None,
@@ -1283,7 +1293,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
         """
         if not schedule_id:
             raise ValueError("Parameter 'schedule_id' is required")
-        if not execution_count:
+        if execution_count is None or execution_count == "":
             raise ValueError("Parameter 'execution_count' is required")
         params: dict[str, Any] = {}
         if kuery is not None:
@@ -1298,7 +1308,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
             params["sortOrder"] = sort_order
         await self._maybe_validate_space(space_id, validate_spaces)
         path = self._build_space_path(
-            f"/api/osquery/scheduled_results/{_quote(schedule_id)}/{_quote(execution_count)}",
+            f"/api/osquery/scheduled_results/{_quote(schedule_id)}/{_quote(str(execution_count))}",
             space_id,
         )
         return await self.perform_request(
@@ -1311,7 +1321,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
         self,
         *,
         schedule_id: str,
-        execution_count: str,
+        execution_count: int | str,
         kuery: str | None = None,
         page: int | None = None,
         page_size: int | None = None,
@@ -1352,7 +1362,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
         """
         if not schedule_id:
             raise ValueError("Parameter 'schedule_id' is required")
-        if not execution_count:
+        if execution_count is None or execution_count == "":
             raise ValueError("Parameter 'execution_count' is required")
         params: dict[str, Any] = {}
         if kuery is not None:
@@ -1369,7 +1379,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
             params["startDate"] = start_date
         await self._maybe_validate_space(space_id, validate_spaces)
         path = self._build_space_path(
-            f"/api/osquery/scheduled_results/{_quote(schedule_id)}/{_quote(execution_count)}/results",
+            f"/api/osquery/scheduled_results/{_quote(schedule_id)}/{_quote(str(execution_count))}/results",
             space_id,
         )
         return await self.perform_request(
@@ -1382,7 +1392,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
         self,
         *,
         schedule_id: str,
-        execution_count: str,
+        execution_count: int | str,
         format: str,
         agent_ids: list[str] | None = None,
         es_filters: list[dict[str, Any]] | None = None,
@@ -1410,7 +1420,9 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
                 operation.
 
         Returns:
-            ObjectApiResponse with the exported results.
+            The exported results: an ObjectApiResponse for ``format="json"``,
+            a TextApiResponse for ``"csv"`` and a ListApiResponse for
+            ``"ndjson"``.
 
         Raises:
             ValueError: If a required parameter is empty.
@@ -1421,7 +1433,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
         """
         if not schedule_id:
             raise ValueError("Parameter 'schedule_id' is required")
-        if not execution_count:
+        if execution_count is None or execution_count == "":
             raise ValueError("Parameter 'execution_count' is required")
         if not format:
             raise ValueError("Parameter 'format' is required")
@@ -1437,7 +1449,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
             params["format"] = format
         await self._maybe_validate_space(space_id, validate_spaces)
         path = self._build_space_path(
-            f"/api/osquery/scheduled_results/{_quote(schedule_id)}/{_quote(execution_count)}/_export",
+            f"/api/osquery/scheduled_results/{_quote(schedule_id)}/{_quote(str(execution_count))}/_export",
             space_id,
         )
         return await self.perform_request(

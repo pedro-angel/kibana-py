@@ -458,8 +458,9 @@ class FleetClient(NamespaceClient):
         refused with KibanaVersionError before anything is sent.
 
         Args:
-            data_streams: Comma-separated data stream names; Kibana rejects
-                wildcard patterns.
+            data_streams: Comma-separated data stream names
+                (``logs-<dataset>-<namespace>``); ``*`` is accepted only as
+                the namespace, as in ``logs-system.syslog-*``.
             start: Start of the time range as an ISO 8601 timestamp (date
                 math such as ``now-1h`` is rejected).
             space_id: Optional space ID to scope the operation to.

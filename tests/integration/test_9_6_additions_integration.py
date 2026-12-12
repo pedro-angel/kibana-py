@@ -178,6 +178,15 @@ class TestOsquery:
         body = kibana_client.osquery.get_history(page_size=5).body
         assert isinstance(body["data"], list)
 
+    def test_history_with_several_filters(self, kibana_client):
+        """Lists go to Kibana as one comma-separated value, which is what it accepts."""
+        body = kibana_client.osquery.get_history(
+            page_size=5,
+            source_filters=["live", "scheduled"],
+            user_ids=["elastic", "nobody"],
+        ).body
+        assert isinstance(body["data"], list)
+
     def test_copy_saved_query(self, kibana_client, name):
         osq = kibana_client.osquery
         original = osq.create_saved_query(

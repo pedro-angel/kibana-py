@@ -1938,8 +1938,8 @@ class FleetAgentsClient(NamespaceClient):
 
         Args:
             agent_id: The agent identifier.
-            force: Restart even when the agent is managed by a policy that
-                forbids it.
+            force: Restart even if the agent already has a pending restart
+                action (Kibana answers 409 otherwise).
             space_id: Optional space ID to scope the operation to.
             validate_spaces: Override space validation setting for this
                 operation.
@@ -1995,7 +1995,8 @@ class FleetAgentsClient(NamespaceClient):
             agents: Agent ids (a list) or a KQL query selecting agents (a
                 string).
             batch_size: Agents per batch.
-            force: Restart even where a policy forbids it.
+            force: Restart even agents that already have a pending
+                restart action.
             include_inactive: Include inactive agents in a KQL selection.
             space_id: Optional space ID to scope the operation to.
             validate_spaces: Override space validation setting for this
@@ -2012,6 +2013,8 @@ class FleetAgentsClient(NamespaceClient):
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
         """
+        if not agents:
+            raise ValueError("Parameter 'agents' is required")
         self._require_capability(
             "fleet_agents.restart",
             _FLEET_AGENTS_96_HINT,
@@ -2105,6 +2108,8 @@ class FleetAgentsClient(NamespaceClient):
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
         """
+        if not agents:
+            raise ValueError("Parameter 'agents' is required")
         body: dict[str, Any] = {"agents": agents}
         if dry_run is not None:
             body["dryRun"] = dry_run
