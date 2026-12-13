@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## Unreleased
 
+(v0.10.0)=
+## [0.10.0] - 2026-12-13
+
 ### Added
 
 - **`client.alerting_v2`: the Kibana 9.6 Alerting v2 API** (50 endpoints, sync and async). Rules (create, put, update, delete, enable, disable, run, bulk operations, operations by query, execution history), action policies (CRUD, enable, disable, snooze, API keys, bulk operations, execution history) and alert actions (acknowledge, activate, deactivate, assign, tag, one at a time or in bulk). Alerting v2 is generally available in 9.6. Rules and alerts work on a Basic license. Creating, updating, replacing or enabling an action policy needs an Enterprise license (Kibana answers 403 below it); reading, disabling, snoozing, deleting and rotating a policy's API key work on any license. Against Kibana 9.5 every method raises `KibanaVersionError` before sending, through a new `alerting_v2` row in `CAPABILITIES` that names the first line that routes it. The `*_by_query` methods only preview unless `force=True`, as Kibana does.
@@ -575,7 +578,7 @@ When version 1.0 is released, this section will contain upgrade instructions.
 
 ## Support
 
-- **Current stable**: 0.9.x
+- **Current stable**: 0.10.x
 - **Python support**: 3.11+
 - **Kibana support**: 9.x
 
@@ -586,7 +589,8 @@ When version 1.0 is released, this section will contain upgrade instructions.
 - [PyPI Package](https://pypi.org/project/kibana-py/)
 - [Documentation](https://kibana-py.readthedocs.io/)
 
-[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.10.0
 [0.9.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.9.0
 [0.8.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.8.0
 [0.7.1]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.7.1
