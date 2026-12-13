@@ -1,0 +1,57 @@
+name: Dependency audit
+
+# Advisories are published without a commit, so a PR gate never sees one that appears after
+# the last merge: four orjson advisories published on 2026-12-10 made `make check` fail while
+# `main`'s CI was still green. This workflow runs the same audit as the `Unit/Lint/Type` job
+# on `main` every day, on the same install and with the same dated ignore file
+# (scripts/checks/pip-audit-ignore.toml), so a new advisory or an expired ignore turns this
+# run red within a day.
+#
+# It is not a required check: it never runs on pull requests. The daily owner check
+# (09:38 Europe/Madrid) reads the latest run of this workflow, and a failed run, or a
+# workflow GitHub has disabled (it disables scheduled workflows in a public repository
+# after 60 days without activity), is an open item there.
+
+on:
+  schedule:
+    # 08:17 Madrid time, about 80 minutes before the owner check. GitHub delays scheduled
+    # runs at busy times, the start of each hour most, so the minute is off the hour.
+    - cron: "17 8 * * *"
+      timezone: "Europe/Madrid"
+  workflow_dispatch:
+
+permissions: {}  # Deny all at workflow level; grant per-job below
+
+jobs:
+  pip-audit:
+    name: pip-audit Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      # The supported Python versions, as in test.yml: pip-audit scans the whole
+      # environment, and what it finds can differ by version (an older Python's bundled
+      # setuptools, for one).
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: 'pip'
+
+      # The same install as test.yml's "Install dependencies" step.
+      - name: Install dependencies
+        run: |
+          ./scripts/upgrade-base-build-tools.sh
+          pip install -e ".[dev,all]"
+
+      - name: Security audit dependencies
+        run: |
+          python scripts/checks/pip-audit.py

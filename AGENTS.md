@@ -13,7 +13,8 @@ user-level configuration. Human contributors should start with
   hand.
 - **The owner agent** (currently Claude) drives the project day to day: it fixes, opens and
   merges its own PRs under the rules below, prepares releases up to the tag, handles
-  Dependabot PRs, and keeps the future-work backlog current. It asks the maintainer when a
+  Dependabot PRs, reads the daily `Dependency audit` workflow run (a failed or disabled run
+  is an open item), and keeps the future-work backlog current. It asks the maintainer when a
   decision is his, and otherwise acts.
 
 ## The future-work backlog
@@ -84,8 +85,8 @@ Merge discipline:
   user-facing and contributor-tool changes get an entry, CI-only plumbing does not,
   release-pipeline behaviour does. Mirror entries in `docs/source/changelog.md`.
 - Supported Python versions are listed in `noxfile.py`, `.github/workflows/test.yml`,
-  the `pyproject.toml` classifiers, `docs/source/development/testing.md` and
-  `PUBLISHING_GUIDE.md`; change them together. The minimum version is also stated in many
+  `.github/workflows/dependency-audit.yml`, the `pyproject.toml` classifiers,
+  `docs/source/development/testing.md` and `PUBLISHING_GUIDE.md`; change them together. The minimum version is also stated in many
   places, including `pyproject.toml` (`requires-python`, black and ruff `target-version`,
   mypy `python_version`), the README, the installation docs and the `Makefile`; when raising
   it, find every statement with `git grep -nE '3\.11|py311'` (ignoring the changelogs and
