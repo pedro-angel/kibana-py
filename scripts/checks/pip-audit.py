@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Run pip-audit, ignoring only the dated, reasoned entries in ``pip-audit-ignore.toml``.
 
-``make audit`` (and so ``make check`` and the DoD criterion ``audit_clean``) and the
-``Unit/Lint/Type`` CI job run this instead of calling ``pip-audit`` directly, so the
-list of ignored advisories lives in one file and every ignore carries a reason and an
-end date. An entry past its ``until`` date, or one missing a key, fails the audit
+``make audit`` (and so ``make check`` and the DoD criterion ``audit_clean``), the
+``Unit/Lint/Type`` CI job and the daily ``Dependency audit`` workflow
+(``.github/workflows/dependency-audit.yml``) run this instead of calling ``pip-audit``
+directly, so the list of ignored advisories lives in one file and every ignore carries
+a reason and an end date. An entry past its ``until`` date, or one missing a key, fails the audit
 before pip-audit runs: an ignore cannot outlive the decision behind it unnoticed.
 
 Run it with the interpreter of the environment to audit; extra arguments go to
