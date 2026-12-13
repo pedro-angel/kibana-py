@@ -86,8 +86,8 @@ Merge discipline:
   release-pipeline behaviour does. Mirror entries in `docs/source/changelog.md`.
 - Supported Python versions are listed in `noxfile.py`, `.github/workflows/test.yml`,
   `.github/workflows/dependency-audit.yml`, the `pyproject.toml` classifiers,
-  `docs/source/development/testing.md` and `PUBLISHING_GUIDE.md`; change them together. The minimum version is also stated in many
-  places, including `pyproject.toml` (`requires-python`, black and ruff `target-version`,
+  `docs/source/development/testing.md` and `PUBLISHING_GUIDE.md`; change them together.
+  The minimum version is also stated in many places, including `pyproject.toml` (`requires-python`, black and ruff `target-version`,
   mypy `python_version`), the README, the installation docs and the `Makefile`; when raising
   it, find every statement with `git grep -nE '3\.11|py311'` (ignoring the changelogs and
   `docs/evidence/`) and update them all. The `main` ruleset requires only the `Unit/Lint/Type`
