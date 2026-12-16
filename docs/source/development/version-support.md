@@ -27,7 +27,7 @@ One place: `SUPPORTED_VERSIONS` in `kibana/_compat.py`.
 ```python
 SUPPORTED_VERSIONS = (
     ("9.6", "9.6.0"),
-    ("9.5", "9.5.7"),
+    ("9.5", "9.5.8"),
 )
 ```
 
@@ -54,7 +54,7 @@ The set also ships in the wheel, because it answers a runtime question:
 >>> is_supported(client.server_version())
 True
 >>> SUPPORTED_VERSIONS
-(('9.6', '9.6.0'), ('9.5', '9.5.7'))
+(('9.6', '9.6.0'), ('9.5', '9.5.8'))
 ```
 
 (async: `await client.server_version()`.)
@@ -85,7 +85,7 @@ detected the day it is published:
 ```text
 Kibana support currency (source: kibana/_compat.py)
   CURRENT  9.6: 9.6.0 is the latest patch
-  CURRENT  9.5: 9.5.7 is the latest patch
+  CURRENT  9.5: 9.5.8 is the latest patch
 ```
 
 When the registry cannot be reached it prints `UNKNOWN ... currency NOT checked` and

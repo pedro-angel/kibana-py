@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## Unreleased
 
+### Changed
+
+- **The supported Kibana 9.5 pin moves to 9.5.8, the latest patch on that line; 9.6 stays at 9.6.0.** The set of lines and the client's API are unchanged, and the move needed no change to the client or its tests. The 9.5.8 pin was run live end to end; the result is in `docs/evidence/multi-version-9.5.8-9.6.0.md`. `kibana.SUPPORTED_VERSIONS` names the new pin from the next release on.
+
 (v0.10.0)=
 ## [0.10.0] - 2026-12-13
 
