@@ -356,9 +356,10 @@ reads like a missing stream or a `400` about a field you did not know was contes
 | `streams.preview_significant_events()` | 9.4.x | none |
 | `streams.upsert(queries=...)` | 9.4.x | none |
 
-The last three exist on no supported line. They remain in the client, and still work
-against a 9.4 server, because the client does not refuse a server outside the supported
-set (see below).
+The last three exist on no supported line and are **deprecated**: each use emits a
+`DeprecationWarning`, and they will be removed in a future release. Until then they still
+work against a 9.4 server, because the client does not refuse a server outside the
+supported set (see below).
 
 Kibana 9.6 also *added* APIs that 9.5 does not route. Their methods are refused on 9.5
 the same way, before any request is sent.

@@ -33,6 +33,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from kibana._utils import warn_deprecated
+
 # ---------------------------------------------------------------------------
 # The declared supported set
 # ---------------------------------------------------------------------------
@@ -345,6 +347,40 @@ def capability_proven(capability: str, server_version: str | None) -> bool:
     """
     line = minor_line(server_version)
     return line is not None and line in capability_lines(capability)
+
+
+# ---------------------------------------------------------------------------
+# Deprecations
+# ---------------------------------------------------------------------------
+
+#: Capabilities routed only on Kibana 9.4, which left the supported set on
+#: 2026-12-09, mapped to the name a caller sees in the warning. The maintainer
+#: deprecated them on 2026-12-20; they still work against a 9.4 server and will be
+#: removed in a later release, together with their ``CAPABILITIES`` rows.
+DEPRECATED_9_4_ONLY: dict[str, str] = {
+    "streams.generate_significant_events": "streams.generate_significant_events()",
+    "streams.preview_significant_events": "streams.preview_significant_events()",
+    "streams.upsert.queries": "streams.upsert(queries=...)",
+}
+
+
+def warn_9_4_only(capability: str) -> None:
+    """Warn that the caller used a deprecated capability only Kibana 9.4 routes.
+
+    Called first thing in the deprecated method, before any version check or
+    request, so the caller is warned whatever the server is. ``stacklevel=4``
+    points the warning at the caller's line: frame 1 is :func:`warn_deprecated`,
+    frame 2 this function, frame 3 the client method, frame 4 the caller. For the
+    async client that holds when the caller awaits the method directly; a
+    coroutine run through ``asyncio.gather()`` or ``create_task()`` has the
+    event loop as its caller, so the warning names an ``asyncio`` frame.
+    """
+    warn_deprecated(
+        f"{DEPRECATED_9_4_ONLY[capability]} is deprecated and will be removed in "
+        "a future release of kibana-py. It works only on Kibana 9.4, which is no "
+        "longer a supported line; Kibana 9.5 and later have no public API for it.",
+        stacklevel=4,
+    )
 
 
 # ---------------------------------------------------------------------------

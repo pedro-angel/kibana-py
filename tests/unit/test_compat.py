@@ -17,6 +17,7 @@ import pytest
 
 from kibana._compat import (
     CAPABILITIES,
+    DEPRECATED_9_4_ONLY,
     SUPPORT_DECISIONS,
     SUPPORTED_VERSIONS,
     ServerVersionCache,
@@ -243,6 +244,21 @@ class TestCapabilities:
             for version in ("9.3.0", "9.4.10", "9.5.8", "9.6.0", "9.7.0", None):
                 line = minor_line(version)
                 assert capability_proven(capability, version) == (line in lines)
+
+    def test_deprecated_capabilities_are_exactly_the_ones_no_supported_line_routes(
+        self,
+    ):
+        """The deprecation list and the table agree: a capability is deprecated when
+        no supported line routes it, and only then. A new line dropping a capability
+        fails here until the maintainer decides whether to deprecate it too."""
+        unsupported_only = {
+            capability
+            for capability in CAPABILITIES
+            if not set(capability_lines(capability)) & set(supported_lines())
+        }
+        assert set(DEPRECATED_9_4_ONLY) == unsupported_only
+        for capability in DEPRECATED_9_4_ONLY:
+            assert CAPABILITIES[capability] == ("9.4", "9.4")
 
 
 class TestANewerLineJoiningTheSet:
