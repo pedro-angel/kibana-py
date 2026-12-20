@@ -1280,6 +1280,7 @@ class SyntheticsClient(NamespaceClient):
             "POST",
             path,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     def bulk_update_monitors(
@@ -1326,4 +1327,5 @@ class SyntheticsClient(NamespaceClient):
             "PUT",
             path,
             body=body,
+            headers={"accept": "application/json"},
         )

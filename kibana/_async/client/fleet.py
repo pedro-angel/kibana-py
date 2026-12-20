@@ -499,4 +499,5 @@ class AsyncFleetClient(AsyncNamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )

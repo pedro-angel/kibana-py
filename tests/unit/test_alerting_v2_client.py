@@ -895,3 +895,54 @@ def test_tag_alert_sends_null_to_clear_tags(client, mock_transport):
     client.alerting_v2.tag_alert(id="a1", tags=None)
     call = mock_transport.perform_request.call_args
     assert call[1]["body"] == {"tags": None}
+
+
+# ``clear`` sends a nullable PATCH field as JSON null, the only way a partial
+# update can remove it (Kibana 9.6.0 OpenAPI spec marks these fields nullable).
+CLEAR_CASES = [
+    (
+        "update_rule",
+        ["artifacts", "grouping", "no_data", "recovery", "state_transition"],
+    ),
+    ("update_action_policy", ["description", "grouping", "matcher", "throttle"]),
+]
+
+
+@pytest.mark.parametrize("name,fields", CLEAR_CASES, ids=[c[0] for c in CLEAR_CASES])
+def test_clear_sends_json_null(client, mock_transport, name, fields):
+    getattr(client.alerting_v2, name)(id="r1", clear=fields)
+    body = mock_transport.perform_request.call_args[1]["body"]
+    assert body == dict.fromkeys(fields)
+
+
+def test_clear_combines_with_set_fields(client, mock_transport):
+    client.alerting_v2.update_rule(
+        id="r1", schedule={"every": "1m"}, clear=["recovery"]
+    )
+    body = mock_transport.perform_request.call_args[1]["body"]
+    assert body == {"schedule": {"every": "1m"}, "recovery": None}
+
+
+@pytest.mark.parametrize(
+    "name,field",
+    [
+        ("update_rule", "query"),
+        ("update_rule", "metadata"),
+        ("update_action_policy", "name"),
+        ("update_action_policy", "destinations"),
+    ],
+)
+def test_clear_refuses_a_field_that_cannot_be_cleared(
+    client, mock_transport, name, field
+):
+    with pytest.raises(ValueError, match="Cannot clear"):
+        getattr(client.alerting_v2, name)(id="r1", clear=[field])
+    assert _api_calls(mock_transport) == []
+
+
+def test_clear_refuses_a_field_that_is_also_set(client, mock_transport):
+    with pytest.raises(ValueError, match="both set and cleared"):
+        client.alerting_v2.update_action_policy(
+            id="p1", matcher={"tags": ["a"]}, clear=["matcher"]
+        )
+    assert _api_calls(mock_transport) == []

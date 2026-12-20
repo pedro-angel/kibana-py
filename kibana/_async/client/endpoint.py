@@ -271,6 +271,8 @@ class AsyncEndpointClient(AsyncNamespaceClient):
             ObjectApiResponse containing the paginated action list.
 
         Raises:
+            NotFoundError: If no response action has run yet, so its index
+                does not exist (HTTP 404).
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
 
