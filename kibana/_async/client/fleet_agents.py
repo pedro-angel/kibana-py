@@ -580,7 +580,7 @@ class AsyncFleetAgentsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get an agent's effective config.
 
-        Technical preview in 9.4. Gets the effective (fully resolved)
+        Gets the effective (fully resolved)
         configuration that the agent is running with. Requires the
         ``fleet-agents-read`` privilege.
 
@@ -844,7 +844,7 @@ class AsyncFleetAgentsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Rollback an agent.
 
-        Technical preview in 9.4. Rolls the agent back to its previous
+        Experimental in Kibana 9.5 and 9.6. Rolls the agent back to its previous
         version after an upgrade. Requires the ``fleet-agents-all``
         privilege.
 
@@ -1460,7 +1460,7 @@ class AsyncFleetAgentsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Bulk rollback agents.
 
-        Technical preview in 9.4. Bulk version of :meth:`rollback`: rolls
+        Experimental in Kibana 9.5 and 9.6. Bulk version of :meth:`rollback`: rolls
         the selected agents back to their previous versions. Requires the
         ``fleet-agents-all`` privilege.
 

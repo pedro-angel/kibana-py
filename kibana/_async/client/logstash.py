@@ -53,7 +53,7 @@ class AsyncLogstashClient(AsyncNamespaceClient):
         security is enabled and depends on when the pipeline was created or
         last updated.
 
-        Technical preview in 9.4.
+        Technical preview in Kibana 9.5 and 9.6.
 
         Returns:
             ObjectApiResponse with a ``pipelines`` list; each entry contains
@@ -82,7 +82,7 @@ class AsyncLogstashClient(AsyncNamespaceClient):
 
         Get information for a centrally-managed Logstash pipeline.
 
-        Technical preview in 9.4.
+        Technical preview in Kibana 9.5 and 9.6.
 
         Args:
             id: An identifier for the pipeline.
@@ -122,7 +122,7 @@ class AsyncLogstashClient(AsyncNamespaceClient):
         Create a centrally-managed Logstash pipeline or update an existing
         pipeline (the operation is an upsert on ``id``).
 
-        Technical preview in 9.4.
+        Technical preview in Kibana 9.5 and 9.6.
 
         Args:
             id: An identifier for the pipeline. It must begin with a letter
@@ -172,7 +172,7 @@ class AsyncLogstashClient(AsyncNamespaceClient):
 
         Delete a centrally-managed Logstash pipeline.
 
-        Technical preview in 9.4.
+        Technical preview in Kibana 9.5 and 9.6.
 
         Args:
             id: An identifier for the pipeline.

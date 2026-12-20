@@ -1479,7 +1479,7 @@ class FleetOutputsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get cloud connectors.
 
-        Lists Fleet cloud connectors. Technical preview in 9.4.
+        Lists Fleet cloud connectors. Experimental in Kibana 9.5 and 9.6.
 
         Args:
             page: Page number to return.
@@ -1535,7 +1535,7 @@ class FleetOutputsClient(NamespaceClient):
         """Create cloud connector.
 
         Creates a Fleet cloud connector holding reusable cloud credentials.
-        Technical preview in 9.4.
+        Experimental in Kibana 9.5 and 9.6.
 
         Args:
             name: The connector name. For AWS connectors the role ARN is
@@ -1610,7 +1610,7 @@ class FleetOutputsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get cloud connector.
 
-        Gets a single Fleet cloud connector by ID. Technical preview in 9.4.
+        Gets a single Fleet cloud connector by ID. Experimental in Kibana 9.5 and 9.6.
 
         Args:
             cloud_connector_id: The cloud connector ID.
@@ -1659,9 +1659,9 @@ class FleetOutputsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Update cloud connector.
 
-        Updates a Fleet cloud connector by ID. Only the provided properties
-        are sent; omitted properties keep their current values. Technical
-        preview in 9.4.
+        Updates a Fleet cloud connector by ID. Only the provided properties are sent;
+        omitted properties keep their current values. Experimental in Kibana 9.5 and
+        9.6.
 
         Args:
             cloud_connector_id: The cloud connector ID.
@@ -1722,7 +1722,7 @@ class FleetOutputsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Delete cloud connector.
 
-        Deletes a Fleet cloud connector by ID. Technical preview in 9.4.
+        Deletes a Fleet cloud connector by ID. Experimental in Kibana 9.5 and 9.6.
 
         Args:
             cloud_connector_id: The cloud connector ID.
@@ -1776,8 +1776,8 @@ class FleetOutputsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get cloud connector usage.
 
-        Lists the package policies that use a cloud connector. Technical
-        preview in 9.4.
+        Lists the package policies that use a cloud connector. Experimental in Kibana
+        9.5 and 9.6.
 
         Args:
             cloud_connector_id: The cloud connector ID.
