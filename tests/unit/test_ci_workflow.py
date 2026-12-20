@@ -93,7 +93,11 @@ def test_review_export_ignores_the_heads_gitattributes():
         for s in _steps("review")
         if s.get("name") == "Export the PR head and the change"
     )
-    assert "git archive" not in export["run"].split("# Not `git archive`")[0]
+    code = [
+        re.split(r"(?:^|\s)#", line, maxsplit=1)[0]
+        for line in export["run"].splitlines()
+    ]
+    assert not any("git archive" in line for line in code)
     assert "git checkout-index -a -f --prefix=_review/head/" in export["run"]
 
 
@@ -189,13 +193,18 @@ def test_a_finding_line_or_a_non_clear_verdict_line_blocks():
                 == 0
             )
 
-        return hit(finding_re) or not hit(verdict_re)
+        verdicts = [line for line in report.splitlines() if line.startswith("Verdict:")]
+        return hit(finding_re) or not hit(verdict_re) or len(verdicts) != 1
 
     assert blocks("Findings\n- 🔴 a.py:1 — breaks\n\nVerdict: BLOCKING (1 🔴)\n")
     assert blocks(
         "Findings\n  - 🔴 a.py:1 — breaks\nVerdict: CLEAR\n"
     )  # lying verdict line
     assert blocks("Findings: none\n")  # no verdict line
+    assert blocks(
+        "1. 🔴 a.py:1\nVerdict: BLOCKING (1 🔴)\nVerdict: CLEAR\n"
+    )  # two lines
+    assert "grep -cE '^Verdict:'" in keep
     assert not blocks(
         "Findings: none\nChecked:\n- A 🔴 fails the job.\nVerdict: CLEAR\n"
     )

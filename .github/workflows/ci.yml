@@ -373,7 +373,9 @@ jobs:
           # finding line that starts with 🔴, or a report whose Verdict line is not CLEAR,
           # blocks. A 🔴 inside prose (say, in the Checked list) is not a finding.
           if grep -qE '^[[:space:]]*([-*][[:space:]]+)?🔴' "$RUNNER_TEMP/report.md"; then verdict=BLOCKING; fi
-          if ! grep -qE '^Verdict: CLEAR[[:space:]]*$' "$RUNNER_TEMP/report.md"; then verdict=BLOCKING; fi
+          # Exactly one Verdict line, and it says CLEAR.
+          if [ "$(grep -cE '^Verdict:' "$RUNNER_TEMP/report.md")" != 1 ] ||
+            ! grep -qE '^Verdict: CLEAR[[:space:]]*$' "$RUNNER_TEMP/report.md"; then verdict=BLOCKING; fi
           echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
