@@ -70,6 +70,11 @@ cannot open it; ask the maintainer instead.
      token is missing (a Dependabot PR needs it in the Dependabot secrets too), on a draft, and
      on a PR from a fork. Fork commits are read, then taken onto a branch of this repository and
      reviewed there.
+   - A PR runs its own copy of `ci.yml`, so a PR that changes the `review` or `review-report`
+     job judges itself with the changed job. Its own report does not count: run the reviewer
+     as `main` defines it, as a fresh subagent whose instructions are
+     `git show origin/main:.claude/agents/pr-reviewer.md`, given only the PR number, and put
+     its findings in the verdict comment.
    - A PR that changes the review rules (`REVIEW.md`, this file's merge gate,
      `.claude/agents/pr-reviewer.md`, or the `review` and `review-report` jobs of
      `.github/workflows/ci.yml`) needs the maintainer's explicit approval of that change

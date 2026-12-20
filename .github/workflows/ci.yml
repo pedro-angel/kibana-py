@@ -248,6 +248,7 @@ jobs:
           done
           git diff "$BASE...$HEAD" > _review/meta/diff.patch
           git log --stat "$BASE..$HEAD" > _review/meta/log.txt
+          (cd _review/head && find . -type f -printf '%P\n' | sort) > _review/meta/head-files.txt
           wc -l _review/meta/*
 
       - name: Review
@@ -261,7 +262,8 @@ jobs:
           allowed_bots: "dependabot[bot]"
           # Every tool call not allowed below is denied (dontAsk). Read is limited to the
           # workspace (main, the head export, the metadata); Grep and Glob have no allow rule
-          # of their own, which would allow any path; /proc and the runner's own
+          # of their own, which would allow any path (this Claude Code build has neither tool,
+          # so the head's file list stands in); /proc and the runner's own
           # directories are denied outright. gh api is allowed on two exact endpoints, the
           # PR and its files, never its comments or reviews, which anyone can write.
           settings: |
@@ -288,7 +290,15 @@ jobs:
                   "Write",
                   "NotebookEdit",
                   "WebFetch",
-                  "WebSearch"
+                  "WebSearch",
+                  "Agent",
+                  "Task",
+                  "Skill",
+                  "Workflow",
+                  "SendMessage",
+                  "RemoteTrigger",
+                  "ScheduleWakeup",
+                  "CronCreate"
                 ]
               }
             }
@@ -300,7 +310,9 @@ jobs:
             Follow `.claude/agents/pr-reviewer.md` in the current directory. The current
             directory is a checkout of main, so that file, `REVIEW.md` and `AGENTS.md` here are
             the base's rules. This run differs from that file only here:
-            - You have no shell. Read, Grep and Glob work inside the current directory only.
+            - You have no shell and no search tool: Read works inside the current directory
+              only. `_review/meta/head-files.txt` lists every file of the head; use it, the
+              diff and the imports you read to find callers and tests.
             - The PR head is exported as files to `_review/head`. Read the head's code there.
               Its Claude config files are renamed with a `pr-head` prefix (list in
               `_review/meta/renamed-config.txt`), and its symbolic links are removed (list in

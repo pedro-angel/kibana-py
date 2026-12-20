@@ -116,7 +116,15 @@ def test_review_model_gets_only_read_tools_and_exact_gh_endpoints():
                 ("}})", "}}/files)")
             ), rule  # exact command, no wildcard
             assert "*" not in rule and "comments" not in rule and "reviews" not in rule
-    for denied in ("Read(//proc/**)", "Edit", "Write", "WebFetch"):
+    for denied in (
+        "Read(//proc/**)",
+        "Edit",
+        "Write",
+        "WebFetch",
+        "Agent",
+        "Task",
+        "Skill",
+    ):
         assert denied in settings["deny"]
 
 
