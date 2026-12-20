@@ -38,10 +38,15 @@ from .utils import (
     is_kibana_available,
 )
 
-pytestmark = pytest.mark.skipif(
-    not is_kibana_available(),
-    reason="Kibana not available. Set KIBANA_URL or start elastic-start-local stack.",
-)
+pytestmark = [
+    pytest.mark.skipif(
+        not is_kibana_available(),
+        reason="Kibana not available. Set KIBANA_URL or start elastic-start-local stack.",
+    ),
+    # These tests exercise the 9.4-only capabilities on purpose; their deprecation
+    # warning is asserted in tests/unit/test_version_compat_client.py.
+    pytest.mark.filterwarnings(r"ignore:streams\.\S+ is deprecated:DeprecationWarning"),
+]
 
 PREFIX = "kbnpy-vercompat"
 ROOT_STREAM = "logs.ecs"
