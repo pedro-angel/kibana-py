@@ -33,11 +33,11 @@ cannot open it; ask the maintainer instead.
 
 ## Before you merge
 
-1. **CI is green** on the PR head. `.github/workflows/ci.yml` holds every CI job, and its
-   `ci` job passes only when every other job in it succeeded. The `main` ruleset requires
-   `pre-commit`, `supported-versions` and `Unit/Lint/Type` (one job that passes only when
-   every supported Python version passed) until it moves to `ci` alone, and requires the
-   branch to be up to date with `main`.
+1. **CI is green** on the PR head. `.github/workflows/ci.yml` holds every CI job, including
+   the review of step 4, and its `ci` job passes only when every other job in it succeeded.
+   The `main` ruleset requires `pre-commit`, `supported-versions` and `Unit/Lint/Type` (one
+   job that passes only when every supported Python version passed) until it moves to `ci`
+   alone, and requires the branch to be up to date with `main`.
 2. **The Definition-of-Done gate says GO** on a clean checkout of the PR head:
    `make dod` (criteria in `dod.config`, script in `scripts/checks/definition-of-done.sh`).
    - Verdicts are `GO`, `NO-GO` and `BLOCKED` (exit 3). `BLOCKED` means the host cannot run
@@ -59,21 +59,22 @@ cannot open it; ask the maintainer instead.
      flake counts only after it passes on rerun with no code change, and you say so.
 3. **Post the verdict on the PR** as a comment: each criterion's result, test counts, and
    anything unusual (a rerun, a skip and why).
-4. **The independent review has no 🔴 findings.** Run the read-only reviewer as `main`
-   defines it, never as the PR branch does: start a fresh subagent whose instructions are
-   `git show origin/main:.claude/agents/pr-reviewer.md` (or use any reviewer following
-   [REVIEW.md](REVIEW.md) from `main`), and give it only the PR number, never the author's
-   reasoning. Fix every 🔴; fix or answer each 🟡; send each 🟣 to the backlog. Put the
-   findings and what you did about them in the verdict comment. Review again if later
-   commits change more than the findings asked for.
-   - The `PR review` workflow (`.github/workflows/pr-review.yml`) runs this same reviewer
-     from `main` on every non-draft PR from a branch of this repository, at each push, and
-     keeps its report in one PR comment. Its report at the PR head counts as this review;
-     when it did not run at the head (no token, a draft, a failed run), run the subagent.
-     It does not run on fork PRs.
+4. **The independent review has no 🔴 findings.** The `PR review` job of `ci.yml` runs the
+   read-only reviewer as `main` defines it (`.claude/agents/pr-reviewer.md`, `REVIEW.md` and
+   this file, read from a checkout of `main`, never from the PR) on every pull request at each
+   push and when it is marked ready, and the `PR review verdict` job keeps its report in one PR
+   comment and fails on a 🔴. Both are part of `ci`, so the review at the PR head is required.
+   Fix every 🔴; fix or answer each 🟡; send each 🟣 to the backlog. Put the findings and what
+   you did about them in the verdict comment.
+   - The review job holds the maintainer's Claude subscription token and runs no code from the
+     PR: it reads the head as files, with read-only tools. It fails, and so does `ci`, when the
+     token is missing (a Dependabot PR needs it in the Dependabot secrets too), on a draft, and
+     on a PR from a fork. Fork commits are read, then taken onto a branch of this repository and
+     reviewed there.
    - A PR that changes the review rules (`REVIEW.md`, this file's merge gate,
-     `.claude/agents/pr-reviewer.md` or `.github/workflows/pr-review.yml`) needs the
-     maintainer's explicit approval of that change before it merges.
+     `.claude/agents/pr-reviewer.md`, or the `review` and `review-report` jobs of
+     `.github/workflows/ci.yml`) needs the maintainer's explicit approval of that change
+     before it merges.
 
 Merge discipline:
 
