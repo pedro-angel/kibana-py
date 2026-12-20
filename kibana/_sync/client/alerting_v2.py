@@ -497,6 +497,7 @@ class AlertingV2Client(NamespaceClient):
                 without this API (it was added in Kibana 9.6).
             ValueError: If a required parameter is empty, or ``clear`` names a
                 field that cannot be cleared or that is also given a value.
+            TypeError: If ``clear`` is a string rather than a list.
             ConflictError: If the change conflicts with the current state
                 (HTTP 409).
             NotFoundError: If the resource does not exist.
@@ -1699,6 +1700,7 @@ class AlertingV2Client(NamespaceClient):
                 without this API (it was added in Kibana 9.6).
             ValueError: If a required parameter is empty, or ``clear`` names a
                 field that cannot be cleared or that is also given a value.
+            TypeError: If ``clear`` is a string rather than a list.
             ConflictError: If the change conflicts with the current state
                 (HTTP 409).
             NotFoundError: If the resource does not exist.

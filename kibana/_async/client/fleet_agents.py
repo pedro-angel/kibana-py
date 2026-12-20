@@ -24,8 +24,9 @@ def _require_agent_selection(agents: list[str] | str) -> None:
     Fleet's bulk actions take either agent ids or a KQL query, and Kibana's API
     spec says an empty query selects every agent (for bulk unenroll and
     collector removal). An unset variable could then act on the whole fleet,
-    so an empty list and an empty or blank string are refused. To select every agent on purpose, pass a query that matches
-    them all, such as ``"agent.id:*"``.
+    so an empty list and an empty or blank string are refused. To select
+    every agent on purpose, pass a query that matches them all, such as
+    ``"agent.id:*"``.
     """
     if isinstance(agents, str):
         if not agents.strip():
