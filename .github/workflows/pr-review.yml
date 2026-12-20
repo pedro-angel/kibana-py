@@ -71,7 +71,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
         run: |
-          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq .head.sha)
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER")
+          # A dispatch can name any PR, so the fork rule is checked here too, not only in
+          # the job's `if`: fork code must never run in a job that holds the token.
+          if [ "$(jq -r .head.repo.full_name <<<"$pr")" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error::PR $NUMBER comes from a fork; the review runs only on this repository's branches."
+            exit 1
+          fi
+          head=$(jq -r .head.sha <<<"$pr")
           echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
           echo "head=$head" >> "$GITHUB_OUTPUT"
 
@@ -139,7 +146,7 @@ jobs:
           claude_args: |
             --max-turns 80
             --add-dir ${{ runner.temp }}/pr-head
-            --allowedTools "Read,Grep,Glob,Bash(git show:*),Bash(git diff:*),Bash(git log:*),Bash(git rev-parse:*),Bash(git status:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ steps.pr.outputs.number }}:*),Bash(env -C ${{ runner.temp }}/pr-head PYTHONPATH=${{ runner.temp }}/pr-head:*)"
+            --allowedTools "Read,Grep,Glob,Bash(git show:*),Bash(git diff:*),Bash(git log:*),Bash(git rev-parse:*),Bash(git status:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ steps.pr.outputs.number }}:*),Bash(env -C ${{ runner.temp }}/pr-head PYTHONPATH=${{ runner.temp }}/pr-head ${{ github.workspace }}/.venv/bin/pytest:*),Bash(env -C ${{ runner.temp }}/pr-head PYTHONPATH=${{ runner.temp }}/pr-head ${{ github.workspace }}/.venv/bin/python:*)"
             --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["CLEAR","BLOCKING"]},"report":{"type":"string"}},"required":["verdict","report"]}'
 
       - name: Keep the report
@@ -150,6 +157,9 @@ jobs:
         run: |
           printf '%s' "$OUT" | jq -er .report > "$RUNNER_TEMP/report.md"
           verdict=$(printf '%s' "$OUT" | jq -er .verdict)
+          # The check follows the report a reader sees: any 🔴 in it blocks, whatever the
+          # separate verdict field says.
+          if grep -q '🔴' "$RUNNER_TEMP/report.md"; then verdict=BLOCKING; fi
           echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.token.outputs.present == 'true'
@@ -187,8 +197,14 @@ jobs:
             echo "---"
             echo "_Independent review by the \`PR review\` workflow ([run]($RUN_URL)), using main's \`.claude/agents/pr-reviewer.md\`, at ${HEAD:0:7}._"
           } > body.md
-          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100" \
-            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")
+          # Page by hand: the existing comment may sit past the first 100.
+          id= page=1
+          while [ -z "$id" ]; do
+            batch=$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100&page=$page")
+            [ "$(jq length <<<"$batch")" -gt 0 ] || break
+            id=$(jq -r --arg m "$marker" '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith($m)))][0].id // empty' <<<"$batch")
+            page=$((page + 1))
+          done
           if [ -n "$id" ]; then
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@body.md > /dev/null
           else
