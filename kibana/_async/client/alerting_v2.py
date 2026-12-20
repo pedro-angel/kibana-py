@@ -34,7 +34,8 @@ def _apply_clear(
     """
     if isinstance(clear, str):
         raise TypeError("'clear' takes a list of field names, not a string")
-    for field in clear or ():
+    # dict.fromkeys drops repeats, so a field listed twice is cleared once.
+    for field in dict.fromkeys(clear or ()):
         if field not in clearable:
             raise ValueError(
                 f"Cannot clear {field!r}; clearable fields: {', '.join(clearable)}"

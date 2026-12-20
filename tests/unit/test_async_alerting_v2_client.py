@@ -994,3 +994,9 @@ async def test_clear_refuses_a_bare_string(client, mock_async_transport):
     with pytest.raises(TypeError, match="list of field names"):
         await client.alerting_v2.update_rule(id="r1", clear="grouping")
     assert _api_calls(mock_async_transport) == []
+
+
+async def test_clear_accepts_a_field_listed_twice(client, mock_async_transport):
+    await client.alerting_v2.update_rule(id="r1", clear=["grouping", "grouping"])
+    body = mock_async_transport.perform_request.call_args[1]["body"]
+    assert body == {"grouping": None}
