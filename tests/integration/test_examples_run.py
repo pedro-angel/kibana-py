@@ -1,0 +1,61 @@
+"""Every example script runs to completion against the live stack.
+
+The examples are documentation that executes: when Kibana changes under one, the
+README still points users at it. ``examples/streams_management.py`` failed on a
+fresh stack for a while before anyone noticed, because nothing ran the examples.
+This suite runs each one in its own process with ``--cleanup`` (so it deletes what
+it created) and asserts a zero exit status. An example that cannot run on the
+connected stack prints why and exits 0 itself, the way it would for a user.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from .utils import is_kibana_available
+
+pytestmark = pytest.mark.skipif(
+    not is_kibana_available(),
+    reason="Kibana not available. Set KIBANA_URL or start elastic-start-local stack.",
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+EXAMPLES = ROOT / "examples"
+
+# Shared helpers the examples import; not runnable on their own.
+NOT_EXAMPLES = {"utils.py"}
+
+# Below the release gate's 180 s per-test timeout (Makefile, test-integration-ci),
+# so a slow example fails here with its output instead of being killed.
+TIMEOUT_S = 170
+
+
+def _scripts() -> list[Path]:
+    return sorted(p for p in EXAMPLES.glob("*.py") if p.name not in NOT_EXAMPLES)
+
+
+@pytest.mark.parametrize("script", _scripts(), ids=lambda p: p.stem)
+def test_example_runs(script: Path) -> None:
+    env = dict(os.environ)
+    # Telemetry is opt-in in the examples; keep the run independent of an APM server.
+    env.setdefault("KIBANA_OTEL_ENABLED", "false")
+    result = subprocess.run(  # noqa: S603 - fixed interpreter and a repository file
+        [sys.executable, str(script), "--cleanup"],
+        cwd=ROOT,
+        env=env,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=TIMEOUT_S,
+        check=False,
+    )
+    assert result.returncode == 0, (
+        f"{script.name} exited {result.returncode}\n"
+        f"--- stdout (last 3000 chars) ---\n{result.stdout[-3000:]}\n"
+        f"--- stderr (last 3000 chars) ---\n{result.stderr[-3000:]}"
+    )
