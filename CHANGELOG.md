@@ -9,6 +9,15 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+### Added
+
+- **Each release now checks that its version installs from PyPI.** A new `verify-pypi` job in the release workflow installs the tagged version into a clean environment after publishing, retrying for up to 15 minutes while the index updates, and fails unless the installed package reports that version. This was a manual step.
+
+### Changed
+
+- **The observability docs no longer claim zero overhead.** With telemetry disabled no spans are created and no log records are forwarded, but importing `kibana` with the `observability` extra installed still loads the OpenTelemetry SDK and its exporters (about 200 modules, roughly a third of the import time). The user guide, the examples page, the log forwarding migration guide and the architecture notes now say so.
+- **`make docs` builds from an empty `docs/build`.** Sphinx rebuilds only changed pages, so a warning in an unchanged page was not raised again and `-W` could pass.
+
 ### Deprecated
 
 - **`streams.generate_significant_events()`, `streams.preview_significant_events()` and the `queries` argument of `streams.upsert()` are deprecated.** Only Kibana 9.4 routes them, and 9.4 left the supported set when 9.6 joined (0.8.0); Kibana 9.5 and later have no public API for them. Each use now emits a `DeprecationWarning` that points at the calling line (for the async client, when the call is awaited directly rather than run through `asyncio.gather()` or `create_task()`). They still work against a 9.4 server, and still raise `KibanaVersionError` on 9.5 and 9.6. They will be removed in a future release. An upsert that does not pass `queries` is unaffected and does not warn.

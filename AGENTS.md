@@ -19,13 +19,15 @@ user-level configuration. Human contributors should start with
 
 ## The future-work backlog
 
-The backlog lives in a Claude Docs document in the maintainer's Claude account:
-<https://claude.ai/artifact/Jb96zmCcskhaUDKYaQPbUJ>. Agents outside that account cannot
-open it; ask the maintainer instead.
+The backlog is the "Future work" tab of a Claude Docs document in the maintainer's Claude
+account: <https://claude.ai/artifact/21UsYCAf4BCGgbky3mW9Uk>. Agents outside that account
+cannot open it; ask the maintainer instead.
 
-- It holds **future work only**. Remove an item in the same change that lands it; git
-  history and `CHANGELOG.md` record what was done.
-- Update it in the same turn as any status change (decided, started, blocked, landed).
+- Only the owner project's main chat edits it. Threads and scheduled tasks report new
+  ideas, status changes and landed items to the main chat, which updates the tab.
+- It holds **future work only**, and it is kept current: an item leaves the list in the same
+  turn it lands, and changes in the same turn its status changes (decided, started,
+  blocked). Git history and `CHANGELOG.md` record what was done.
 - Each item names an owner. The agent does the items it owns whenever nothing else is open.
 - Answer a comment addressed to the agent in its own thread.
 
@@ -107,10 +109,16 @@ this repository is run:
   `gh api "repos/pedro-angel/kibana-py/actions/runs?branch=main&head_sha=$(gh api repos/pedro-angel/kibana-py/commits/main --jq .sha)" --jq '.workflow_runs[] | [.name, .status, .conclusion] | @tsv'`
   must list `checks`, `Test` and `Documentation`, each `completed` and `success`. It asks
   GitHub for `main`'s SHA, so a stale local `origin/main` cannot point it at an older commit.
-- Pushing the tag runs `release.yml`: validation, build, the integration gate, PyPI,
-  the GitHub release, then a check that Read the Docs built `stable` for that commit.
-- After it finishes, install the new version from PyPI in a clean environment and confirm
-  the change the release was for.
+- Before giving him that command, run the unit suite at the release commit on a host with
+  IPv6 and confirm 0 failed and 0 skipped. Cloud sessions have no IPv6, so the owner agent
+  runs it on the maintainer's IPv6 host through a remote session; if it cannot reach one,
+  it asks him. Rerun it if anything besides the version bump lands before the tag.
+- Pushing the tag runs `release.yml`: validation, build, the integration gate, PyPI, a
+  check that the published version installs from PyPI, the GitHub release, then a check
+  that Read the Docs built `stable` for that commit.
+- After it finishes, the `verify-pypi` job's log confirms which version PyPI installs. To
+  confirm the change the release was for, install the new version in a clean environment
+  and exercise that change.
 
 ## Working in a Claude Code cloud session
 
