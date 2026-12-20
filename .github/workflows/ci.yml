@@ -167,13 +167,14 @@ jobs:
   # only read tools. The jobs above run the tests. `review-report` runs no model and holds
   # no secret: it posts the one PR comment and fails on a BLOCKING verdict.
   #
-  # Fail closed: a missing token or a fork PR fails `review`, and so `ci`.
-  # Both jobs are skipped, and `ci` accepts that skip for these two jobs only, on a push to
-  # main (there is no PR) and on a draft PR. Marking a draft ready (`ready_for_review`) runs
-  # the full review, which `ci` then requires.
+  # Fail closed: a missing token, a fork PR or a draft fails `review`, and so `ci`. A draft
+  # must not leave a green `ci` behind: after `ready_for_review`, the new run creates its
+  # `ci` check only when that job starts, and until then the ruleset would accept the old one.
+  # On a push to main there is no PR: both jobs are skipped, and `ci` accepts that skip for
+  # these two jobs only.
   review:
     name: PR review
-    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Read-only token: the model can read the PR but cannot comment, push or merge.
@@ -191,6 +192,7 @@ jobs:
         env:
           TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
         run: |
           if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
             echo "::error::This PR comes from a fork ($HEAD_REPO). Fork code is never reviewed in a job that holds the token: read its commits, take them onto a branch of this repository, and open the PR from there."
@@ -199,6 +201,10 @@ jobs:
           if [ -z "$TOKEN" ]; then
             # Dependabot PRs get only Dependabot secrets, so the token must be set there too.
             echo "::error::CLAUDE_CODE_OAUTH_TOKEN is not set for this run (for a Dependabot PR: in the repository's Dependabot secrets). The review did not run."
+            exit 1
+          fi
+          if [ "$DRAFT" = "true" ]; then
+            echo "::error::Draft PR: the review runs when the PR is marked ready for review."
             exit 1
           fi
 
@@ -380,7 +386,7 @@ jobs:
     # check shows the outcome. It runs no model, holds no secret and checks out no code.
     name: PR review verdict
     needs: review
-    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -435,16 +441,14 @@ jobs:
     steps:
       - name: Every other job in this workflow succeeded
         # A skipped or cancelled job fails `ci` too: only "success" passes. The one
-        # exception: the review jobs are skipped on a push to main (no PR) and on a draft.
+        # exception: on a push to main there is no PR, so the review jobs are skipped.
         env:
           NEEDS: ${{ toJSON(needs) }}
           EVENT: ${{ github.event_name }}
-          DRAFT: ${{ github.event.pull_request.draft == true }}
         run: |
           echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          echo "$NEEDS" | jq -e --arg event "$EVENT" --arg draft "$DRAFT" '
+          echo "$NEEDS" | jq -e --arg event "$EVENT" '
             length > 0 and all(to_entries[];
               .value.result == "success"
-              or (($event == "push" or ($event == "pull_request" and $draft == "true"))
-                  and .value.result == "skipped"
+              or ($event == "push" and .value.result == "skipped"
                   and (.key == "review" or .key == "review-report")))' > /dev/null

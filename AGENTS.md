@@ -67,22 +67,19 @@ cannot open it; ask the maintainer instead.
    you did about them in the verdict comment.
    - The review job holds the maintainer's Claude subscription token and runs no code from the
      PR: it reads the head as files, with read-only tools. It fails, and so does `ci`, when the
-     token is missing (a Dependabot PR needs it in the Dependabot secrets too) and on a PR from
-     a fork. Fork commits are read, then taken onto a branch of this repository and reviewed
-     there.
-   - On a draft both review jobs are skipped and `ci` accepts the skip; marking the PR ready
-     runs the full review, which `ci` then requires. So before merging, check that the review
-     comment exists and names the PR head's short SHA with `Verdict: CLEAR` (for a PR that
-     changes the review's parts of `ci.yml`, the subagent review below counts instead).
+     token is missing (a Dependabot PR needs it in the Dependabot secrets too), on a draft, and
+     on a PR from a fork. Fork commits are read, then taken onto a branch of this repository
+     and reviewed there. A draft fails rather than skips, so no green `ci` from a draft run is
+     left on the head when the PR is marked ready; marking it ready runs the full review.
    - The review's parts of `.github/workflows/ci.yml` are everything in it except the entries
      of the other jobs under `jobs:`: the workflow-level keys (`on`, `env`, `defaults`,
-     `permissions`, `concurrency`), the `review` and `review-report` jobs, and the `ci` job. A
-     workflow-level `env`, for example, reaches the review job. A PR runs its own copy of `ci.yml`, so a PR that changes any of them judges itself with the
-     changed copy. Its own report does not count: run the reviewer as `main` defines it, as a
-     fresh subagent whose instructions are
-     `git show origin/main:.claude/agents/pr-reviewer.md`, given only the PR number, and put
-     its findings in the verdict comment. Review again if later commits change more than the
-     findings asked for.
+     `permissions`, `concurrency`), the `review` and `review-report` jobs, and the `ci` job (a
+     workflow-level `env`, for example, reaches the review job). A PR runs its own copy of
+     `ci.yml`, so a PR that changes any of them judges itself with the changed copy. Its own
+     report does not count: run the reviewer as `main` defines it, as a fresh subagent whose
+     instructions are `git show origin/main:.claude/agents/pr-reviewer.md`, given only the PR
+     number, and put its findings in the verdict comment. Review again if later commits change
+     more than the findings asked for.
    - A PR that changes the review rules (`REVIEW.md`, this file's merge gate,
      `.claude/agents/pr-reviewer.md`, or the review's parts of `ci.yml` above) needs the
      maintainer's explicit approval of that change before it merges.

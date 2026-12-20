@@ -4,6 +4,7 @@ The `main` ruleset requires `ci` by name, so a job left out of its `needs` would
 without blocking a merge. These tests fail when a job is added without being gated.
 """
 
+import re
 from pathlib import Path
 
 import yaml
@@ -53,17 +54,12 @@ def _steps(job: str) -> list[dict]:
     return _jobs()[job]["steps"]
 
 
-def test_ci_accepts_a_skip_only_from_the_review_jobs_on_push_or_draft():
+def test_ci_accepts_a_skip_only_from_the_review_jobs_on_push():
     script = _steps("ci")[0]["run"]
     assert '.value.result == "success"' in script
-    assert (
-        '($event == "push" or ($event == "pull_request" and $draft == "true"))'
-        in script
-    )
-    assert '.value.result == "skipped"' in script
-    env = _steps("ci")[0]["env"]
-    assert env["DRAFT"] == "${{ github.event.pull_request.draft == true }}"
+    assert '$event == "push" and .value.result == "skipped"' in script
     assert '(.key == "review" or .key == "review-report")' in script
+    assert "draft" not in script
 
 
 def test_review_runs_on_every_pull_request_event_that_changes_the_head_or_readiness():
@@ -85,7 +81,7 @@ def test_review_job_runs_no_code_from_the_pull_request():
     for step in job["steps"]:
         assert "setup-python" not in step.get("uses", "")
         for line in step.get("run", "").splitlines():
-            code = line.split("#", 1)[0]
+            code = re.split(r"(?:^|\s)#", line, maxsplit=1)[0]
             assert not any(word in code for word in _RUNS_CODE), line
 
 
@@ -110,19 +106,19 @@ def test_review_job_reads_the_rules_from_main():
     assert checkout["with"]["persist-credentials"] is False
 
 
-def test_review_job_fails_closed_on_fork_or_missing_token():
+def test_review_job_fails_closed_on_fork_missing_token_or_draft():
+    # A draft must fail, not skip: a green `ci` from a draft run would be the only `ci`
+    # check on the head until the ready_for_review run reaches its `ci` job.
     gate = _steps("review")[0]["run"]
     assert 'if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]' in gate
     assert 'if [ -z "$TOKEN" ]' in gate
-    assert gate.count("exit 1") == 2
+    assert 'if [ "$DRAFT" = "true" ]' in gate
+    assert gate.count("exit 1") == 3
 
 
-def test_review_jobs_skip_only_on_push_and_drafts_and_run_when_marked_ready():
-    condition = (
-        "github.event_name == 'pull_request' && !github.event.pull_request.draft"
-    )
-    assert _jobs()["review"]["if"] == condition
-    assert _jobs()["review-report"]["if"] == condition
+def test_review_jobs_skip_only_on_push_and_run_when_marked_ready():
+    assert _jobs()["review"]["if"] == "github.event_name == 'pull_request'"
+    assert _jobs()["review-report"]["if"] == "github.event_name == 'pull_request'"
     on = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))[True]
     assert "ready_for_review" in on["pull_request"]["types"]
 
