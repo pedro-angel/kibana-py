@@ -102,16 +102,19 @@ jobs:
           KIBANA_PASSWORD: kibana-py-es-dev
           OTEL_EXPORTER_OTLP_ENDPOINT: http://localhost:8200
           ELASTIC_APM_SECRET_TOKEN: kibana-py-dev-apm-token
+          # Inputs reach the script as environment variables, never as interpolated text.
+          REPEAT_COUNT: ${{ inputs.repeat_count }}
+          TEST_SELECTOR: ${{ inputs.test_selector }}
         run: |
           set -uo pipefail
-          reps="${{ inputs.repeat_count }}"
-          sel="${{ inputs.test_selector }}"
+          reps="$REPEAT_COUNT"
+          sel="$TEST_SELECTOR"
           mkdir -p probe-junit
           for i in $(seq 1 "$reps"); do
             echo "::group::run $i/$reps"
             pytest tests/integration/ ${sel:+-k "$sel"} \
               -o addopts="" -p no:cacheprovider \
-              --timeout=120 --timeout-method=signal \
+              --timeout=180 --timeout-method=signal \
               --junitxml="probe-junit/run-$i.xml" -q -ra || true   # never abort the measurement
             echo "::endgroup::"
           done

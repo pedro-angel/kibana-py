@@ -458,59 +458,23 @@ Tests run automatically on:
 
 ### CI Configuration
 
-```yaml
-# .github/workflows/test.yml
-name: Test
+The workflow is
+[`.github/workflows/test.yml`](https://github.com/pedro-angel/kibana-py/blob/main/.github/workflows/test.yml);
+read it there rather than from a copy here, which would drift. For each supported Python
+version it runs one `Unit/Lint/Type Python <version>` job that:
 
-on:
-    push:
-        branches:
-            - main
-    pull_request:
-        types: [opened, synchronize, reopened]
+1. installs the package with `pip install -e ".[dev,all]"` after upgrading the base build
+   tools with `scripts/upgrade-base-build-tools.sh`;
+2. runs every pre-commit hook (`pre-commit run --all-files`, which includes black, isort
+   and ruff);
+3. type-checks with `mypy kibana/`;
+4. audits dependencies with `python scripts/checks/pip-audit.py`, which honours the dated
+   ignores in `scripts/checks/pip-audit-ignore.toml`;
+5. scans with `bandit -r kibana/ -ll -q`;
+6. runs `pytest tests/unit/` with a coverage floor of 90%.
 
-jobs:
-    unit-lint-type:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-                python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
-
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-
-      - name: Install dependencies
-        run: |
-                    python -m pip install --upgrade pip
-                    pip install -e ".[dev,all]"
-
-            - name: Run pre-commit hooks
-                run: |
-                    pre-commit run --all-files
-
-            - name: Lint with ruff
-                run: |
-                    ruff check .
-
-            - name: Type check with mypy
-                run: |
-                    mypy kibana/
-
-            - name: Security audit dependencies
-                run: |
-                    pip-audit
-
-            - name: SAST scan
-                run: |
-                    bandit -r kibana/ -ll -q
-
-      - name: Run unit tests
-        run: |
-                    pytest tests/unit/ --cov=kibana --cov-fail-under=75
-```
+A fan-in job named `Unit/Lint/Type` passes only when every version passed; it is the check
+the `main` ruleset requires, so adding or removing a Python version needs no ruleset change.
 
 Integration tests are intentionally excluded from this CI workflow and are run on demand using `make test-integration`.
 
