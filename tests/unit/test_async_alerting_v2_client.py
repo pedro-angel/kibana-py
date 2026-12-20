@@ -988,3 +988,9 @@ async def test_clear_refuses_a_field_that_is_also_set(client, mock_async_transpo
             id="p1", matcher={"tags": ["a"]}, clear=["matcher"]
         )
     assert _api_calls(mock_async_transport) == []
+
+
+async def test_clear_refuses_a_bare_string(client, mock_async_transport):
+    with pytest.raises(TypeError, match="list of field names"):
+        await client.alerting_v2.update_rule(id="r1", clear="grouping")
+    assert _api_calls(mock_async_transport) == []

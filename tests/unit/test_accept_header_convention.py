@@ -2,7 +2,7 @@
 
 Most namespace modules send no ``accept`` header at all. Those that do send
 ``accept: application/json`` on every JSON call, and methods added later must
-follow the module's convention. Before this test, 44 methods sent none while
+follow the module's convention. Before this test, 45 methods sent none while
 their siblings did: most of them the Kibana 9.5 and 9.6 additions to cases,
 Fleet, osquery, entity analytics and Synthetics.
 
@@ -31,8 +31,26 @@ NOT_JSON = {
 }
 
 
+def _sends_accept(call: ast.Call) -> bool:
+    """Whether the call's ``headers=`` dict literal has an ``accept`` key.
+
+    A ``headers=`` that is not a dict literal (a variable) counts as sending it,
+    since its keys cannot be read here.
+    """
+    for keyword in call.keywords:
+        if keyword.arg != "headers":
+            continue
+        if not isinstance(keyword.value, ast.Dict):
+            return True
+        return any(
+            isinstance(k, ast.Constant) and k.value == "accept"
+            for k in keyword.value.keys
+        )
+    return False
+
+
 def _requests(path: Path) -> list[tuple[str, bool]]:
-    """(method name, sends a headers= argument) for each perform_request call."""
+    """(method name, sends an accept header) for each perform_request call."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     found = []
     for node in ast.walk(tree):
@@ -46,8 +64,7 @@ def _requests(path: Path) -> list[tuple[str, bool]]:
                 and isinstance(call.func, ast.Attribute)
                 and call.func.attr == "perform_request"
             ):
-                headers = any(k.arg == "headers" for k in call.keywords)
-                found.append((node.name, headers))
+                found.append((node.name, _sends_accept(call)))
     return found
 
 

@@ -29,8 +29,11 @@ def _apply_clear(
     """Add each field named in *clear* to *body* as JSON ``null``.
 
     Raises ValueError, before the update is sent, for a field that cannot be
-    cleared or that is also given a value in the same call.
+    cleared or that is also given a value in the same call, and TypeError for
+    a bare string (which would otherwise be read one character at a time).
     """
+    if isinstance(clear, str):
+        raise TypeError("'clear' takes a list of field names, not a string")
     for field in clear or ():
         if field not in clearable:
             raise ValueError(
