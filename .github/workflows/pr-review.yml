@@ -115,6 +115,28 @@ jobs:
           PYTHON=.venv/bin/python ./scripts/upgrade-base-build-tools.sh
           .venv/bin/pip install -e ".[dev,all]"
 
+      # One fixed entry point for the reviewer's checks. The permission rules did not match
+      # `env -C <dir> PYTHONPATH=<dir> <tool>` (the first live run had 4 denials), so the
+      # reviewer calls this wrapper instead: it runs .venv's pytest or python on the head.
+      # `env -i` starts the tool with an empty environment plus a few fixed variables, so code
+      # from the PR head cannot read CLAUDE_CODE_OAUTH_TOKEN or any other secret of the job.
+      # The heredoc is unquoted on purpose: $RUNNER_TEMP and $GITHUB_WORKSPACE are expanded
+      # when the file is written, and the \$ ones when it runs. Quoting EOS breaks the paths.
+      - name: Write the head-run wrapper
+        if: steps.token.outputs.present == 'true'
+        run: |
+          cat > "$RUNNER_TEMP/head-run" <<EOS
+          #!/usr/bin/env bash
+          set -euo pipefail
+          case "\${1:-}" in pytest|python) ;; *) echo "usage: head-run pytest|python ARGS..." >&2; exit 2 ;; esac
+          tool=\$1; shift
+          cd "$RUNNER_TEMP/pr-head"
+          exec env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="\$HOME" LANG=C.UTF-8 \\
+            TMPDIR="$RUNNER_TEMP" PYTHONPATH="$RUNNER_TEMP/pr-head" \\
+            "$GITHUB_WORKSPACE/.venv/bin/\$tool" "\$@"
+          EOS
+          chmod +x "$RUNNER_TEMP/head-run"
+
       - name: Review
         if: steps.token.outputs.present == 'true'
         id: claude
@@ -136,17 +158,20 @@ jobs:
             - The PR head is already fetched as `refs/remotes/origin/pr/${{ steps.pr.outputs.number }}`
               and exported to `${{ runner.temp }}/pr-head`. Read code there; do not export it
               again.
-            - Run Python checks only in this form:
-              `env -C ${{ runner.temp }}/pr-head PYTHONPATH=${{ runner.temp }}/pr-head ${{ github.workspace }}/.venv/bin/pytest <test> -q --no-cov -p no:cacheprovider`
-              (or `.venv/bin/python -c ...` in the same form). `.venv` holds main's
+            - Run Python checks only through the wrapper, which works in the head export:
+              `${{ runner.temp }}/head-run pytest <test> -q --no-cov -p no:cacheprovider`
+              or `${{ runner.temp }}/head-run python -c ...`. `.venv` holds main's
               dependencies; if the PR changes dependencies, say so instead of installing them.
+            - Run each command on its own: no pipes, `&&`, `;` or redirections, which the
+              permission rules refuse. Filter output with Grep or Read instead.
             - A command that is not allowed here is a check you describe, not run.
             - Post nothing to GitHub. Return the report in the `report` field, exactly in the
               format the file gives, and the verdict in the `verdict` field.
           claude_args: |
             --max-turns 80
+            --model opus
             --add-dir ${{ runner.temp }}/pr-head
-            --allowedTools "Read,Grep,Glob,Bash(git show:*),Bash(git diff:*),Bash(git log:*),Bash(git rev-parse:*),Bash(git status:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ steps.pr.outputs.number }}:*),Bash(env -C ${{ runner.temp }}/pr-head PYTHONPATH=${{ runner.temp }}/pr-head ${{ github.workspace }}/.venv/bin/pytest:*),Bash(env -C ${{ runner.temp }}/pr-head PYTHONPATH=${{ runner.temp }}/pr-head ${{ github.workspace }}/.venv/bin/python:*)"
+            --allowedTools "Read,Grep,Glob,Bash(git show:*),Bash(git diff:*),Bash(git log:*),Bash(git rev-parse:*),Bash(git status:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ steps.pr.outputs.number }}:*),Bash(${{ runner.temp }}/head-run pytest:*),Bash(${{ runner.temp }}/head-run python:*)"
             --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["CLEAR","BLOCKING"]},"report":{"type":"string"}},"required":["verdict","report"]}'
 
       - name: Keep the report
