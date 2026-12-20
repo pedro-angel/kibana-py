@@ -31,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The unit suite no longer fails for some `pytest-randomly` orders.** `TestLoadLocalEnv` left the variables of its mocked `.env` file in `os.environ`, including `OTEL_EXPORTER_OTLP_ENDPOINT`, and a later test that called `configure_opentelemetry(logs_enabled=True)` without cleanup then left an `OTelLogHandler` on the "kibana" logger. `TestConfigureOpenTelemetryIdempotency.test_repeat_configure_does_not_stack_log_handlers`, which starts by checking that no such handler exists, failed when it ran after both (Python 3.12, `--randomly-seed=3471029485`). Those tests now restore `os.environ`, and the shared unit-test fixture detaches and closes every log handler a test's `configure_opentelemetry` call created. Dev-facing only: no shipped code changed.
 
+- **`examples/streams_management.py` no longer fails on a fresh stack.** Its content pack export (step 4) got a 400, because Kibana keeps content packs off until the advanced setting `observability:streamsEnableContentPacks` is turned on. On Kibana 9.5 its significant-events step (step 3) got a 403 until `observability:streamsEnableSignificantEvents` is turned on. The example now names the setting and skips the step in both cases. Every example now runs in the integration suite (`tests/integration/test_examples_run.py`, `--cleanup`, 170 s each), so an example that breaks fails the gate.
+
+- **The synthetics integration tests no longer fail at teardown on a Fleet version conflict.** Deleting the private location rewrites its agent policy in the background, so deleting that policy right after could get a 409. The teardown now retries the delete a few times.
+
+- **Nine space-scoped integration tests delete their test space even when deleting the item inside it fails**, the pattern already used by the newer suites.
+
 (v0.10.1)=
 ## [0.10.1] - 2026-12-18
 

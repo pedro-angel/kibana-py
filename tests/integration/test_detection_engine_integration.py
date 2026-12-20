@@ -545,8 +545,10 @@ class TestDetectionEngineSpaceScoped:
             with pytest.raises(NotFoundError):
                 kibana_client.detection_engine.get_rule(rule_id=rule_id)
         finally:
-            _delete_rule_quietly(kibana_client, rule_id=rule_id, space_id=space_id)
-            kibana_client.spaces.delete(id=space_id)
+            try:
+                _delete_rule_quietly(kibana_client, rule_id=rule_id, space_id=space_id)
+            finally:
+                kibana_client.spaces.delete(id=space_id)
 
 
 class TestAsyncDetectionEngine:

@@ -390,9 +390,11 @@ class TestTimelineSpaceScoped:
             with pytest.raises(NotFoundError):
                 kibana_client.timeline.get(id=timeline_id)
         finally:
-            if timeline_id is not None:
-                _cleanup_timelines(kibana_client, [timeline_id], space_id=space_id)
-            kibana_client.spaces.delete(id=space_id)
+            try:
+                if timeline_id is not None:
+                    _cleanup_timelines(kibana_client, [timeline_id], space_id=space_id)
+            finally:
+                kibana_client.spaces.delete(id=space_id)
 
 
 class TestAsyncTimelineLifecycle:

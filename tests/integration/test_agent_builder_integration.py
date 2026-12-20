@@ -552,8 +552,10 @@ class TestAgentBuilderSpaceScoped:
             with pytest.raises(NotFoundError):
                 kibana_client.agent_builder.get_tool(tool_id=tool_id)
         finally:
-            _cleanup_tool(kibana_client, tool_id, space_id=space_id)
-            kibana_client.spaces.delete(id=space_id)
+            try:
+                _cleanup_tool(kibana_client, tool_id, space_id=space_id)
+            finally:
+                kibana_client.spaces.delete(id=space_id)
 
 
 class TestAsyncAgentBuilder:

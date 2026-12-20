@@ -475,12 +475,16 @@ class TestExceptionListsSpaceScoped:
             with pytest.raises(NotFoundError):
                 kibana_client.exception_lists.get(list_id=list_id)
         finally:
-            _cleanup_list(kibana_client, list_id=list_id)  # no-op safety
             try:
-                kibana_client.exception_lists.delete(list_id=list_id, space_id=space_id)
-            except NotFoundError:
-                pass
-            kibana_client.spaces.delete(id=space_id)
+                _cleanup_list(kibana_client, list_id=list_id)  # no-op safety
+                try:
+                    kibana_client.exception_lists.delete(
+                        list_id=list_id, space_id=space_id
+                    )
+                except NotFoundError:
+                    pass
+            finally:
+                kibana_client.spaces.delete(id=space_id)
 
 
 class TestAsyncExceptionLists:

@@ -217,9 +217,11 @@ class TestMaintenanceWindowsSpaceScoped:
             with pytest.raises(NotFoundError):
                 kibana_client.maintenance_windows.get(id=mw_id)
         finally:
-            if mw_id is not None:
-                _cleanup_maintenance_window(kibana_client, mw_id, space_id=space_id)
-            kibana_client.spaces.delete(id=space_id)
+            try:
+                if mw_id is not None:
+                    _cleanup_maintenance_window(kibana_client, mw_id, space_id=space_id)
+            finally:
+                kibana_client.spaces.delete(id=space_id)
 
 
 class TestAsyncMaintenanceWindowsLifecycle:

@@ -221,9 +221,11 @@ class TestVisualizationsSpacesIntegration:
             kibana_client.visualizations.delete(id=viz_id, space_id=space_id)
             viz_id = None
         finally:
-            if viz_id:
-                _safe_delete(kibana_client, viz_id, space_id=space_id)
-            kibana_client.spaces.delete(id=space_id)
+            try:
+                if viz_id:
+                    _safe_delete(kibana_client, viz_id, space_id=space_id)
+            finally:
+                kibana_client.spaces.delete(id=space_id)
 
 
 class TestAsyncVisualizationsIntegration:
