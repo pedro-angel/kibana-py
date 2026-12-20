@@ -21,13 +21,15 @@ flowchart TD
     validate["<b>validate-release</b><br/>tag reachable from main?<br/>tag == kibana/_version.py?<br/>CHANGELOG entry exists?"]
     validate -- "any check fails" --> halt(["release stops — nothing published"])
     validate -- "all pass" --> build["<b>build</b><br/>python -m build → twine check<br/>wheel-content guard → SBOM<br/>upload dist artifact"]
-    validate -- "all pass" --> integration["<b>integration</b><br/>provision ES+Kibana+APM<br/>pytest -m \"not flaky\" (release gate)"]
+    validate -- "all pass" --> versions["<b>supported-versions</b><br/>resolve the supported Kibana pins"]
+    versions --> integration["<b>integration</b> (one per pin)<br/>provision ES+Kibana+APM<br/>pytest -m \"not flaky\" (release gate)"]
     build --> pypi["<b>publish-pypi</b><br/>OIDC trusted publishing — no token"]
     integration --> pypi
     build --> ghrel["<b>publish-github-release</b><br/>generated notes + dist/* attached"]
     integration --> ghrel
     pypi --> ghrel
     pypi --> verifypypi["<b>verify-pypi</b><br/>clean install from PyPI<br/>installed version == tag?"]
+    ghrel --> verifydocs["<b>verify-docs</b><br/>Read the Docs built stable<br/>for this commit?"]
 ```
 
 Jobs, in order (source of truth: `release.yml`):
@@ -36,7 +38,8 @@ Jobs, in order (source of truth: `release.yml`):
 |-----|-----------|-------------|--------------|
 | `validate-release` | tag push | `contents: read` | Fails the release unless: the tagged commit is reachable from `origin/main`; the tag equals `v` + `__versionstr__` in `kibana/_version.py`; and `CHANGELOG.md` has a `## [X.Y.Z]` heading. |
 | `build` | `validate-release` | `contents: read` | Installs `.[build]`, runs `python -m build`, `twine check`, a wheel-content guard (must contain `kibana/py.typed`; must **not** contain `tests/`, `docs/`, `examples/`), generates a CycloneDX SBOM, and uploads the `dist` artifact. |
-| `integration` | `validate-release` | `contents: read` | Installs `.[dev,all,probe]`, provisions a live Elasticsearch + Kibana + APM stack (`scripts/ci-stack-up.sh`), and runs the integration suite (`make test-integration-ci`, i.e. `pytest -m "not flaky"`) as a **required release gate** — runs in parallel with `build`; a failing test here blocks publish. |
+| `supported-versions` | `validate-release` | `contents: read` | Resolves the supported Kibana pins (`scripts/checks/supported-versions.py --matrix`) into the matrix the integration gate runs on. |
+| `integration` | `supported-versions` | `contents: read` | One job per supported Kibana pin. Installs `.[dev,all,probe]`, provisions a live Elasticsearch + Kibana + APM stack (`scripts/ci-stack-up.sh`), and runs the integration suite (`make test-integration-ci`, i.e. `pytest -m "not flaky"`) as a **required release gate** — runs in parallel with `build`; a failing test here blocks publish. |
 | `publish-pypi` | `build` + `integration` (both explicit) | `contents: read`, `id-token: write` | Downloads `dist`, removes `*.json` (the SBOM is not a PyPI artifact), and publishes the wheel + sdist to PyPI via **OIDC trusted publishing** — no API token. Runs **before** the GitHub Release (see below). |
 | `publish-github-release` | `build` + `integration` + `publish-pypi` | `contents: write` | Downloads `dist`, creates the GitHub Release for the tag with auto-generated notes and attaches every `dist/*` file (wheel, sdist, SBOM). |
 | `verify-pypi` | `publish-pypi` | none | Installs `kibana-py==X.Y.Z` from PyPI into a clean virtual environment, retrying for up to 15 minutes while the index updates, and fails unless the installed package reports `X.Y.Z`. A red result means the published package needs investigating, not that the release did not ship. |

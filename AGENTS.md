@@ -110,13 +110,15 @@ this repository is run:
   must list `checks`, `Test` and `Documentation`, each `completed` and `success`. It asks
   GitHub for `main`'s SHA, so a stale local `origin/main` cannot point it at an older commit.
 - Before giving him that command, run the unit suite at the release commit on a host with
-  IPv6 (cloud sessions have none, so some tests skip there) and confirm 0 failed and 0
-  skipped. Rerun it if anything besides the version bump lands before the tag.
+  IPv6 and confirm 0 failed and 0 skipped. Cloud sessions have no IPv6, so the owner agent
+  runs it on the maintainer's IPv6 host through a remote session; if it cannot reach one,
+  it asks him. Rerun it if anything besides the version bump lands before the tag.
 - Pushing the tag runs `release.yml`: validation, build, the integration gate, PyPI, a
   check that the published version installs from PyPI, the GitHub release, then a check
   that Read the Docs built `stable` for that commit.
-- After it finishes, confirm in the `verify-pypi` job's log, or by installing the new
-  version in a clean environment, that the change the release was for is there.
+- After it finishes, the `verify-pypi` job's log confirms which version PyPI installs. To
+  confirm the change the release was for, install the new version in a clean environment
+  and exercise that change.
 
 ## Working in a Claude Code cloud session
 
