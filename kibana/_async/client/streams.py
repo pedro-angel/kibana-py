@@ -758,9 +758,10 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get stream queries.
 
-        On Kibana 9.5 the significant-events APIs need an Enterprise license:
-        below it Kibana answers 403 (AuthorizationException; measured on
-        Basic 9.5.8).
+        On Kibana 9.5 the significant-events APIs answer 403
+        (AuthorizationException) until the advanced setting
+        ``observability:streamsEnableSignificantEvents`` is on, and on a
+        license below Enterprise (measured on 9.5.8).
 
         Technical preview in 9.4. Fetches the significant-events queries
         linked to a stream.
@@ -816,9 +817,10 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Bulk update queries of a stream.
 
-        On Kibana 9.5 the significant-events APIs need an Enterprise license:
-        below it Kibana answers 403 (AuthorizationException; measured on
-        Basic 9.5.8).
+        On Kibana 9.5 the significant-events APIs answer 403
+        (AuthorizationException) until the advanced setting
+        ``observability:streamsEnableSignificantEvents`` is on, and on a
+        license below Enterprise (measured on 9.5.8).
 
         Technical preview in 9.4. Executes multiple query upsert/delete
         operations on a stream in a single request.
@@ -886,9 +888,10 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Upsert a query to a stream.
 
-        On Kibana 9.5 the significant-events APIs need an Enterprise license:
-        below it Kibana answers 403 (AuthorizationException; measured on
-        Basic 9.5.8).
+        On Kibana 9.5 the significant-events APIs answer 403
+        (AuthorizationException) until the advanced setting
+        ``observability:streamsEnableSignificantEvents`` is on, and on a
+        license below Enterprise (measured on 9.5.8).
 
         Technical preview in 9.4. Creates or updates a significant-events
         query on a stream. Kibana validates the ES|QL shape: the query must
@@ -973,9 +976,10 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Remove a query from a stream.
 
-        On Kibana 9.5 the significant-events APIs need an Enterprise license:
-        below it Kibana answers 403 (AuthorizationException; measured on
-        Basic 9.5.8).
+        On Kibana 9.5 the significant-events APIs answer 403
+        (AuthorizationException) until the advanced setting
+        ``observability:streamsEnableSignificantEvents`` is on, and on a
+        license below Enterprise (measured on 9.5.8).
 
         Technical preview in 9.4. Deletes a significant-events query from a
         stream.
@@ -1036,9 +1040,10 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Read the significant events of a stream.
 
-        On Kibana 9.5 the significant-events APIs need an Enterprise license:
-        below it Kibana answers 403 (AuthorizationException; measured on
-        Basic 9.5.8).
+        On Kibana 9.5 the significant-events APIs answer 403
+        (AuthorizationException) until the advanced setting
+        ``observability:streamsEnableSignificantEvents`` is on, and on a
+        license below Enterprise (measured on 9.5.8).
 
         Technical preview in 9.4. Evaluates the stream's
         significant-events queries over a time range and returns the
@@ -1132,9 +1137,10 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Generate significant-events queries for a stream.
 
-        On Kibana 9.5 the significant-events APIs need an Enterprise license:
-        below it Kibana answers 403 (AuthorizationException; measured on
-        Basic 9.5.8).
+        On Kibana 9.5 the significant-events APIs answer 403
+        (AuthorizationException) until the advanced setting
+        ``observability:streamsEnableSignificantEvents`` is on, and on a
+        license below Enterprise (measured on 9.5.8).
 
         Technical preview, added in 9.2. Uses an AI connector to analyze
         sample documents from the stream and generate candidate
@@ -1217,9 +1223,10 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Preview significant events for an ad-hoc query.
 
-        On Kibana 9.5 the significant-events APIs need an Enterprise license:
-        below it Kibana answers 403 (AuthorizationException; measured on
-        Basic 9.5.8).
+        On Kibana 9.5 the significant-events APIs answer 403
+        (AuthorizationException) until the advanced setting
+        ``observability:streamsEnableSignificantEvents`` is on, and on a
+        license below Enterprise (measured on 9.5.8).
 
         Technical preview in 9.4. Evaluates a candidate significant-events
         ES|QL query against a stream without saving it, returning bucketed
