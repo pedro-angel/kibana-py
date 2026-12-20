@@ -230,7 +230,15 @@ line, `test_every_gated_capability_names_real_lines` fails, and the row and its
 A `CAPABILITIES` row may name a line that has left the supported set. The three 9.4-only
 rows do: they are still what was measured, they still make the refusal on 9.5 and 9.6 say
 where the capability last existed, and removing the methods would break callers on 9.4
-for no gain. Whether to deprecate those three methods is a separate, maintainer decision.
+for no gain.
+
+The maintainer deprecated those three capabilities on 2026-12-20 (0.11.0). Each use emits a
+`DeprecationWarning` through `warn_9_4_only()` in `_compat.py`, whose
+`DEPRECATED_9_4_ONLY` table must name exactly the rows that no supported line routes;
+`test_deprecated_capabilities_are_exactly_the_ones_no_supported_line_routes` fails when a
+new line leaves a capability with no supported line, so the deprecation question is asked
+again then. Removing a deprecated capability removes its method or argument, its
+`CAPABILITIES` row and its table entry in the same change, in a minor release.
 
 ## Untested is not unsupported, and both are stated
 

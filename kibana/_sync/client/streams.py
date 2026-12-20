@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from elastic_transport import ObjectApiResponse, SerializationError, Serializer
 
-from kibana._compat import normalize_significant_events
+from kibana._compat import normalize_significant_events, warn_9_4_only
 from kibana._sync.client.utils import NamespaceClient, _quote
 
 if TYPE_CHECKING:
@@ -353,6 +353,13 @@ class StreamsClient(NamespaceClient):
         ``"query"`` (with a ``query`` object containing ``view`` and
         ``esql``).
 
+        .. deprecated:: 0.11.0
+            The ``queries`` argument. Only Kibana 9.4 accepts it, and 9.4 is no
+            longer a supported line. Passing it emits a
+            :class:`DeprecationWarning`; it still works against a 9.4 server and
+            will be removed in a future release. The upsert itself is not
+            deprecated.
+
         Args:
             name: The stream name (e.g. ``"logs.ecs.myapp"``).
             stream: The stream definition, e.g.
@@ -362,9 +369,10 @@ class StreamsClient(NamespaceClient):
                 "wired": {"fields": {}, "routing": []}}}``.
             dashboards: Dashboard IDs to link to the stream (defaults to an
                 empty list; the API requires the field).
-            queries: Significant-events queries to store on the stream; each
-                item needs ``id``, ``title``, ``description`` and
-                ``esql: {"query": ...}``. **Kibana 9.4 only**, and the one
+            queries: **Deprecated** (see above). Significant-events queries
+                to store on the stream; each item needs ``id``, ``title``,
+                ``description`` and ``esql: {"query": ...}``. **Kibana 9.4
+                only**, and the one
                 argument here whose handling depends on the server version:
                 9.4 requires the field in the body (defaulted to ``[]`` when you
                 do not pass it), while 9.5 and 9.6 reject it with
@@ -435,6 +443,7 @@ class StreamsClient(NamespaceClient):
         # silently dropped; on an unknown line their input is sent and the server
         # answers.
         if queries is not None:
+            warn_9_4_only("streams.upsert.queries")
             self._require_capability(
                 "streams.upsert.queries",
                 "On Kibana 9.5, manage significant-events queries with "
@@ -1118,6 +1127,12 @@ class StreamsClient(NamespaceClient):
         ``connector_id`` or configure a default AI connector in Kibana,
         otherwise the API responds with a 400 error.
 
+        .. deprecated:: 0.11.0
+            Only Kibana 9.4 routes this endpoint, and 9.4 is no longer a
+            supported line. Every call emits a :class:`DeprecationWarning`; the
+            method still works against a 9.4 server and will be removed in a
+            future release.
+
         Args:
             name: The stream name.
             from_: Start of the sampling time range (ISO 8601 date string,
@@ -1153,6 +1168,7 @@ class StreamsClient(NamespaceClient):
             ...     connector_id="my-ai-connector",
             ... )
         """
+        warn_9_4_only("streams.generate_significant_events")
         self._require_capability("streams.generate_significant_events")
         params: dict[str, Any] = {
             "from": from_,
@@ -1190,6 +1206,12 @@ class StreamsClient(NamespaceClient):
         Technical preview in 9.4. Evaluates a candidate significant-events
         ES|QL query against a stream without saving it, returning bucketed
         occurrences and change-point analysis.
+
+        .. deprecated:: 0.11.0
+            Only Kibana 9.4 routes this endpoint, and 9.4 is no longer a
+            supported line. Every call emits a :class:`DeprecationWarning`; the
+            method still works against a 9.4 server and will be removed in a
+            future release.
 
         Args:
             name: The stream name.
@@ -1229,6 +1251,7 @@ class StreamsClient(NamespaceClient):
             ...     ),
             ... )
         """
+        warn_9_4_only("streams.preview_significant_events")
         self._require_capability("streams.preview_significant_events")
         params: dict[str, Any] = {
             "from": from_,
