@@ -11,7 +11,7 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ### Deprecated
 
-- **`streams.generate_significant_events()`, `streams.preview_significant_events()` and the `queries` argument of `streams.upsert()` are deprecated.** Only Kibana 9.4 routes them, and 9.4 left the supported set when 9.6 joined (0.8.0); Kibana 9.5 and later have no public API for them. Each use now emits a `DeprecationWarning` that points at the calling line. They still work against a 9.4 server, and still raise `KibanaVersionError` on 9.5 and 9.6. They will be removed in a future release. An upsert that does not pass `queries` is unaffected and does not warn.
+- **`streams.generate_significant_events()`, `streams.preview_significant_events()` and the `queries` argument of `streams.upsert()` are deprecated.** Only Kibana 9.4 routes them, and 9.4 left the supported set when 9.6 joined (0.8.0); Kibana 9.5 and later have no public API for them. Each use now emits a `DeprecationWarning` that points at the calling line (for the async client, when the call is awaited directly rather than run through `asyncio.gather()` or `create_task()`). They still work against a 9.4 server, and still raise `KibanaVersionError` on 9.5 and 9.6. They will be removed in a future release. An upsert that does not pass `queries` is unaffected and does not warn.
 
 ## [0.10.1] - 2026-12-18
 

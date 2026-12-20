@@ -23,7 +23,7 @@ from kibana._sync.client import Kibana
 from kibana.exceptions import ApiError, KibanaVersionError
 
 # These tests exercise the 9.4-only capabilities on purpose; their deprecation
-# warning is asserted in TestKibana94OnlyDeprecations (test_version_compat_client.py).
+# warning is asserted in TestKibana94OnlyDeprecations, below.
 pytestmark = pytest.mark.filterwarnings(
     r"ignore:streams\.\S+ is deprecated:DeprecationWarning"
 )
@@ -686,3 +686,13 @@ class TestKibana94OnlyDeprecations:
         with warnings.catch_warnings():
             warnings.simplefilter("error", DeprecationWarning)
             client.streams.upsert(name="logs.ecs.app", stream=_STREAM)
+
+    async def test_async_upsert_without_queries_does_not_warn(
+        self, async_client, mock_async_transport
+    ):
+        import warnings
+
+        mock_async_transport.perform_request.return_value = _response(STATUS_94)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", DeprecationWarning)
+            await async_client.streams.upsert(name="logs.ecs.app", stream=_STREAM)

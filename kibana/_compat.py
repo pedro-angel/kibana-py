@@ -31,8 +31,9 @@ value wins. A caller who wants exactly what the server returned still has it.
 from __future__ import annotations
 
 import re
-import warnings
 from typing import Any
+
+from kibana._utils import warn_deprecated
 
 # ---------------------------------------------------------------------------
 # The declared supported set
@@ -319,17 +320,18 @@ def warn_9_4_only(capability: str) -> None:
     """Warn that the caller used a deprecated capability only Kibana 9.4 routes.
 
     Called first thing in the deprecated method, before any version check or
-    request, so the caller is warned whatever the server is. ``stacklevel=3``
-    points the warning at the caller's line: frame 1 is this function, frame 2
-    the client method (sync, or the running coroutine for async), frame 3 the
-    caller.
+    request, so the caller is warned whatever the server is. ``stacklevel=4``
+    points the warning at the caller's line: frame 1 is :func:`warn_deprecated`,
+    frame 2 this function, frame 3 the client method, frame 4 the caller. For the
+    async client that holds when the caller awaits the method directly; a
+    coroutine run through ``asyncio.gather()`` or ``create_task()`` has the
+    event loop as its caller, so the warning names an ``asyncio`` frame.
     """
-    warnings.warn(
+    warn_deprecated(
         f"{DEPRECATED_9_4_ONLY[capability]} is deprecated and will be removed in "
         "a future release of kibana-py. It works only on Kibana 9.4, which is no "
         "longer a supported line; Kibana 9.5 and later have no public API for it.",
-        DeprecationWarning,
-        stacklevel=3,
+        stacklevel=4,
     )
 
 
