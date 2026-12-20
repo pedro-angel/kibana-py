@@ -9,11 +9,11 @@ lifecycle, significant-events queries and linked attachments (dashboards,
 rules, SLOs).
 
 .. note::
-   All Streams APIs are marked as **technical preview** in Kibana 9.4 and may
+   All Streams APIs are marked as **experimental** in Kibana 9.5 and 9.6 and may
    change in future releases.
 
 Streams must be enabled first (see :meth:`~StreamsClient.enable`); once
-enabled, Kibana manages wired root streams (in 9.4 these are ``logs.ecs`` and
+enabled, Kibana manages wired root streams (on 9.6.0 these are ``logs.ecs`` and
 ``logs.otel``) from which child streams can be forked.
 
 Streams are space-scoped: every method accepts an optional ``space_id`` to
@@ -70,7 +70,10 @@ target a specific space.
       **Kibana 9.5 and earlier.** Kibana 9.6 removed these routes from the public
       Streams API. Against 9.6, ``get_queries()``, ``bulk_queries()``,
       ``upsert_query()``, ``delete_query()`` and ``get_significant_events()`` raise
-      :class:`~kibana.KibanaVersionError` before any request is sent.
+      :class:`~kibana.KibanaVersionError` before any request is sent. On 9.5,
+      Kibana answers 403 (:class:`~kibana.AuthorizationException`)
+      until the advanced setting ``observability:streamsEnableSignificantEvents``
+      is on, and on a license below Enterprise.
 
    .. code-block:: python
 

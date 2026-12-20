@@ -98,10 +98,10 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     field mappings, lifecycle, significant-events queries and linked
     attachments (dashboards, rules, SLOs).
 
-    All Streams APIs are marked as **Technical Preview** in Kibana 9.4 and
+    All Streams APIs are marked **Experimental** in Kibana 9.5 and 9.6 and
     may change in future releases. Streams must be enabled first (see
     :meth:`enable`); once enabled, Kibana manages wired root streams (in
-    9.4 these are ``logs.ecs`` and ``logs.otel``) from which child streams
+    9.6.0 these are ``logs.ecs`` and ``logs.otel``) from which child streams
     can be forked.
 
     Streams are space-scoped: every method accepts an optional ``space_id``
@@ -150,9 +150,9 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Enable streams.
 
-        Technical preview in 9.4. Enables the wired streams framework:
-        Kibana creates the root streams (``logs.ecs`` and ``logs.otel`` in
-        9.4) and the Elasticsearch resources backing them. The call is
+        Experimental in Kibana 9.5 and 9.6. Enables the wired streams framework:
+        Kibana creates the root streams (``logs.ecs`` and ``logs.otel`` on
+        9.6.0) and the Elasticsearch resources backing them. The call is
         idempotent — enabling an already-enabled deployment is a no-op.
 
         Args:
@@ -190,7 +190,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Disable streams.
 
-        Technical preview in 9.4. Disables the wired streams framework and
+        Experimental in Kibana 9.5 and 9.6. Disables the wired streams framework and
         deletes the stream definitions. Use with care: wired child streams
         and their configuration are removed.
 
@@ -225,7 +225,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Resync streams.
 
-        Technical preview in 9.4. Rebuilds the Elasticsearch assets (index
+        Experimental in Kibana 9.5 and 9.6. Rebuilds the Elasticsearch assets (index
         templates, ingest pipelines, component templates) backing all
         streams from the stored stream definitions. Useful when the assets
         have drifted from the definitions.
@@ -261,7 +261,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get the stream list.
 
-        Technical preview in 9.4. Fetches the list of all streams (wired,
+        Experimental in Kibana 9.5 and 9.6. Fetches the list of all streams (wired,
         classic and query streams) with their effective configuration.
 
         Args:
@@ -300,7 +300,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get a stream.
 
-        Technical preview in 9.4. Fetches a stream definition and its
+        Experimental in Kibana 9.5 and 9.6. Fetches a stream definition and its
         related objects (dashboards, rules, queries) plus the caller's
         effective privileges on the stream.
 
@@ -346,7 +346,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Create or update a stream.
 
-        Technical preview in 9.4. Upserts the full stream definition
+        Experimental in Kibana 9.5 and 9.6. Upserts the full stream definition
         together with its linked dashboards, rules and queries. The
         ``stream`` object must carry a ``type`` discriminator: ``"wired"``
         (with an ``ingest`` object containing a ``wired`` section),
@@ -472,7 +472,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Delete a stream.
 
-        Technical preview in 9.4. Deletes a stream definition and, for
+        Experimental in Kibana 9.5 and 9.6. Deletes a stream definition and, for
         wired streams, the routing rule pointing at it from the parent
         stream. Root streams cannot be deleted.
 
@@ -514,7 +514,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Fork a stream.
 
-        Technical preview in 9.4. Forks a wired stream: creates a child
+        Experimental in Kibana 9.5 and 9.6. Forks a wired stream: creates a child
         stream and adds a routing rule to the parent so that documents
         matching the ``where`` condition are routed to the child.
 
@@ -573,7 +573,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get ingest stream settings.
 
-        Technical preview in 9.4. Fetches only the ingest configuration of
+        Experimental in Kibana 9.5 and 9.6. Fetches only the ingest configuration of
         a stream: lifecycle, processing steps, index settings, failure
         store and the ``wired``/``classic`` specific section.
 
@@ -614,7 +614,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Update ingest stream settings.
 
-        Technical preview in 9.4. Replaces the ingest configuration of a
+        Experimental in Kibana 9.5 and 9.6. Replaces the ingest configuration of a
         stream (lifecycle, processing steps, index settings, failure store
         and field mappings/routing for wired streams).
 
@@ -665,7 +665,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get query stream settings.
 
-        Technical preview, added in 9.4. Fetches the query configuration
+        Experimental (added in 9.4). Fetches the query configuration
         (the ES|QL query and optional field descriptions) of a query
         stream. Fails with a 400 error when the target is not a query
         stream.
@@ -709,7 +709,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Upsert query stream settings.
 
-        Technical preview, added in 9.4. Creates or updates a query stream
+        Experimental (added in 9.4). Creates or updates a query stream
         — a stream backed by an ES|QL query instead of ingested data.
 
         Args:
@@ -758,13 +758,14 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get stream queries.
 
+        Experimental and deprecated in Kibana 9.5 (its OpenAPI spec marks the route so);
+        removed from the public API in 9.6. Fetches the
+        significant-events queries linked to a stream.
+
         On Kibana 9.5 the significant-events APIs answer 403
         (AuthorizationException) until the advanced setting
         ``observability:streamsEnableSignificantEvents`` is on, and on a
         license below Enterprise (measured on 9.5.8).
-
-        Technical preview in 9.4. Fetches the significant-events queries
-        linked to a stream.
 
         **Kibana 9.4 and 9.5 only.** Kibana 9.6 removed this route from the
         public API (it answers ``404`` there), so against 9.6 the call is
@@ -817,13 +818,14 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Bulk update queries of a stream.
 
+        Experimental and deprecated in Kibana 9.5 (its OpenAPI spec marks the route so);
+        removed from the public API in 9.6. Executes multiple query upsert/delete
+        operations on a stream in a single request.
+
         On Kibana 9.5 the significant-events APIs answer 403
         (AuthorizationException) until the advanced setting
         ``observability:streamsEnableSignificantEvents`` is on, and on a
         license below Enterprise (measured on 9.5.8).
-
-        Technical preview in 9.4. Executes multiple query upsert/delete
-        operations on a stream in a single request.
 
         **Kibana 9.4 and 9.5 only.** Kibana 9.6 removed this route from the
         public API (it answers ``404`` there), so against 9.6 the call is
@@ -888,15 +890,16 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Upsert a query to a stream.
 
+        Experimental and deprecated in Kibana 9.5 (its OpenAPI spec marks the route so);
+        removed from the public API in 9.6. Creates or updates a significant-events
+        query on a stream. Kibana validates the ES|QL shape: the query must
+        read ``FROM <stream>, <stream>.*`` and include
+        ``METADATA _id, _source``.
+
         On Kibana 9.5 the significant-events APIs answer 403
         (AuthorizationException) until the advanced setting
         ``observability:streamsEnableSignificantEvents`` is on, and on a
         license below Enterprise (measured on 9.5.8).
-
-        Technical preview in 9.4. Creates or updates a significant-events
-        query on a stream. Kibana validates the ES|QL shape: the query must
-        read ``FROM <stream>, <stream>.*`` and include
-        ``METADATA _id, _source``.
 
         **Kibana 9.4 and 9.5 only.** Kibana 9.6 removed this route from the
         public API (it answers ``404`` there), so against 9.6 the call is
@@ -976,13 +979,14 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Remove a query from a stream.
 
+        Experimental and deprecated in Kibana 9.5 (its OpenAPI spec marks the route so);
+        removed from the public API in 9.6. Deletes a significant-events query from a
+        stream.
+
         On Kibana 9.5 the significant-events APIs answer 403
         (AuthorizationException) until the advanced setting
         ``observability:streamsEnableSignificantEvents`` is on, and on a
         license below Enterprise (measured on 9.5.8).
-
-        Technical preview in 9.4. Deletes a significant-events query from a
-        stream.
 
         **Kibana 9.4 and 9.5 only.** Kibana 9.6 removed this route from the
         public API (it answers ``404`` there), so against 9.6 the call is
@@ -1040,15 +1044,16 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Read the significant events of a stream.
 
+        Experimental and deprecated in Kibana 9.5 (its OpenAPI spec marks the route so);
+        removed from the public API in 9.6. Evaluates the stream's
+        significant-events queries over a time range and returns the
+        occurrences bucketed by ``bucket_size`` together with change-point
+        detection results.
+
         On Kibana 9.5 the significant-events APIs answer 403
         (AuthorizationException) until the advanced setting
         ``observability:streamsEnableSignificantEvents`` is on, and on a
         license below Enterprise (measured on 9.5.8).
-
-        Technical preview in 9.4. Evaluates the stream's
-        significant-events queries over a time range and returns the
-        occurrences bucketed by ``bucket_size`` together with change-point
-        detection results.
 
         **Kibana 9.4 and 9.5 only.** Kibana 9.6 removed this route from the
         public API (it answers ``404`` there), so against 9.6 the call is
@@ -1137,7 +1142,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Generate significant-events queries for a stream.
 
-        Technical preview, added in 9.2. Uses an AI connector to analyze
+        Kibana 9.4 only (added in 9.2). Uses an AI connector to analyze
         sample documents from the stream and generate candidate
         significant-events queries. Requires an AI connector: pass
         ``connector_id`` or configure a default AI connector in Kibana,
@@ -1218,9 +1223,9 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Preview significant events for an ad-hoc query.
 
-        Technical preview in 9.4. Evaluates a candidate significant-events
-        ES|QL query against a stream without saving it, returning bucketed
-        occurrences and change-point analysis.
+        Kibana 9.4 only, where it was experimental. Evaluates a candidate
+        significant-events ES|QL query against a stream without saving it, returning
+        bucketed occurrences and change-point analysis.
 
         .. deprecated:: 0.11.0
             Only Kibana 9.4 routes this endpoint, and 9.4 is no longer a
@@ -1298,8 +1303,12 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Export stream content as a content pack.
 
-        Technical preview in 9.4. Exports the stream's objects (queries,
+        Experimental in Kibana 9.5 and 9.6. Exports the stream's objects (queries,
         routing/child streams, mappings) as a content pack ZIP archive.
+
+        Content packs are off by default: unless the advanced setting
+        ``observability:streamsEnableContentPacks`` is on, Kibana answers 400
+        "Content packs are not enabled" (measured on 9.6.0).
 
         Args:
             name: The stream name to export from.
@@ -1364,9 +1373,12 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Import content into a stream.
 
-        Technical preview in 9.4. Imports a content pack ZIP archive
+        Experimental in Kibana 9.5 and 9.6. Imports a content pack ZIP archive
         (uploaded as ``multipart/form-data``) into a stream, creating or
         updating the included objects.
+
+        Like :meth:`export_content`, it needs the advanced setting
+        ``observability:streamsEnableContentPacks`` turned on.
 
         Args:
             name: The stream name to import into.
@@ -1433,7 +1445,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get stream attachments.
 
-        Technical preview, added in 9.3. Fetches the attachments
+        Experimental (added in 9.3). Fetches the attachments
         (dashboards, rules, SLOs) linked to a stream, optionally filtered
         by search text, attachment type or tags.
 
@@ -1490,7 +1502,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Bulk update attachments of a stream.
 
-        Technical preview, added in 9.3. Executes multiple attachment
+        Experimental (added in 9.3). Executes multiple attachment
         link/unlink operations on a stream in a single request.
 
         Args:
@@ -1543,7 +1555,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Link an attachment to a stream.
 
-        Technical preview, added in 9.3. Links an existing dashboard, rule
+        Experimental (added in 9.3). Links an existing dashboard, rule
         or SLO to a stream so it shows up in the stream's overview.
 
         Args:
@@ -1593,7 +1605,7 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Unlink an attachment from a stream.
 
-        Technical preview, added in 9.3. Unlinks a dashboard, rule or SLO
+        Experimental (added in 9.3). Unlinks a dashboard, rule or SLO
         from a stream. The underlying object is not deleted.
 
         Args:

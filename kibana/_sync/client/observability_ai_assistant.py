@@ -20,7 +20,7 @@ class ObservabilityAiAssistantClient(NamespaceClient):
     context. It also handles any tool (function) requests within the
     conversation, which may trigger multiple calls to the underlying LLM.
 
-    The API is marked as **Technical Preview** in Kibana 9.4 and may change
+    The API is marked as **Technical Preview** in Kibana 9.5 and 9.6 and may change
     or be removed in a future release.
 
     The API requires a preconfigured AI (LLM) connector (for example an
@@ -91,11 +91,10 @@ class ObservabilityAiAssistantClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Generate a chat completion.
 
-        Technical preview in 9.4. Creates a new chat completion by using the
-        Observability AI Assistant. The API returns the model's response
-        based on the current conversation context, and handles any tool
-        requests within the conversation (which may trigger multiple calls
-        to the underlying LLM).
+        Technical preview in Kibana 9.5 and 9.6. Creates a new chat completion by using
+        the Observability AI Assistant. The API returns the model's response based on
+        the current conversation context, and handles any tool requests within the
+        conversation (which may trigger multiple calls to the underlying LLM).
 
         Args:
             messages: An array of message objects containing the conversation

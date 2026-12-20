@@ -7,7 +7,7 @@ Entity Analytics surfaces risk and privilege insights for entities (hosts,
 users, services and generic entities) observed by the Elastic Security
 solution. The client covers asset criticality, the risk scoring engine,
 privileged user monitoring (including the privileged access detection ML
-package), watchlists (Technical Preview in 9.4) and the Entity Store.
+package), watchlists (Technical Preview in Kibana 9.5 and 9.6) and the Entity Store.
 
 All Entity Analytics resources are space-scoped: every method accepts an
 optional ``space_id`` to target a specific space.

@@ -4,7 +4,7 @@ Example: check upgrade readiness with the Kibana Upgrade Assistant API.
 
 The Upgrade Assistant reports whether the cluster is ready for a major
 version upgrade and which deprecation issues remain. The API is in
-Technical Preview in Kibana 9.4.
+Technical Preview in Kibana 9.5 and 9.6.
 """
 
 from utils import get_kibana_config

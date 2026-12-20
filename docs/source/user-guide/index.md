@@ -14,7 +14,7 @@ If you're new to kibana-py, start with these topics:
 
 ### Resource Management
 
-- [Dashboards](dashboards.md) - The new (tech preview) Dashboards and Visualizations HTTP APIs
+- [Dashboards](dashboards.md) - The Dashboards and Visualizations HTTP APIs
 - [Alerting](alerting.md) - Rule lifecycle: create, enable/disable, mute, snooze, and backfill
 - [Data Views](data-views.md) - Data views (index patterns) and runtime fields
 - [Cases](cases.md) - Open and track issues with comments, alerts, and external incident systems

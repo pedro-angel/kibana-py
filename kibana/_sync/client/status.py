@@ -18,7 +18,7 @@ class StatusClient(NamespaceClient):
     The Status API provides health and operational information about the Kibana
     server and its dependencies. This is useful for monitoring, health checks,
     and troubleshooting. It also exposes the Kibana features registry
-    (``GET /api/features``, technical preview in 9.4).
+    (``GET /api/features``, technical preview in Kibana 9.5 and 9.6).
 
     Status levels (Kibana 8/9 "v8" format):
         - available: All services are operational
@@ -254,8 +254,8 @@ class StatusClient(NamespaceClient):
         catalogue entries, and the privileges it exposes.
 
         Note:
-            Technical preview in 9.4 — this endpoint (``GET /api/features``)
-            may change or be removed in a future release.
+            Technical preview in Kibana 9.5 and 9.6 — this endpoint (``GET
+            /api/features``) may change or be removed in a future release.
 
         Returns:
             ObjectApiResponse whose body is a JSON *array* of feature objects

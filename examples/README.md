@@ -53,7 +53,7 @@ rather than piling up duplicates, and never fails with a conflict. (The one deli
 
 ## Examples by API
 
-### Dashboards & Visualizations — the new HTTP APIs (tech preview, Kibana 9.4+)
+### Dashboards & Visualizations — the HTTP APIs (generally available since Kibana 9.5)
 
 | Example | Description |
 |---------|-------------|

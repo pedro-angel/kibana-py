@@ -165,7 +165,7 @@ class TestVisualizationsSearchIntegration:
         encoding is a 400 on at least one supported line.
 
         A ``fields``-filtered search that matches existing objects is a server-side
-        500 (first seen on 9.4.3, still so on 9.6.0), so this asserts the encoding
+        500 (first seen on 9.4.3, still so on 9.5.8 and 9.6.0), so this asserts the encoding
         on an empty result set.
         """
         resp = kibana_client.visualizations.get_all(
@@ -175,10 +175,10 @@ class TestVisualizationsSearchIntegration:
         assert resp.body["data"] == []
 
     def test_search_fields_server_bug_documented(self, kibana_client):
-        """Kibana 9.4.3 returns a 500 for any search_fields value.
+        """Kibana returns a 500 for any search_fields value (9.4.3 to 9.6.0).
 
-        The parameter is in the official spec, but the live tech-preview
-        implementation fails server-side regardless of encoding. This test
+        The parameter is in the official spec, but the live implementation
+        fails server-side regardless of encoding. This test
         documents the discrepancy and will start failing (flagging a fixable
         client note) once Elastic repairs the endpoint.
         """

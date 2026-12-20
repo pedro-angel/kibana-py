@@ -1,11 +1,11 @@
 DashboardsClient
 ================
 
-Client for the new Kibana Dashboards HTTP API.
+Client for the Kibana Dashboards HTTP API.
 
 .. note::
-   The Dashboards HTTP API is in **technical preview** (added in Kibana 9.4.0)
-   and may change in future releases.
+   The Dashboards HTTP API was added in Kibana 9.4.0 as a technical preview
+   and is generally available since Kibana 9.5.
 
 The Dashboards API manages dashboards as code: each dashboard is addressed by
 its ID and represented by a flat ``data`` object. Responses are enveloped as

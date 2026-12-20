@@ -572,8 +572,8 @@ class CasesClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get all alerts attached to a case.
 
-        Technical preview in 9.4; this functionality may be changed or
-        removed in a future release.
+        Technical preview in Kibana 9.5 and 9.6; this functionality may be changed
+        or removed in a future release.
 
         Args:
             case_id: The identifier for the case.
@@ -616,8 +616,8 @@ class CasesClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get the cases an alert is attached to.
 
-        Technical preview in 9.4; this functionality may be changed or
-        removed in a future release.
+        Technical preview in Kibana 9.5 and 9.6; this functionality may be changed
+        or removed in a future release.
 
         Args:
             alert_id: The identifier for the alert.
@@ -1268,7 +1268,7 @@ class CasesClient(NamespaceClient):
                 (default), ``"observability"``, or ``"securitySolution"``.
             custom_fields: Custom field definitions, each an object with
                 ``key``, ``label``, ``type`` and ``required``.
-            templates: Case templates (technical preview in 9.4).
+            templates: Case templates.
             space_id: Optional space ID to store the configuration in.
             validate_spaces: Override space validation setting for this
                 operation.
@@ -1341,7 +1341,7 @@ class CasesClient(NamespaceClient):
             connector: An object that contains the default connector
                 configuration.
             custom_fields: Custom field definitions.
-            templates: Case templates (technical preview in 9.4).
+            templates: Case templates.
             space_id: Optional space ID the configuration lives in.
             validate_spaces: Override space validation setting for this
                 operation.
