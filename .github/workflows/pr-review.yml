@@ -156,11 +156,14 @@ jobs:
               `${{ runner.temp }}/head-run pytest <test> -q --no-cov -p no:cacheprovider`
               or `${{ runner.temp }}/head-run python -c ...`. `.venv` holds main's
               dependencies; if the PR changes dependencies, say so instead of installing them.
+            - Run each command on its own: no pipes, `&&`, `;` or redirections, which the
+              permission rules refuse. Filter output with Grep or Read instead.
             - A command that is not allowed here is a check you describe, not run.
             - Post nothing to GitHub. Return the report in the `report` field, exactly in the
               format the file gives, and the verdict in the `verdict` field.
           claude_args: |
             --max-turns 80
+            --model opus
             --add-dir ${{ runner.temp }}/pr-head
             --allowedTools "Read,Grep,Glob,Bash(git show:*),Bash(git diff:*),Bash(git log:*),Bash(git rev-parse:*),Bash(git status:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ steps.pr.outputs.number }}:*),Bash(${{ runner.temp }}/head-run pytest:*),Bash(${{ runner.temp }}/head-run python:*)"
             --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["CLEAR","BLOCKING"]},"report":{"type":"string"}},"required":["verdict","report"]}'
