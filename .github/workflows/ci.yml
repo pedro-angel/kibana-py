@@ -18,9 +18,8 @@ concurrency:
 
 # One workflow, one required check: the `ci` job at the end needs every other job and
 # passes only when all of them succeeded, so the `main` ruleset can require `ci` alone and
-# a job added here is gated without a ruleset change. The other job names are kept: the
-# ruleset still requires some of them until it moves to `ci`, and the DoD gate reads the
-# per-version `Unit/Lint/Type Python <v>` runs. tests/unit/test_ci_workflow.py checks
+# a job added here is gated without a ruleset change. The other job names are kept: the DoD
+# gate reads the per-version `Unit/Lint/Type Python <v>` runs. tests/unit/test_ci_workflow.py checks
 # that `ci` needs every job.
 jobs:
   pre-commit:

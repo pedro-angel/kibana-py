@@ -35,9 +35,8 @@ cannot open it; ask the maintainer instead.
 
 1. **CI is green** on the PR head. `.github/workflows/ci.yml` holds every CI job, including
    the review of step 4, and its `ci` job passes only when every other job in it succeeded.
-   The `main` ruleset requires `pre-commit`, `supported-versions` and `Unit/Lint/Type` (one
-   job that passes only when every supported Python version passed) until it moves to `ci`
-   alone, and requires the branch to be up to date with `main`.
+   The `main` ruleset requires `ci` alone, and requires the branch to be up to date with
+   `main`.
 2. **The Definition-of-Done gate says GO** on a clean checkout of the PR head:
    `make dod` (criteria in `dod.config`, script in `scripts/checks/definition-of-done.sh`).
    - Verdicts are `GO`, `NO-GO` and `BLOCKED` (exit 3). `BLOCKED` means the host cannot run
@@ -100,9 +99,9 @@ Merge discipline:
   The minimum version is also stated in many places, including `pyproject.toml` (`requires-python`, black and ruff `target-version`,
   mypy `python_version`), the README, the installation docs and the `Makefile`; when raising
   it, find every statement with `git grep -nE '3\.11|py311'` (ignoring the changelogs and
-  `docs/evidence/`) and update them all. The `main` ruleset requires only fan-in jobs
-  (`Unit/Lint/Type` today, `ci` once it moves to `ci` alone), never a per-version name, so
-  adding or removing a version needs no ruleset change. Supported Kibana versions follow
+  `docs/evidence/`) and update them all. The `main` ruleset requires only the `ci`
+  fan-in job, never a per-version name, so adding or removing a version needs no ruleset
+  change. Supported Kibana versions follow
   [version-support.md](docs/source/development/version-support.md).
 
 ## Releases
