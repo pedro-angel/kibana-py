@@ -206,6 +206,7 @@ class AsyncVisualizationsClient(AsyncNamespaceClient):
             path,
             params=params or None,
             body=data,
+            headers={"accept": "application/json"},
         )
 
     async def get(
@@ -299,6 +300,7 @@ class AsyncVisualizationsClient(AsyncNamespaceClient):
             "PUT",
             path,
             body=data,
+            headers={"accept": "application/json"},
         )
 
     async def delete(
@@ -336,4 +338,5 @@ class AsyncVisualizationsClient(AsyncNamespaceClient):
         return await self.perform_request(
             "DELETE",
             path,
+            headers={"accept": "application/json"},
         )

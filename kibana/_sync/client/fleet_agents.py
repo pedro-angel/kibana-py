@@ -18,6 +18,27 @@ _FLEET_AGENTS_96_HINT = (
 )
 
 
+def _require_agent_selection(agents: list[str] | str) -> None:
+    """Refuse an empty agent selection before it reaches Kibana.
+
+    Fleet's bulk actions take either agent ids or a KQL query, and Kibana's API
+    spec says an empty query selects every agent (for bulk unenroll and
+    collector removal). An unset variable could then act on the whole fleet,
+    so an empty list and an empty or blank string are refused. To select
+    every agent on purpose, pass a query that matches them all, such as
+    ``"agent.id:*"``.
+    """
+    if isinstance(agents, str):
+        if not agents.strip():
+            raise ValueError(
+                "Parameter 'agents' is empty: Kibana can read that as every agent. "
+                "To select all of them on purpose, pass a KQL query such as "
+                "'agent.id:*'."
+            )
+    elif not agents:
+        raise ValueError("Parameter 'agents' is required")
+
+
 class FleetAgentsClient(NamespaceClient):
     """Client for the Kibana Fleet Elastic Agents API.
 
@@ -1209,6 +1230,9 @@ class FleetAgentsClient(NamespaceClient):
                 - actionId: The ID of the created bulk migrate action.
 
         Raises:
+            ValueError: If ``agents`` is an empty list or an empty or blank
+                query, which Kibana can read as every agent (pass
+                ``"agent.id:*"`` to select them all on purpose).
             BadRequestError: If the request body is invalid.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -1221,6 +1245,7 @@ class FleetAgentsClient(NamespaceClient):
             ... )
             >>> print(result.body["actionId"])
         """
+        _require_agent_selection(agents)
         body: dict[str, Any] = {
             "agents": agents,
             "enrollment_token": enrollment_token,
@@ -1271,6 +1296,9 @@ class FleetAgentsClient(NamespaceClient):
                 - actionId: The ID of the created bulk action.
 
         Raises:
+            ValueError: If ``agents`` is an empty list or an empty or blank
+                query, which Kibana can read as every agent (pass
+                ``"agent.id:*"`` to select them all on purpose).
             BadRequestError: If the request body is invalid.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -1282,6 +1310,7 @@ class FleetAgentsClient(NamespaceClient):
             ... )
             >>> print(result.body["actionId"])
         """
+        _require_agent_selection(agents)
         body: dict[str, Any] = {"agents": agents}
         if user_info is not None:
             body["user_info"] = user_info
@@ -1329,6 +1358,9 @@ class FleetAgentsClient(NamespaceClient):
                 - actionId: The ID of the created bulk reassign action.
 
         Raises:
+            ValueError: If ``agents`` is an empty list or an empty or blank
+                query, which Kibana can read as every agent (pass
+                ``"agent.id:*"`` to select them all on purpose).
             NotFoundError: If the agent policy does not exist.
             BadRequestError: If the request body is invalid.
             AuthenticationException: If authentication fails.
@@ -1341,6 +1373,7 @@ class FleetAgentsClient(NamespaceClient):
             ... )
             >>> print(result.body["actionId"])
         """
+        _require_agent_selection(agents)
         body: dict[str, Any] = {"agents": agents, "policy_id": policy_id}
         if batch_size is not None:
             body["batchSize"] = batch_size
@@ -1387,6 +1420,9 @@ class FleetAgentsClient(NamespaceClient):
                 - actionId: The ID of the created bulk action.
 
         Raises:
+            ValueError: If ``agents`` is an empty list or an empty or blank
+                query, which Kibana can read as every agent (pass
+                ``"agent.id:*"`` to select them all on purpose).
             BadRequestError: If the request body is invalid.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -1398,6 +1434,7 @@ class FleetAgentsClient(NamespaceClient):
             ... )
             >>> print(result.body["actionId"])
         """
+        _require_agent_selection(agents)
         body: dict[str, Any] = {"agents": agents}
         if additional_metrics is not None:
             body["additional_metrics"] = additional_metrics
@@ -1446,6 +1483,9 @@ class FleetAgentsClient(NamespaceClient):
                   list of action IDs).
 
         Raises:
+            ValueError: If ``agents`` is an empty list or an empty or blank
+                query, which Kibana can read as every agent (pass
+                ``"agent.id:*"`` to select them all on purpose).
             BadRequestError: If the request body is invalid.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -1456,6 +1496,7 @@ class FleetAgentsClient(NamespaceClient):
             ... )
             >>> print(result.body["actionIds"])
         """
+        _require_agent_selection(agents)
         body: dict[str, Any] = {"agents": agents}
         if batch_size is not None:
             body["batchSize"] = batch_size
@@ -1505,6 +1546,9 @@ class FleetAgentsClient(NamespaceClient):
                 - actionId: The ID of the created bulk unenroll action.
 
         Raises:
+            ValueError: If ``agents`` is an empty list or an empty or blank
+                query, which Kibana can read as every agent (pass
+                ``"agent.id:*"`` to select them all on purpose).
             BadRequestError: If the request body is invalid.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -1517,6 +1561,7 @@ class FleetAgentsClient(NamespaceClient):
             ... )
             >>> print(result.body["actionId"])
         """
+        _require_agent_selection(agents)
         body: dict[str, Any] = {"agents": agents}
         if force is not None:
             body["force"] = force
@@ -1570,6 +1615,9 @@ class FleetAgentsClient(NamespaceClient):
                 - actionId: The ID of the created bulk action.
 
         Raises:
+            ValueError: If ``agents`` is an empty list or an empty or blank
+                query, which Kibana can read as every agent (pass
+                ``"agent.id:*"`` to select them all on purpose).
             BadRequestError: If the request body is invalid.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -1582,6 +1630,7 @@ class FleetAgentsClient(NamespaceClient):
             ... )
             >>> print(result.body["actionId"])
         """
+        _require_agent_selection(agents)
         body: dict[str, Any] = {"agents": agents}
         if tags_to_add is not None:
             body["tagsToAdd"] = tags_to_add
@@ -1647,6 +1696,9 @@ class FleetAgentsClient(NamespaceClient):
                 - actionId: The ID of the created bulk upgrade action.
 
         Raises:
+            ValueError: If ``agents`` is an empty list or an empty or blank
+                query, which Kibana can read as every agent (pass
+                ``"agent.id:*"`` to select them all on purpose).
             BadRequestError: If the request body is invalid.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -1659,6 +1711,7 @@ class FleetAgentsClient(NamespaceClient):
             ... )
             >>> print(result.body["actionId"])
         """
+        _require_agent_selection(agents)
         body: dict[str, Any] = {"agents": agents, "version": version}
         if source_uri is not None:
             body["source_uri"] = source_uri
@@ -1974,6 +2027,7 @@ class FleetAgentsClient(NamespaceClient):
             "POST",
             path,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     def bulk_restart(
@@ -2009,15 +2063,16 @@ class FleetAgentsClient(NamespaceClient):
             ObjectApiResponse with ``actionId``.
 
         Raises:
+            ValueError: If ``agents`` is an empty list or an empty or blank
+                query, which Kibana can read as every agent (pass
+                ``"agent.id:*"`` to select them all on purpose).
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
-            ValueError: If a required parameter is empty.
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
         """
-        if not agents:
-            raise ValueError("Parameter 'agents' is required")
+        _require_agent_selection(agents)
         self._require_capability(
             "fleet_agents.restarts",
             _FLEET_AGENTS_96_HINT,
@@ -2036,6 +2091,7 @@ class FleetAgentsClient(NamespaceClient):
             "POST",
             path,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     def remove_collector(
@@ -2077,6 +2133,7 @@ class FleetAgentsClient(NamespaceClient):
         return self.perform_request(
             "POST",
             path,
+            headers={"accept": "application/json"},
         )
 
     def bulk_remove_collectors(
@@ -2109,13 +2166,14 @@ class FleetAgentsClient(NamespaceClient):
             ObjectApiResponse with the result.
 
         Raises:
-            ValueError: If a required parameter is empty.
+            ValueError: If ``agents`` is an empty list or an empty or blank
+                query, which Kibana can read as every agent (pass
+                ``"agent.id:*"`` to select them all on purpose).
             BadRequestError: If Kibana rejects the request.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
         """
-        if not agents:
-            raise ValueError("Parameter 'agents' is required")
+        _require_agent_selection(agents)
         body: dict[str, Any] = {"agents": agents}
         if dry_run is not None:
             body["dryRun"] = dry_run
@@ -2128,4 +2186,5 @@ class FleetAgentsClient(NamespaceClient):
             "POST",
             path,
             body=body,
+            headers={"accept": "application/json"},
         )

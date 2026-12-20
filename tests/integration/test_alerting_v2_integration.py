@@ -19,6 +19,7 @@ import pytest
 from kibana._compat import capability_available
 from kibana.exceptions import (
     AuthorizationException,
+    BadRequestError,
     ConflictError,
     KibanaVersionError,
     NotFoundError,
@@ -172,6 +173,25 @@ class TestRules:
         with pytest.raises(NotFoundError):
             v2.get_rule(id=rule_id)
 
+    def test_update_rule_clears_a_field(self, v2, tag):
+        args = _rule_args(tag, "clear")
+        args["grouping"] = {"fields": ["host.name"]}
+        args["query"] = {
+            "base": f"FROM {PREFIX}-nodata-* | STATS c = COUNT(*) BY host.name",
+            "breach": {"segment": "WHERE c > 1000000"},
+        }
+        created = v2.create_rule(**args)
+        rule_id = created.body["id"]
+        try:
+            assert created.body["grouping"] == {"fields": ["host.name"]}
+            v2.update_rule(id=rule_id, clear=["grouping"])
+            assert "grouping" not in v2.get_rule(id=rule_id).body
+            # An alert rule must keep recovery and no_data: Kibana refuses the null.
+            with pytest.raises(BadRequestError):
+                v2.update_rule(id=rule_id, clear=["recovery"])
+        finally:
+            _delete_rule(v2, rule_id)
+
     def test_put_rule_with_a_chosen_id(self, v2, tag):
         rule_id = f"{tag}-put"
         try:
@@ -277,6 +297,12 @@ class TestActionPolicies:
             assert policy_id in [
                 p["id"] for p in v2.list_action_policies(search=tag).body["items"]
             ]
+
+            cleared = v2.update_action_policy(
+                id=policy_id, clear=["description", "matcher"]
+            ).body
+            assert "description" not in cleared
+            assert "matcher" not in cleared
 
             snoozed = v2.snooze_action_policy(
                 id=policy_id, snoozed_until="2099-01-01T00:00:00.000Z"

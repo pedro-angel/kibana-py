@@ -226,6 +226,7 @@ class AsyncSecurityClient(AsyncNamespaceClient):
             f"/api/security/role/{_quote(name)}",
             params=params or None,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     async def delete_role(self, *, name: str) -> ObjectApiResponse[Any]:
@@ -255,6 +256,7 @@ class AsyncSecurityClient(AsyncNamespaceClient):
         return await self.perform_request(
             "DELETE",
             f"/api/security/role/{_quote(name)}",
+            headers={"accept": "application/json"},
         )
 
     async def bulk_create_or_update_roles(
@@ -297,6 +299,7 @@ class AsyncSecurityClient(AsyncNamespaceClient):
             "POST",
             "/api/security/roles",
             body={"roles": roles},
+            headers={"accept": "application/json"},
         )
 
     async def query_roles(
@@ -355,6 +358,7 @@ class AsyncSecurityClient(AsyncNamespaceClient):
             "POST",
             "/api/security/role/_query",
             body=body,
+            headers={"accept": "application/json"},
         )
 
     async def invalidate_sessions(
@@ -411,4 +415,5 @@ class AsyncSecurityClient(AsyncNamespaceClient):
             "POST",
             "/api/security/session/_invalidate",
             body=body,
+            headers={"accept": "application/json"},
         )

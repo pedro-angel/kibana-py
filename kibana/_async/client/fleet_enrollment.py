@@ -730,6 +730,7 @@ class AsyncFleetEnrollmentClient(AsyncNamespaceClient):
         return await self.perform_request(
             "POST",
             path,
+            headers={"accept": "application/json"},
         )
 
     async def bulk_delete_enrollment_api_keys(
@@ -784,4 +785,5 @@ class AsyncFleetEnrollmentClient(AsyncNamespaceClient):
             "POST",
             path,
             body=body,
+            headers={"accept": "application/json"},
         )

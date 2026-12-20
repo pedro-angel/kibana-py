@@ -1595,6 +1595,7 @@ class AsyncCasesClient(AsyncNamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )
 
     async def create_attachment(
@@ -1675,6 +1676,7 @@ class AsyncCasesClient(AsyncNamespaceClient):
             "POST",
             path,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     async def get_attachment(
@@ -1728,6 +1730,7 @@ class AsyncCasesClient(AsyncNamespaceClient):
         return await self.perform_request(
             "GET",
             path,
+            headers={"accept": "application/json"},
         )
 
     async def replace_attachment(
@@ -1817,6 +1820,7 @@ class AsyncCasesClient(AsyncNamespaceClient):
             "PUT",
             path,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     async def delete_attachment(
@@ -1870,6 +1874,7 @@ class AsyncCasesClient(AsyncNamespaceClient):
         return await self.perform_request(
             "DELETE",
             path,
+            headers={"accept": "application/json"},
         )
 
     async def delete_all_attachments(
@@ -1919,6 +1924,7 @@ class AsyncCasesClient(AsyncNamespaceClient):
         return await self.perform_request(
             "DELETE",
             path,
+            headers={"accept": "application/json"},
         )
 
     async def find_field_definitions(
@@ -1993,6 +1999,7 @@ class AsyncCasesClient(AsyncNamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )
 
     async def create_field_definition(
@@ -2068,6 +2075,7 @@ class AsyncCasesClient(AsyncNamespaceClient):
             path,
             params=params or None,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     async def get_field_definition(
@@ -2116,6 +2124,7 @@ class AsyncCasesClient(AsyncNamespaceClient):
         return await self.perform_request(
             "GET",
             path,
+            headers={"accept": "application/json"},
         )
 
     async def update_field_definition(
@@ -2198,6 +2207,7 @@ class AsyncCasesClient(AsyncNamespaceClient):
             path,
             params=params or None,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     async def delete_field_definition(
@@ -2248,6 +2258,7 @@ class AsyncCasesClient(AsyncNamespaceClient):
         return await self.perform_request(
             "DELETE",
             path,
+            headers={"accept": "application/json"},
         )
 
     async def get_fields(
@@ -2293,6 +2304,7 @@ class AsyncCasesClient(AsyncNamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )
 
     async def get_case_fields(
@@ -2331,6 +2343,7 @@ class AsyncCasesClient(AsyncNamespaceClient):
         return await self.perform_request(
             "GET",
             path,
+            headers={"accept": "application/json"},
         )
 
     async def find_templates(
@@ -2403,6 +2416,7 @@ class AsyncCasesClient(AsyncNamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )
 
     async def create_template(
@@ -2474,6 +2488,7 @@ class AsyncCasesClient(AsyncNamespaceClient):
             path,
             params=params or None,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     async def get_template(
@@ -2520,6 +2535,7 @@ class AsyncCasesClient(AsyncNamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )
 
     async def update_template(
@@ -2598,6 +2614,7 @@ class AsyncCasesClient(AsyncNamespaceClient):
             path,
             params=params or None,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     async def delete_template(
@@ -2638,4 +2655,5 @@ class AsyncCasesClient(AsyncNamespaceClient):
         return await self.perform_request(
             "DELETE",
             path,
+            headers={"accept": "application/json"},
         )

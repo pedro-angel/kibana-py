@@ -1104,6 +1104,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )
 
     async def copy_pack(
@@ -1142,6 +1143,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
         return await self.perform_request(
             "POST",
             path,
+            headers={"accept": "application/json"},
         )
 
     async def copy_saved_query(
@@ -1182,6 +1184,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
         return await self.perform_request(
             "POST",
             path,
+            headers={"accept": "application/json"},
         )
 
     async def export_live_query_results(
@@ -1320,6 +1323,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )
 
     async def get_scheduled_query_results(
@@ -1392,6 +1396,7 @@ class AsyncOsqueryClient(AsyncNamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )
 
     async def export_scheduled_query_results(

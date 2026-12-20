@@ -225,6 +225,7 @@ class SecurityClient(NamespaceClient):
             f"/api/security/role/{_quote(name)}",
             params=params or None,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     def delete_role(self, *, name: str) -> ObjectApiResponse[Any]:
@@ -254,6 +255,7 @@ class SecurityClient(NamespaceClient):
         return self.perform_request(
             "DELETE",
             f"/api/security/role/{_quote(name)}",
+            headers={"accept": "application/json"},
         )
 
     def bulk_create_or_update_roles(
@@ -296,6 +298,7 @@ class SecurityClient(NamespaceClient):
             "POST",
             "/api/security/roles",
             body={"roles": roles},
+            headers={"accept": "application/json"},
         )
 
     def query_roles(
@@ -354,6 +357,7 @@ class SecurityClient(NamespaceClient):
             "POST",
             "/api/security/role/_query",
             body=body,
+            headers={"accept": "application/json"},
         )
 
     def invalidate_sessions(
@@ -410,4 +414,5 @@ class SecurityClient(NamespaceClient):
             "POST",
             "/api/security/session/_invalidate",
             body=body,
+            headers={"accept": "application/json"},
         )
