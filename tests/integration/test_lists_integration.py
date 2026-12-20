@@ -405,10 +405,12 @@ class TestListsIndexLifecycleInOwnSpace:
                 kibana_client.lists.get_index_status(space_id=space_id)
         finally:
             try:
-                kibana_client.lists.delete_index(space_id=space_id)
-            except NotFoundError:
-                pass
-            kibana_client.spaces.delete(id=space_id)
+                try:
+                    kibana_client.lists.delete_index(space_id=space_id)
+                except NotFoundError:
+                    pass
+            finally:
+                kibana_client.spaces.delete(id=space_id)
 
 
 class TestAsyncListsLifecycle:

@@ -143,9 +143,11 @@ class TestShortUrlsSpaceScoped:
             with pytest.raises(NotFoundError):
                 kibana_client.short_urls.resolve(slug=unique_slug)
         finally:
-            if short_url_id is not None:
-                _cleanup_short_url(kibana_client, short_url_id, space_id=space_id)
-            kibana_client.spaces.delete(id=space_id)
+            try:
+                if short_url_id is not None:
+                    _cleanup_short_url(kibana_client, short_url_id, space_id=space_id)
+            finally:
+                kibana_client.spaces.delete(id=space_id)
 
 
 class TestAsyncShortUrlsLifecycle:
