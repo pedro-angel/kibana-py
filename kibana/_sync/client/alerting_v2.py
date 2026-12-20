@@ -17,6 +17,34 @@ _ALERTING_V2_HINT = (
 )
 
 
+# Fields the PATCH schemas mark nullable (Kibana 9.6.0 OpenAPI spec): sending
+# JSON null clears them. The others cannot be cleared.
+_RULE_CLEARABLE = ("artifacts", "grouping", "no_data", "recovery", "state_transition")
+_ACTION_POLICY_CLEARABLE = ("description", "grouping", "matcher", "throttle")
+
+
+def _apply_clear(
+    body: dict[str, Any], clear: list[str] | None, clearable: tuple[str, ...]
+) -> None:
+    """Add each field named in *clear* to *body* as JSON ``null``.
+
+    Raises ValueError, before the update is sent, for a field that cannot be
+    cleared or that is also given a value in the same call, and TypeError for
+    a bare string (which would otherwise be read one character at a time).
+    """
+    if isinstance(clear, str):
+        raise TypeError("'clear' takes a list of field names, not a string")
+    # dict.fromkeys drops repeats, so a field listed twice is cleared once.
+    for field in dict.fromkeys(clear or ()):
+        if field not in clearable:
+            raise ValueError(
+                f"Cannot clear {field!r}; clearable fields: {', '.join(clearable)}"
+            )
+        if field in body:
+            raise ValueError(f"{field!r} is both set and cleared")
+        body[field] = None
+
+
 class AlertingV2Client(NamespaceClient):
     """Client for the Kibana Alerting v2 API.
 
@@ -413,6 +441,7 @@ class AlertingV2Client(NamespaceClient):
         recovery: dict[str, Any] | None = None,
         state_transition: dict[str, Any] | None = None,
         time_field: str | None = None,
+        clear: list[str] | None = None,
         space_id: str | None = None,
         validate_spaces: bool | None = None,
     ) -> ObjectApiResponse[Any]:
@@ -420,10 +449,12 @@ class AlertingV2Client(NamespaceClient):
 
         ``PATCH /api/alerting/v2/rules/{id}``
 
-        Only the fields you pass change; a field left as ``None`` is not sent,
-        so this method cannot clear one. To clear ``recovery``, ``no_data``,
-        ``state_transition``, ``grouping`` or ``artifacts``, send the whole rule
-        with :meth:`put_rule`. A rule's kind cannot be changed.
+        Only the fields you pass change; a field left as ``None`` is not sent.
+        To clear ``artifacts``, ``grouping``, ``no_data``, ``recovery`` or
+        ``state_transition``, name it in ``clear``: it is sent as JSON
+        ``null``. An ``alert`` rule must keep ``recovery`` and ``no_data``
+        (Kibana 9.6.0 answers 400 to clearing them), so those two can be
+        cleared only on a ``signal`` rule. A rule's kind cannot be changed.
 
         Kibana 9.6 and later; generally available and usable on a Basic
         license. On a supported line without it (9.5) the call is refused with
@@ -451,6 +482,9 @@ class AlertingV2Client(NamespaceClient):
                 and recovering.
             time_field: Time field the lookback window applies to (default
                 ``@timestamp``).
+            clear: Fields to clear, sent as JSON ``null``: any of
+                ``"artifacts"``, ``"grouping"``, ``"no_data"``,
+                ``"recovery"``, ``"state_transition"``.
             space_id: Optional space ID to scope the operation to.
             validate_spaces: Override space validation setting for this
                 operation.
@@ -461,7 +495,9 @@ class AlertingV2Client(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
-            ValueError: If a required parameter is empty.
+            ValueError: If a required parameter is empty, or ``clear`` names a
+                field that cannot be cleared or that is also given a value.
+            TypeError: If ``clear`` is a string rather than a list.
             ConflictError: If the change conflicts with the current state
                 (HTTP 409).
             NotFoundError: If the resource does not exist.
@@ -494,6 +530,7 @@ class AlertingV2Client(NamespaceClient):
             body["state_transition"] = state_transition
         if time_field is not None:
             body["time_field"] = time_field
+        _apply_clear(body, clear, _RULE_CLEARABLE)
         path = self._build_space_path(
             f"/api/alerting/v2/rules/{_quote(id)}", space_id, validate_spaces
         )
@@ -1619,6 +1656,7 @@ class AlertingV2Client(NamespaceClient):
         grouping: dict[str, Any] | None = None,
         matcher: dict[str, Any] | None = None,
         throttle: dict[str, Any] | None = None,
+        clear: list[str] | None = None,
         space_id: str | None = None,
         validate_spaces: bool | None = None,
     ) -> ObjectApiResponse[Any]:
@@ -1626,10 +1664,9 @@ class AlertingV2Client(NamespaceClient):
 
         ``PATCH /api/alerting/v2/action_policies/{id}``
 
-        Only the fields you pass change; a field left as ``None`` is not sent,
-        so this method cannot clear one. To clear ``description``,
-        ``matcher``, ``grouping`` or ``throttle``, send the whole policy with
-        :meth:`put_action_policy`.
+        Only the fields you pass change; a field left as ``None`` is not sent.
+        To clear ``description``, ``grouping``, ``matcher`` or ``throttle``,
+        name it in ``clear``: it is sent as JSON ``null``.
 
         Kibana 9.6 and later; generally available, but it needs an Enterprise
         license: below that Kibana answers 403 (AuthorizationException). On a
@@ -1648,6 +1685,9 @@ class AlertingV2Client(NamespaceClient):
                 ``{"tags": ["production"]}``.
             throttle: Throttling, for example ``{"strategy":
                 "on_status_change"}``.
+            clear: Fields to clear, sent as JSON ``null``: any of
+                ``"description"``, ``"grouping"``, ``"matcher"``,
+                ``"throttle"``.
             space_id: Optional space ID to scope the operation to.
             validate_spaces: Override space validation setting for this
                 operation.
@@ -1658,7 +1698,9 @@ class AlertingV2Client(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
-            ValueError: If a required parameter is empty.
+            ValueError: If a required parameter is empty, or ``clear`` names a
+                field that cannot be cleared or that is also given a value.
+            TypeError: If ``clear`` is a string rather than a list.
             ConflictError: If the change conflicts with the current state
                 (HTTP 409).
             NotFoundError: If the resource does not exist.
@@ -1685,6 +1727,7 @@ class AlertingV2Client(NamespaceClient):
             body["matcher"] = matcher
         if throttle is not None:
             body["throttle"] = throttle
+        _apply_clear(body, clear, _ACTION_POLICY_CLEARABLE)
         path = self._build_space_path(
             f"/api/alerting/v2/action_policies/{_quote(id)}", space_id, validate_spaces
         )

@@ -68,7 +68,7 @@ make versions
 runs `scripts/checks/supported-versions.py`, which fails if any mirror disagrees with
 the source, if a workflow has re-grown a hard-coded version, or if a supported line has
 no dated support decision. It is a required Definition-of-Done criterion
-(`versions_consistent` in `dod.config`) and runs in the `checks` workflow, so drift
+(`versions_consistent` in `dod.config`) and runs in the `CI` workflow, so drift
 cannot merge.
 
 Two other modes:

@@ -66,7 +66,9 @@ the agent policy they are assigned to. Every method accepts an optional
    .. rubric:: Bulk Operations
 
    Bulk methods select agents either by an explicit list of agent IDs or by
-   a KQL query string:
+   a KQL query string. An empty list or an empty or blank query raises
+   ``ValueError`` before any request, because Kibana can read an empty query
+   as every agent; to select every agent on purpose, pass ``"agent.id:*"``:
 
    .. code-block:: python
 

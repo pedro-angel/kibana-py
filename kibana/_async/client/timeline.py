@@ -797,7 +797,7 @@ class AsyncTimelineClient(AsyncNamespaceClient):
         return await self.perform_request(
             "POST",
             path,
-            headers={"content-type": content_type},
+            headers={"accept": "application/json", "content-type": content_type},
             body=body,  # type: ignore[arg-type]
         )
 

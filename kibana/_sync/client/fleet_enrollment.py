@@ -741,6 +741,7 @@ class FleetEnrollmentClient(NamespaceClient):
         return self.perform_request(
             "POST",
             path,
+            headers={"accept": "application/json"},
         )
 
     def bulk_delete_enrollment_api_keys(
@@ -794,4 +795,5 @@ class FleetEnrollmentClient(NamespaceClient):
             "POST",
             path,
             body=body,
+            headers={"accept": "application/json"},
         )

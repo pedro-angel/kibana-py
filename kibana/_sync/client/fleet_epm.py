@@ -2151,4 +2151,5 @@ class FleetEpmClient(NamespaceClient):
             "POST",
             path,
             body=body,
+            headers={"accept": "application/json"},
         )

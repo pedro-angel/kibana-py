@@ -13,8 +13,8 @@ user-level configuration. Human contributors should start with
   hand.
 - **The owner agent** (currently Claude) drives the project day to day: it fixes, opens and
   merges its own PRs under the rules below, prepares releases up to the tag, handles
-  Dependabot PRs, reads the daily `Dependency audit` workflow run (a failed or disabled run
-  is an open item), and keeps the future-work backlog current. It asks the maintainer when a
+  Dependabot PRs, reads the daily `Dependency audit` and weekly `Basic license` workflow runs (a
+  failed or disabled run is an open item), and keeps the future-work backlog current. It asks the maintainer when a
   decision is his, and otherwise acts.
 
 ## The future-work backlog
@@ -33,9 +33,11 @@ cannot open it; ask the maintainer instead.
 
 ## Before you merge
 
-1. **CI is green** on the PR head. The `main` ruleset requires `pre-commit`,
-   `supported-versions` and `Unit/Lint/Type` (one job that passes only when every supported
-   Python version passed), and requires the branch to be up to date with `main`.
+1. **CI is green** on the PR head. `.github/workflows/ci.yml` holds every CI job, and its
+   `ci` job passes only when every other job in it succeeded. The `main` ruleset requires
+   `pre-commit`, `supported-versions` and `Unit/Lint/Type` (one job that passes only when
+   every supported Python version passed) until it moves to `ci` alone, and requires the
+   branch to be up to date with `main`.
 2. **The Definition-of-Done gate says GO** on a clean checkout of the PR head:
    `make dod` (criteria in `dod.config`, script in `scripts/checks/definition-of-done.sh`).
    - Verdicts are `GO`, `NO-GO` and `BLOCKED` (exit 3). `BLOCKED` means the host cannot run
@@ -76,7 +78,7 @@ cannot open it; ask the maintainer instead.
 Merge discipline:
 
 - Merge **one PR at a time** with a merge commit, then wait for `main`'s CI on that merge
-  commit before merging the next. `checks.yml`, `test.yml` and `docs.yml` never cancel runs
+  commit before merging the next. `ci.yml` and `docs.yml` never cancel runs
   on `main`, so every merge commit keeps a complete CI result.
 - Never rewrite history on someone else's branch, never skip or disable a test to get
   green, and never push an empty commit to re-trigger CI.
@@ -91,14 +93,15 @@ Merge discipline:
 - `CHANGELOG.md` follows the [Changelog Policy](CONTRIBUTING.md#changelog-policy):
   user-facing and contributor-tool changes get an entry, CI-only plumbing does not,
   release-pipeline behaviour does. Mirror entries in `docs/source/changelog.md`.
-- Supported Python versions are listed in `noxfile.py`, `.github/workflows/test.yml`,
+- Supported Python versions are listed in `noxfile.py`, `.github/workflows/ci.yml`,
   `.github/workflows/dependency-audit.yml`, the `pyproject.toml` classifiers,
   `docs/source/development/testing.md` and `PUBLISHING_GUIDE.md`; change them together.
   The minimum version is also stated in many places, including `pyproject.toml` (`requires-python`, black and ruff `target-version`,
   mypy `python_version`), the README, the installation docs and the `Makefile`; when raising
   it, find every statement with `git grep -nE '3\.11|py311'` (ignoring the changelogs and
-  `docs/evidence/`) and update them all. The `main` ruleset requires only the `Unit/Lint/Type`
-  fan-in job, so adding or removing a version needs no ruleset change. Supported Kibana versions follow
+  `docs/evidence/`) and update them all. The `main` ruleset requires only fan-in jobs
+  (`Unit/Lint/Type` today, `ci` once it moves to `ci` alone), never a per-version name, so
+  adding or removing a version needs no ruleset change. Supported Kibana versions follow
   [version-support.md](docs/source/development/version-support.md).
 
 ## Releases
@@ -112,7 +115,7 @@ this repository is run:
   completed with success, including each run on the release PR's merge commit. A run that
   is still queued or in progress counts as not green. For the merge commit:
   `gh api "repos/pedro-angel/kibana-py/actions/runs?branch=main&head_sha=$(gh api repos/pedro-angel/kibana-py/commits/main --jq .sha)" --jq '.workflow_runs[] | [.name, .status, .conclusion] | @tsv'`
-  must list `checks`, `Test` and `Documentation`, each `completed` and `success`. It asks
+  must list `CI` and `Documentation`, each `completed` and `success`. It asks
   GitHub for `main`'s SHA, so a stale local `origin/main` cannot point it at an older commit.
 - Before giving him that command, run the unit suite at the release commit on a host with
   IPv6 and confirm 0 failed and 0 skipped. Cloud sessions have no IPv6, so the owner agent
@@ -133,7 +136,8 @@ already cost time:
 
 - **In a Claude Project thread the `SessionStart` hook does not run**, so the session starts
   with no `.venv` and no Docker daemon. Use the `make` targets: each one that needs `.venv`
-  builds it on first use (except `make fix` and `make test-integration-ci`), and
+  builds it on first use (except `make fix`, `make test-integration-ci` and
+  `make test-integration-basic`, which use the `PYTEST` you pass), and
   `make stack-start` and `make dod` start `dockerd`. A script you run directly, such as `./scripts/ci-stack-up.sh`, needs `./scripts/docker-up.sh` first.
 
 - **Do not export `elastic-start-local/.env` into your shell** (`set -a; source …` or

@@ -1584,6 +1584,7 @@ class CasesClient(NamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )
 
     def create_attachment(
@@ -1663,6 +1664,7 @@ class CasesClient(NamespaceClient):
             "POST",
             path,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     def get_attachment(
@@ -1716,6 +1718,7 @@ class CasesClient(NamespaceClient):
         return self.perform_request(
             "GET",
             path,
+            headers={"accept": "application/json"},
         )
 
     def replace_attachment(
@@ -1805,6 +1808,7 @@ class CasesClient(NamespaceClient):
             "PUT",
             path,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     def delete_attachment(
@@ -1858,6 +1862,7 @@ class CasesClient(NamespaceClient):
         return self.perform_request(
             "DELETE",
             path,
+            headers={"accept": "application/json"},
         )
 
     def delete_all_attachments(
@@ -1906,6 +1911,7 @@ class CasesClient(NamespaceClient):
         return self.perform_request(
             "DELETE",
             path,
+            headers={"accept": "application/json"},
         )
 
     def find_field_definitions(
@@ -1981,6 +1987,7 @@ class CasesClient(NamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )
 
     def create_field_definition(
@@ -2057,6 +2064,7 @@ class CasesClient(NamespaceClient):
             path,
             params=params or None,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     def get_field_definition(
@@ -2106,6 +2114,7 @@ class CasesClient(NamespaceClient):
         return self.perform_request(
             "GET",
             path,
+            headers={"accept": "application/json"},
         )
 
     def update_field_definition(
@@ -2189,6 +2198,7 @@ class CasesClient(NamespaceClient):
             path,
             params=params or None,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     def delete_field_definition(
@@ -2240,6 +2250,7 @@ class CasesClient(NamespaceClient):
         return self.perform_request(
             "DELETE",
             path,
+            headers={"accept": "application/json"},
         )
 
     def get_fields(
@@ -2284,6 +2295,7 @@ class CasesClient(NamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )
 
     def get_case_fields(
@@ -2323,6 +2335,7 @@ class CasesClient(NamespaceClient):
         return self.perform_request(
             "GET",
             path,
+            headers={"accept": "application/json"},
         )
 
     def find_templates(
@@ -2394,6 +2407,7 @@ class CasesClient(NamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )
 
     def create_template(
@@ -2464,6 +2478,7 @@ class CasesClient(NamespaceClient):
             path,
             params=params or None,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     def get_template(
@@ -2509,6 +2524,7 @@ class CasesClient(NamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )
 
     def update_template(
@@ -2586,6 +2602,7 @@ class CasesClient(NamespaceClient):
             path,
             params=params or None,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     def delete_template(
@@ -2625,4 +2642,5 @@ class CasesClient(NamespaceClient):
         return self.perform_request(
             "DELETE",
             path,
+            headers={"accept": "application/json"},
         )

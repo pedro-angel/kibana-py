@@ -298,9 +298,11 @@ class TestOsquerySpaceScoped:
             with pytest.raises(NotFoundError):
                 kibana_client.osquery.get_pack(id=pack_id)
         finally:
-            if pack_id is not None:
-                _cleanup_pack(kibana_client, pack_id, space_id=space_id)
-            kibana_client.spaces.delete(id=space_id)
+            try:
+                if pack_id is not None:
+                    _cleanup_pack(kibana_client, pack_id, space_id=space_id)
+            finally:
+                kibana_client.spaces.delete(id=space_id)
 
 
 class TestAsyncOsqueryLifecycle:

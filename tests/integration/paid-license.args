@@ -1,0 +1,39 @@
+# pytest arguments for the Basic-license run (make test-integration-basic):
+# the tests that need a paid license. Generated from a full integration run on a
+# Basic 9.6.0 stack and a Basic 9.5.8 stack (2026-12-20), where each failed with
+# a 403 license refusal and nothing else failed. A whole file is ignored when
+# most of it needs a paid license; otherwise only its paid tests are deselected.
+# One argument per line; the Makefile drops the # lines and passes the rest on.
+--ignore=tests/integration/test_agent_builder_integration.py
+--ignore=tests/integration/test_attack_discovery_integration.py
+--ignore=tests/integration/test_endpoint_integration.py
+--ignore=tests/integration/test_entity_analytics_integration.py
+--ignore=tests/integration/test_logstash_integration.py
+--ignore=tests/integration/test_ml_integration.py
+--ignore=tests/integration/test_observability_ai_assistant_integration.py
+--ignore=tests/integration/test_security_ai_assistant_integration.py
+--ignore=tests/integration/test_slos_integration.py
+--ignore=tests/integration/test_workflows_integration.py
+--deselect=tests/integration/test_apm_integration.py::TestApmAnnotations::test_create_and_search_annotation
+--deselect=tests/integration/test_exception_lists_integration.py::TestEndpointList::test_endpoint_item_lifecycle
+--deselect=tests/integration/test_fleet_agents_integration.py::TestFleetAgentsBulkOperations::test_bulk_migrate
+--deselect=tests/integration/test_fleet_agents_integration.py::TestFleetAgentsBulkOperations::test_bulk_rollback
+--deselect=tests/integration/test_fleet_epm_integration.py::TestFleetEpmPackageLifecycle::test_install_upgrade_rollback_uninstall
+--deselect=tests/integration/test_fleet_epm_integration.py::TestFleetEpmSemanticErrors::test_rollback_package_not_installed
+--deselect=tests/integration/test_fleet_outputs_integration.py::TestRemoteSyncedIntegrations::test_remote_status_rejects_non_remote_output
+--deselect=tests/integration/test_fleet_outputs_integration.py::TestRemoteSyncedIntegrations::test_remote_status_requires_sync_enabled
+--deselect=tests/integration/test_fleet_policies_integration.py::TestAgentPolicyDocumentsIntegration::test_auto_upgrade_agents_status
+--deselect=tests/integration/test_maintenance_windows_integration.py::TestMaintenanceWindowsLifecycle::test_get_missing_maintenance_window_raises_not_found
+--deselect=tests/integration/test_examples_run.py::test_example_runs[agent_builder_management]
+--deselect=tests/integration/test_examples_run.py::test_example_runs[apm_management]
+--deselect=tests/integration/test_examples_run.py::test_example_runs[attack_discovery_management]
+--deselect=tests/integration/test_examples_run.py::test_example_runs[endpoint_management]
+--deselect=tests/integration/test_examples_run.py::test_example_runs[entity_analytics_management]
+--deselect=tests/integration/test_examples_run.py::test_example_runs[logstash_management]
+--deselect=tests/integration/test_examples_run.py::test_example_runs[ml_management]
+--deselect=tests/integration/test_examples_run.py::test_example_runs[security_ai_assistant_management]
+--deselect=tests/integration/test_examples_run.py::test_example_runs[workflows_management]
+--deselect=tests/integration/test_streams_integration.py::TestStreamsQueries::test_query_routes_match_the_capability_table
+--deselect=tests/integration/test_streams_integration.py::TestStreamsQueries::test_significant_events_read_and_preview
+--deselect=tests/integration/test_streams_integration.py::TestAsyncStreams::test_async_list_fork_query_delete
+--deselect=tests/integration/test_version_compat_integration.py::TestSignificantEventsEnvelope::test_both_spellings_are_present_and_agree

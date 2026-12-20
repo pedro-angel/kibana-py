@@ -11,13 +11,20 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ### Added
 
+- **A weekly integration run on a Basic license** (`.github/workflows/basic-license.yml`, Mondays, each supported Kibana pin), with `make test-integration-basic` and `scripts/stack-license-basic.sh` to do the same locally. The stacks run a trial license, so nothing tested what a free Basic license refuses. Full runs on Basic 9.6.0 and 9.5.8 found no client fault: every failure was a 403 license refusal from a paid feature, and those tests are listed in `tests/integration/paid-license.args`. They did find that Kibana 9.5 needs an Enterprise license for the Streams significant-events APIs; the `streams` docstrings now say so, together with the `observability:streamsEnableSignificantEvents` setting those APIs also need.
+
 - **Each release now checks that its version installs from PyPI.** A new `verify-pypi` job in the release workflow installs the tagged version into a clean environment after publishing, retrying for up to 15 minutes while the index updates, and fails unless the installed package reports that version. This was a manual step.
+
+- **`alerting_v2.update_rule()` and `update_action_policy()` can clear a field.** A new `clear` argument names fields to send as JSON `null`, which the PATCH schemas accept for a rule's `artifacts`, `grouping`, `no_data`, `recovery` and `state_transition` and a policy's `description`, `grouping`, `matcher` and `throttle`. Before, a partial update could not remove a field; the docs sent you to the full replace. A field that cannot be cleared, or one that is also given a value, raises `ValueError`. An `alert` rule must keep `recovery` and `no_data` (Kibana 9.6.0 answers 400). Live-tested on 9.6.0.
 
 ### Changed
 
 - **The observability docs no longer claim zero overhead.** With telemetry disabled no spans are created and no log records are forwarded, but importing `kibana` with the `observability` extra installed still loads the OpenTelemetry SDK and its exporters (about 200 modules, roughly a third of the import time). The user guide, the examples page, the log forwarding migration guide and the architecture notes now say so.
 - **`make docs` builds from an empty `docs/build`.** Sphinx rebuilds only changed pages, so a warning in an unchanged page was not raised again and `-W` could pass.
 - **Capability rows are ranges of Kibana lines, so a newer line joining the supported set is no longer refused the endpoints 9.6 added.** Each `CAPABILITIES` row is now `(first, last)`, with `last` `None` while the endpoint is still routed. Before, rows listed lines, so declaring Kibana 9.7 supported would have refused every 9.6 addition (Alerting v2, data views v2, Discover sessions, links, markdowns and the rest) on 9.7 until each row was edited. Every line measured so far gets the same answer as before, `KibanaVersionError.available_on` still lists measured lines only, and a server newer than the supported set is still never refused. See `docs/source/development/version-support.md`.
+- **Fleet bulk agent actions refuse an empty selection** (breaking). `bulk_migrate`, `bulk_change_privilege_level`, `bulk_reassign`, `bulk_request_diagnostics`, `bulk_rollback`, `bulk_unenroll`, `bulk_update_tags` and `bulk_upgrade` now raise `ValueError` for an empty list or an empty or blank query string, as `bulk_restart` and `bulk_remove_collectors` already did for empty values (those two now refuse blank strings too). Kibana's API spec says an empty query selects every agent, so an unset variable could act on the whole fleet. To select every agent on purpose, pass a query that matches them all, such as `"agent.id:*"`.
+- **45 methods now send `accept: application/json` like the rest of their namespace**: the Kibana 9.5 and 9.6 additions to `cases`, `fleet`, `fleet_agents`, `fleet_enrollment`, `fleet_epm`, `osquery`, `entity_analytics` and `synthetics`, and the role and session methods of `security`, the write methods of `visualizations` and `timeline.import_timelines`. A unit test now fails when a method in a namespace that sends the header omits it, unless its response is not JSON.
+- **Docstrings name `NotFoundError`** where the method's own notes say Kibana answers 404: `entity_analytics` history snapshot enable and disable (no entity store installed) and `endpoint.get_actions_list` (no response action has run yet).
 
 ### Deprecated
 
@@ -26,6 +33,12 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 ### Fixed
 
 - **The unit suite no longer fails for some `pytest-randomly` orders.** `TestLoadLocalEnv` left the variables of its mocked `.env` file in `os.environ`, including `OTEL_EXPORTER_OTLP_ENDPOINT`, and a later test that called `configure_opentelemetry(logs_enabled=True)` without cleanup then left an `OTelLogHandler` on the "kibana" logger. `TestConfigureOpenTelemetryIdempotency.test_repeat_configure_does_not_stack_log_handlers`, which starts by checking that no such handler exists, failed when it ran after both (Python 3.12, `--randomly-seed=3471029485`). Those tests now restore `os.environ`, and the shared unit-test fixture detaches and closes every log handler a test's `configure_opentelemetry` call created. Dev-facing only: no shipped code changed.
+
+- **`examples/streams_management.py` no longer fails on a fresh stack.** Its content pack export (step 4) got a 400, because Kibana keeps content packs off until the advanced setting `observability:streamsEnableContentPacks` is turned on. On Kibana 9.5 its significant-events step (step 3) got a 403 until `observability:streamsEnableSignificantEvents` is turned on. The example now names the setting and skips the step in both cases. Every example now runs in the integration suite (`tests/integration/test_examples_run.py`, `--cleanup`, 170 s each), so an example that breaks fails the gate.
+
+- **The synthetics integration tests no longer fail at teardown on a Fleet version conflict.** Deleting the private location rewrites its agent policy in the background, so deleting that policy right after could get a 409. The teardown now retries the delete a few times.
+
+- **Nine space-scoped integration tests delete their test space even when deleting the item inside it fails**, the pattern already used by the newer suites.
 
 ## [0.10.1] - 2026-12-18
 

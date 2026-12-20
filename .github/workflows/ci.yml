@@ -1,18 +1,27 @@
-name: checks
+name: CI
+
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened]
 
 permissions: {}  # deny-all at workflow level; grant per-job
+
 concurrency:
   # On main the group is per commit, so merges landing back to back each keep a complete
   # run: GitHub allows one running and one pending run per group and cancels the pending
   # one when another is queued, even without cancel-in-progress. On PR branches the group
   # is per ref and superseded runs are cancelled.
-  group: checks-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# One workflow, one required check: the `ci` job at the end needs every other job and
+# passes only when all of them succeeded, so the `main` ruleset can require `ci` alone and
+# a job added here is gated without a ruleset change. The other job names are kept: the
+# ruleset still requires some of them until it moves to `ci`, and the DoD gate reads the
+# per-version `Unit/Lint/Type Python <v>` runs. tests/unit/test_ci_workflow.py checks
+# that `ci` needs every job.
 jobs:
   pre-commit:
     runs-on: ubuntu-latest
@@ -82,3 +91,86 @@ jobs:
         # broken build, and --fail-on-drift is deliberately not passed. An unreachable
         # registry reports UNKNOWN rather than agreement.
         run: python3 scripts/checks/supported-versions.py --latest
+
+  unit-lint-type:
+    name: Unit/Lint/Type Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          # Upgrade base build tools (pip + setuptools) via the shared script the
+          # Makefile `setup` target also calls, so CI and local can't drift. The
+          # audit step below scans the whole env; see the script header for why
+          # setuptools is upgraded (PYSEC-2026-3447).
+          ./scripts/upgrade-base-build-tools.sh
+          pip install -e ".[dev,all]"
+
+      - name: Run pre-commit hooks
+        run: |
+          pre-commit run --all-files
+
+      - name: Type check with mypy
+        run: |
+          mypy kibana/
+
+      - name: Security audit dependencies
+        run: |
+          python scripts/checks/pip-audit.py
+
+      - name: SAST scan
+        run: |
+          bandit -r kibana/ -ll -q
+
+      - name: Run unit tests
+        run: |
+          pytest tests/unit/ --cov=kibana --cov-fail-under=90
+
+  # The one check the main ruleset requires from this workflow. Required checks used to
+  # name each Python version, so every version bump needed a ruleset edit or every PR
+  # stayed blocked. This job's name never changes; it passes only when every matrix leg
+  # passed. The per-version jobs still report, and the DoD gate's CI evidence reads them.
+  unit-lint-type-all:
+    name: Unit/Lint/Type
+    if: always()
+    needs: unit-lint-type
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Every supported Python passed
+        env:
+          RESULT: ${{ needs.unit-lint-type.result }}
+        run: |
+          echo "Unit/Lint/Type matrix result: $RESULT"
+          [ "$RESULT" = "success" ]
+
+  ci:
+    name: ci
+    if: always()
+    needs: [pre-commit, supported-versions, unit-lint-type, unit-lint-type-all]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Every other job in this workflow succeeded
+        # A skipped or cancelled job fails `ci` too: only "success" passes.
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'length > 0 and all(.[]; .result == "success")' > /dev/null

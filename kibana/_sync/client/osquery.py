@@ -1103,6 +1103,7 @@ class OsqueryClient(NamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )
 
     def copy_pack(
@@ -1142,6 +1143,7 @@ class OsqueryClient(NamespaceClient):
         return self.perform_request(
             "POST",
             path,
+            headers={"accept": "application/json"},
         )
 
     def copy_saved_query(
@@ -1181,6 +1183,7 @@ class OsqueryClient(NamespaceClient):
         return self.perform_request(
             "POST",
             path,
+            headers={"accept": "application/json"},
         )
 
     def export_live_query_results(
@@ -1319,6 +1322,7 @@ class OsqueryClient(NamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )
 
     def get_scheduled_query_results(
@@ -1391,6 +1395,7 @@ class OsqueryClient(NamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )
 
     def export_scheduled_query_results(

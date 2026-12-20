@@ -167,7 +167,7 @@ trailer hook). Each commit must:
 - Reference issues/PRs when relevant.
 
 Run `./bootstrap.sh` once to install the hooks locally; CI re-runs the same
-config (`.github/workflows/checks.yml`).
+config (`.github/workflows/ci.yml`).
 
 ### 6. Push and Create Pull Request
 
@@ -672,7 +672,7 @@ Before creating a release tag:
 2. Ensure unit, integration, lint, type, security, and docs checks are green.
 3. Ensure `kibana/_version.py` matches the release tag.
 
-Branch protection should require successful checks from test and docs workflows (plus any active security checks configured in GitHub settings).
+The `main` ruleset requires the fan-in checks of the CI workflow (`.github/workflows/ci.yml`); [AGENTS.md](AGENTS.md#before-you-merge) names them.
 
 Releases are managed by project maintainers. The process is:
 

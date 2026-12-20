@@ -87,6 +87,10 @@ test-integration: stack-start | $(VENV_READY) ## Run integration tests (starts s
 test-integration-ci: ## Release-gate integration selection vs an already-provisioned stack (no stack-start; release.yml calls this; needs the [probe] extra for --timeout)
 	$(PYTEST) tests/integration/ -m "not flaky" -o addopts="" -p no:randomly -p no:cacheprovider --timeout=180 --timeout-method=signal -q -ra
 
+.PHONY: test-integration-basic
+test-integration-basic: ## Integration suite minus the paid-license tests (tests/integration/paid-license.args) vs an already-provisioned stack on Basic (scripts/stack-license-basic.sh; basic-license.yml calls this)
+	grep -v '^#' tests/integration/paid-license.args | xargs $(PYTEST) tests/integration/ -m "not flaky" -o addopts="" -p no:randomly -p no:cacheprovider --timeout=180 --timeout-method=signal -q -ra
+
 .PHONY: test-benchmark
 test-benchmark: stack-start | $(VENV_READY) ## Run performance benchmarks
 	$(VENV_BIN)/pytest tests/benchmark/

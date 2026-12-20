@@ -66,9 +66,8 @@ CASES = [
 ID_METHODS = [
     ("restart", "agent_id"),
     ("remove_collector", "agent_id"),
-    ("bulk_restart", "agents"),
-    ("bulk_remove_collectors", "agents"),
 ]
+# The bulk methods' empty-selection refusal is tested in test_fleet_agents_selection.py.
 
 STATUS_OLD = {"version": {"number": "9.5.7"}}
 STATUS_NEW = {"version": {"number": "9.6.0"}}

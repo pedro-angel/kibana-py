@@ -31,7 +31,7 @@ jobs:
       contents: read
     strategy:
       fail-fast: false
-      # The supported Python versions, as in test.yml: pip-audit scans the whole
+      # The supported Python versions, as in ci.yml: pip-audit scans the whole
       # environment, and what it finds can differ by version (an older Python's bundled
       # setuptools, for one).
       matrix:
@@ -46,7 +46,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: 'pip'
 
-      # The same install as test.yml's "Install dependencies" step.
+      # The same install as ci.yml's "Install dependencies" step.
       - name: Install dependencies
         run: |
           ./scripts/upgrade-base-build-tools.sh

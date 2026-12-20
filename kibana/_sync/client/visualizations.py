@@ -204,6 +204,7 @@ class VisualizationsClient(NamespaceClient):
             path,
             params=params or None,
             body=data,
+            headers={"accept": "application/json"},
         )
 
     def get(
@@ -299,6 +300,7 @@ class VisualizationsClient(NamespaceClient):
             "PUT",
             path,
             body=data,
+            headers={"accept": "application/json"},
         )
 
     def delete(
@@ -337,4 +339,5 @@ class VisualizationsClient(NamespaceClient):
         return self.perform_request(
             "DELETE",
             path,
+            headers={"accept": "application/json"},
         )

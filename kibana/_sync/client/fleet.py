@@ -498,4 +498,5 @@ class FleetClient(NamespaceClient):
             "GET",
             path,
             params=params or None,
+            headers={"accept": "application/json"},
         )
