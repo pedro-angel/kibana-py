@@ -1,0 +1,202 @@
+name: PR review
+
+# Runs the independent reviewer of the merge gate (AGENTS.md, "Before you merge", step 4) on
+# every pull request from a branch of this repository, and posts its verdict as one comment
+# that each new push updates.
+#
+# Rules come from main, never from the pull request:
+# - `pull_request_target` runs this file as it is on main, so a PR cannot edit the prompt
+#   that judges it (a `pull_request` run would use the PR's copy of this file).
+# - The checkout is main; the reviewer reads `.claude/agents/pr-reviewer.md`, `REVIEW.md`
+#   and `AGENTS.md` from it, and the PR head is exported read-only to a separate folder.
+#
+# Pull requests from forks are skipped: `pull_request_target` gives a run the repository's
+# secrets, and fork code must never run with them.
+#
+# Authentication is the maintainer's Claude subscription: the CLAUDE_CODE_OAUTH_TOKEN
+# secret, made with `claude setup-token`. Without the secret the run posts nothing and
+# says so in its log.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number to review
+        required: true
+        type: number
+
+permissions: {}  # deny-all at workflow level; grant per-job
+
+concurrency:
+  group: pr-review-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # Same-repository, non-draft PRs only. A draft is reviewed when it is marked ready.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Read-only token: the reviewer can read the PR but cannot comment, push or merge.
+    # The `report` job below is the only one that writes, and it runs no model.
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      ran: ${{ steps.token.outputs.present }}
+      verdict: ${{ steps.verdict.outputs.verdict }}
+      pr: ${{ steps.pr.outputs.number }}
+      head: ${{ steps.pr.outputs.head }}
+    steps:
+      - name: Check the subscription token is configured
+        id: token
+        env:
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::CLAUDE_CODE_OAUTH_TOKEN is not set; the review did not run."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Resolve the pull request
+        if: steps.token.outputs.present == 'true'
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq .head.sha)
+          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+
+      # main, with full history so the reviewer can diff against the PR head.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.present == 'true'
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Export the PR head next to the checkout
+        if: steps.token.outputs.present == 'true'
+        env:
+          NUMBER: ${{ steps.pr.outputs.number }}
+          HEAD: ${{ steps.pr.outputs.head }}
+        run: |
+          git fetch --no-tags "https://github.com/$GITHUB_REPOSITORY" \
+            "+refs/pull/$NUMBER/head:refs/remotes/origin/pr/$NUMBER"
+          test "$(git rev-parse "refs/remotes/origin/pr/$NUMBER")" = "$HEAD"
+          mkdir -p "$RUNNER_TEMP/pr-head"
+          git archive "$HEAD" | tar -x -C "$RUNNER_TEMP/pr-head"
+
+      # The reviewer runs targeted checks with this interpreter (pr-reviewer.md, step 5).
+      # Dependencies come from main's pyproject.toml.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.token.outputs.present == 'true'
+        with:
+          python-version: "3.14"
+      - name: Build .venv from main
+        if: steps.token.outputs.present == 'true'
+        run: |
+          python -m venv .venv
+          PYTHON=.venv/bin/python ./scripts/upgrade-base-build-tools.sh
+          .venv/bin/pip install -e ".[dev,all]"
+
+      - name: Review
+        if: steps.token.outputs.present == 'true'
+        id: claude
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The job's read-only token, not the Claude GitHub App: nothing the model does can
+          # write to the repository.
+          github_token: ${{ github.token }}
+          allowed_bots: "dependabot[bot]"
+          prompt: |
+            You are the read-only reviewer of kibana-py's merge gate. Review pull request
+            #${{ steps.pr.outputs.number }} of ${{ github.repository }}, head
+            ${{ steps.pr.outputs.head }}.
+
+            Follow `.claude/agents/pr-reviewer.md` in the current directory exactly. The
+            current directory is a checkout of main, so that file, `REVIEW.md` and `AGENTS.md`
+            here are the base's rules. This run differs from that file only here:
+            - The PR head is already fetched as `refs/remotes/origin/pr/${{ steps.pr.outputs.number }}`
+              and exported to `${{ runner.temp }}/pr-head`. Read code there; do not export it
+              again.
+            - Run Python checks only in this form:
+              `env -C ${{ runner.temp }}/pr-head PYTHONPATH=${{ runner.temp }}/pr-head ${{ github.workspace }}/.venv/bin/pytest <test> -q --no-cov -p no:cacheprovider`
+              (or `.venv/bin/python -c ...` in the same form). `.venv` holds main's
+              dependencies; if the PR changes dependencies, say so instead of installing them.
+            - A command that is not allowed here is a check you describe, not run.
+            - Post nothing to GitHub. Return the report in the `report` field, exactly in the
+              format the file gives, and the verdict in the `verdict` field.
+          claude_args: |
+            --max-turns 80
+            --add-dir ${{ runner.temp }}/pr-head
+            --allowedTools "Read,Grep,Glob,Bash(git show:*),Bash(git diff:*),Bash(git log:*),Bash(git rev-parse:*),Bash(git status:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ steps.pr.outputs.number }}:*),Bash(env -C ${{ runner.temp }}/pr-head PYTHONPATH=${{ runner.temp }}/pr-head:*)"
+            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["CLEAR","BLOCKING"]},"report":{"type":"string"}},"required":["verdict","report"]}'
+
+      - name: Keep the report
+        if: steps.token.outputs.present == 'true'
+        id: verdict
+        env:
+          OUT: ${{ steps.claude.outputs.structured_output }}
+        run: |
+          printf '%s' "$OUT" | jq -er .report > "$RUNNER_TEMP/report.md"
+          verdict=$(printf '%s' "$OUT" | jq -er .verdict)
+          echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.token.outputs.present == 'true'
+        with:
+          name: pr-review
+          path: ${{ runner.temp }}/report.md
+          retention-days: 30
+
+  report:
+    # Posts or updates one comment per PR and fails when the verdict is BLOCKING, so the
+    # check shows the outcome. It runs no model and checks out no code.
+    needs: review
+    if: needs.review.outputs.ran == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pr-review
+          path: review
+      - name: Post or update the review comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.review.outputs.pr }}
+          HEAD: ${{ needs.review.outputs.head }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          marker='<!-- kibana-py-pr-review -->'
+          {
+            echo "$marker"
+            cat review/report.md
+            echo
+            echo "---"
+            echo "_Independent review by the \`PR review\` workflow ([run]($RUN_URL)), using main's \`.claude/agents/pr-reviewer.md\`, at ${HEAD:0:7}._"
+          } > body.md
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@body.md > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -F body=@body.md > /dev/null
+          fi
+      - name: Fail on a blocking verdict
+        env:
+          VERDICT: ${{ needs.review.outputs.verdict }}
+        run: |
+          echo "Verdict: $VERDICT"
+          test "$VERDICT" = "CLEAR"

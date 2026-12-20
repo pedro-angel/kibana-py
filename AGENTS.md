@@ -62,9 +62,14 @@ open it; ask the maintainer instead.
    reasoning. Fix every 🔴; fix or answer each 🟡; send each 🟣 to the backlog. Put the
    findings and what you did about them in the verdict comment. Review again if later
    commits change more than the findings asked for.
-   - A PR that changes the review rules (`REVIEW.md`, this file's merge gate, or
-     `.claude/agents/pr-reviewer.md`) needs the maintainer's explicit approval of that
-     change before it merges.
+   - The `PR review` workflow (`.github/workflows/pr-review.yml`) runs this same reviewer
+     from `main` on every non-draft PR from a branch of this repository, at each push, and
+     keeps its report in one PR comment. Its report at the PR head counts as this review;
+     when it did not run at the head (no token, a draft, a failed run), run the subagent.
+     It does not run on fork PRs.
+   - A PR that changes the review rules (`REVIEW.md`, this file's merge gate,
+     `.claude/agents/pr-reviewer.md` or `.github/workflows/pr-review.yml`) needs the
+     maintainer's explicit approval of that change before it merges.
 
 Merge discipline:
 
