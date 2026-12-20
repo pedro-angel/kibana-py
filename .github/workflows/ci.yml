@@ -309,8 +309,10 @@ jobs:
             Follow `.claude/agents/pr-reviewer.md` in the current directory. The current
             directory is a checkout of main, so that file, `REVIEW.md` and `AGENTS.md` here are
             the base's rules. This run differs from that file only here:
-            - You have no shell and no search tool: Read works inside the current directory
-              only. `_review/meta/head-files.txt` lists every file of the head; use it, the
+            - You have no search tool and no shell beyond two commands,
+              `gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}`
+              and the same with `/files`; their data is already in `_review/meta`. Read works
+              inside the current directory only. `_review/meta/head-files.txt` lists every file of the head; use it, the
               diff and the imports you read to find callers and tests.
             - The PR head is exported as files to `_review/head`. Read the head's code there.
               Its Claude config files are renamed with a `pr-head` prefix (list in
