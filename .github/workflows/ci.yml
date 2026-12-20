@@ -244,9 +244,16 @@ jobs:
           : > _review/meta/renamed-config.txt
           for p in "${config[@]}"; do
             to="$(dirname "$p")/pr-head$(basename "$p")"
-            mv "$p" "$to"
+            # -T: never move into an existing directory of that name; fail if it exists.
+            [ ! -e "$to" ] || { echo "::error::$to already exists in the PR head"; exit 1; }
+            mv -T "$p" "$to"
             echo "${p#_review/head/} -> ${to#_review/head/}" >> _review/meta/renamed-config.txt
           done
+          # None of those names may remain anywhere in the export.
+          if [ -n "$(find _review/head \( -name .claude -o -name .mcp.json -o -name .claude.json \
+            -o -name CLAUDE.md -o -name CLAUDE.local.md \) -print -quit)" ]; then
+            echo "::error::Claude config is left in the head export"; exit 1
+          fi
           gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" > _review/meta/pr.json
           page=1
           while :; do
@@ -372,7 +379,7 @@ jobs:
           # The check follows the report a reader sees, whatever the verdict field says: a
           # finding line that starts with 🔴, or a report whose Verdict line is not CLEAR,
           # blocks. A 🔴 inside prose (say, in the Checked list) is not a finding.
-          if grep -qE '^[[:space:]]*([-*][[:space:]]+)?🔴' "$RUNNER_TEMP/report.md"; then verdict=BLOCKING; fi
+          if grep -qE '^[[:space:]]*([-*]|[0-9]+[.)])?[[:space:]]*🔴' "$RUNNER_TEMP/report.md"; then verdict=BLOCKING; fi
           # Exactly one Verdict line, and it says CLEAR.
           if [ "$(grep -cE '^Verdict:' "$RUNNER_TEMP/report.md")" != 1 ] ||
             ! grep -qE '^Verdict: CLEAR[[:space:]]*$' "$RUNNER_TEMP/report.md"; then verdict=BLOCKING; fi

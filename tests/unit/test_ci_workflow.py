@@ -175,39 +175,67 @@ def test_review_fails_when_the_report_contains_the_token():
     assert 'grep -qF -- "$TOKEN"' in keep["run"]
 
 
-def test_a_finding_line_or_a_non_clear_verdict_line_blocks():
+def _verdict_after(report: str, field: str, tmp_path) -> str:
+    """Run the step's own report checks in bash on a sample report."""
     import subprocess
 
     keep = next(s for s in _steps("review") if s.get("id") == "verdict")["run"]
-    finding = next(
-        line for line in keep.splitlines() if "🔴' " in line and "grep" in line
+    checks = keep[keep.index("# The check follows") : keep.index('echo "verdict=')]
+    (tmp_path / "report.md").write_text(report, encoding="utf-8")
+    script = f'verdict={field}\n{checks}\necho "$verdict"\n'
+    env = {"PATH": "/usr/bin:/bin", "RUNNER_TEMP": str(tmp_path), "LC_ALL": "C.UTF-8"}
+    done = subprocess.run(
+        ["bash", "-c", script], env=env, capture_output=True, text=True
     )
-    verdict_line = next(line for line in keep.splitlines() if "Verdict: CLEAR" in line)
-    finding_re = finding.split("grep -qE '", 1)[1].split("'", 1)[0]
-    verdict_re = verdict_line.split("grep -qE '", 1)[1].split("'", 1)[0]
+    return done.stdout.strip()
 
+
+def test_a_finding_line_or_a_non_clear_verdict_line_blocks(tmp_path):
     def blocks(report: str) -> bool:
-        def hit(regex: str) -> bool:
-            return (
-                subprocess.run(["grep", "-qE", regex], input=report.encode()).returncode
-                == 0
-            )
-
-        verdicts = [line for line in report.splitlines() if line.startswith("Verdict:")]
-        return hit(finding_re) or not hit(verdict_re) or len(verdicts) != 1
+        return _verdict_after(report, "CLEAR", tmp_path) == "BLOCKING"
 
     assert blocks("Findings\n- 🔴 a.py:1 — breaks\n\nVerdict: BLOCKING (1 🔴)\n")
     assert blocks(
         "Findings\n  - 🔴 a.py:1 — breaks\nVerdict: CLEAR\n"
     )  # lying verdict line
+    assert blocks(
+        "Findings\n1. 🔴 a.py:1 — breaks\nVerdict: CLEAR\n"
+    )  # numbered finding
+    assert blocks("🔴 a.py:1 — breaks\nVerdict: CLEAR\n")  # bare finding line
     assert blocks("Findings: none\n")  # no verdict line
     assert blocks(
-        "1. 🔴 a.py:1\nVerdict: BLOCKING (1 🔴)\nVerdict: CLEAR\n"
+        "Findings: none\nVerdict: BLOCKING (1 🔴)\nVerdict: CLEAR\n"
     )  # two lines
-    assert "grep -cE '^Verdict:'" in keep
     assert not blocks(
         "Findings: none\nChecked:\n- A 🔴 fails the job.\nVerdict: CLEAR\n"
     )
+    assert _verdict_after("Verdict: CLEAR\n", "BLOCKING", tmp_path) == "BLOCKING"
+
+
+def test_review_job_steps_are_exactly_these():
+    # Any new step in the job that holds the token shows up as a change to this list.
+    steps = [s.get("name") or s["uses"].split("@")[0] for s in _steps("review")]
+    assert steps == [
+        "Refuse what this job must not review",
+        "actions/checkout",
+        "Export the PR head and the change",
+        "Review",
+        "Show the tools the model used and what was denied",
+        "Keep the report",
+        "actions/upload-artifact",
+    ]
+    assert not any(s.get("uses", "").startswith("./") for s in _steps("review"))
+
+
+def test_export_leaves_no_claude_config_and_never_moves_into_a_directory():
+    export = next(
+        s
+        for s in _steps("review")
+        if s.get("name") == "Export the PR head and the change"
+    )["run"]
+    assert 'mv -T "$p" "$to"' in export
+    assert '[ ! -e "$to" ]' in export
+    assert "Claude config is left in the head export" in export
 
 
 def test_no_workflow_level_settings_reach_the_review_job():
