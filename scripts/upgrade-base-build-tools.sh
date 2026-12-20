@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Upgrade the base build tools (pip + setuptools) in the target environment.
 # Single source of truth for the base-tool upgrade: called by BOTH the Makefile
-# `setup` target (venv python) and the CI install steps (.github/workflows/test.yml
+# `setup` target (venv python) and the CI install steps (.github/workflows/ci.yml
 # and the daily .github/workflows/dependency-audit.yml, system python), so they can't
 # drift.
 #

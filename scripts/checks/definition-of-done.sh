@@ -115,7 +115,7 @@ block() {
 }
 
 # CI evidence. GitHub's runners have what a cloud sandbox lacks (IPv6, every
-# supported interpreter), and test.yml runs the unit suite on each supported Python
+# supported interpreter), and ci.yml runs the unit suite on each supported Python
 # for every commit on main and every PR. So a blocked unit_green/matrix_green is GO
 # when, for the exact commit being certified, every "Unit/Lint/Type Python <v>" check
 # run (one per version in noxfile.py) concluded success AND each job's pytest
