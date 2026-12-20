@@ -89,6 +89,18 @@ def test_review_job_runs_no_code_from_the_pull_request():
             assert not any(word in code for word in _RUNS_CODE), line
 
 
+def test_review_export_ignores_the_heads_gitattributes():
+    # git archive honours export-ignore in the head's .gitattributes, so a PR could hide
+    # files from the reviewer; a scratch-index checkout writes every tracked file.
+    export = next(
+        s
+        for s in _steps("review")
+        if s.get("name") == "Export the PR head and the change"
+    )
+    assert "git archive" not in export["run"].split("# Not `git archive`")[0]
+    assert "git checkout-index -a -f --prefix=_review/head/" in export["run"]
+
+
 def test_review_job_reads_the_rules_from_main():
     checkout = next(
         s for s in _steps("review") if "actions/checkout" in s.get("uses", "")

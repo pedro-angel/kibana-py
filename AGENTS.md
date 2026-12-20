@@ -79,7 +79,8 @@ cannot open it; ask the maintainer instead.
      changed copy. Its own report does not count: run the reviewer as `main` defines it, as a
      fresh subagent whose instructions are
      `git show origin/main:.claude/agents/pr-reviewer.md`, given only the PR number, and put
-     its findings in the verdict comment.
+     its findings in the verdict comment. Review again if later commits change more than the
+     findings asked for.
    - A PR that changes the review rules (`REVIEW.md`, this file's merge gate,
      `.claude/agents/pr-reviewer.md`, or the review's parts of `ci.yml` above) needs the
      maintainer's explicit approval of that change before it merges.

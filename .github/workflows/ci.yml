@@ -222,7 +222,10 @@ jobs:
           git fetch --no-tags "https://github.com/$GITHUB_REPOSITORY" "$BASE" \
             "+refs/pull/$NUMBER/head:refs/remotes/origin/pr/$NUMBER"
           test "$(git rev-parse "refs/remotes/origin/pr/$NUMBER")" = "$HEAD"
-          git archive "$HEAD" | tar -x -C _review/head
+          # Not `git archive`: it applies the head's own .gitattributes, where export-ignore
+          # would hide files from the reviewer. A scratch index writes every tracked file.
+          GIT_INDEX_FILE="$RUNNER_TEMP/head.index" git read-tree "$HEAD"
+          GIT_INDEX_FILE="$RUNNER_TEMP/head.index" git checkout-index -a -f --prefix=_review/head/
           (cd _review/head && find . -type l -printf '%p -> %l\n') > _review/meta/removed-symlinks.txt
           find _review/head -type l -delete
           # Listed in full before any rename, deepest first.
