@@ -483,15 +483,17 @@ Logs are batched for efficient transmission:
 3. **Implement sampling**: For very high-volume scenarios
 4. **Monitor costs**: Log forwarding can impact APM server costs
 
-#### Zero Overhead When Disabled
+#### Cost When Disabled
 
 ```python
-# When logs_enabled=False, there's zero performance overhead
 configure_opentelemetry(
     enabled=True,
-    logs_enabled=False  # No log forwarding overhead
+    logs_enabled=False  # no log handler is installed, so no records are forwarded
 )
 ```
+
+With `logs_enabled=False` no log handler is attached, so logging pays nothing for
+forwarding. With `enabled=False` no spans are created either. Importing `kibana` with the `observability` extra installed still loads the OpenTelemetry SDK and its OTLP exporters, gRPC included, whether or not telemetry is enabled: about 200 extra modules and roughly a third of the import time (65 to 130 ms on the machines measured in December 2026). Install the extra only where you use it.
 
 ### Error Handling and Graceful Degradation
 

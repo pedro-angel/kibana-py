@@ -15,6 +15,12 @@ from kibana._sync.client.streams import (
 )
 from kibana.exceptions import NotFoundError
 
+# These tests exercise the 9.4-only capabilities on purpose; their deprecation
+# warning is asserted in TestKibana94OnlyDeprecations (test_version_compat_client.py).
+pytestmark = pytest.mark.filterwarnings(
+    r"ignore:streams\.\S+ is deprecated:DeprecationWarning"
+)
+
 ESQL = "FROM logs.ecs.myapp, logs.ecs.myapp.* METADATA _id, _source"
 
 

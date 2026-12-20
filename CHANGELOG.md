@@ -9,6 +9,24 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+### Added
+
+- **Each release now checks that its version installs from PyPI.** A new `verify-pypi` job in the release workflow installs the tagged version into a clean environment after publishing, retrying for up to 15 minutes while the index updates, and fails unless the installed package reports that version. This was a manual step.
+
+### Changed
+
+- **The observability docs no longer claim zero overhead.** With telemetry disabled no spans are created and no log records are forwarded, but importing `kibana` with the `observability` extra installed still loads the OpenTelemetry SDK and its exporters (about 200 modules, roughly a third of the import time). The user guide, the examples page, the log forwarding migration guide and the architecture notes now say so.
+- **`make docs` builds from an empty `docs/build`.** Sphinx rebuilds only changed pages, so a warning in an unchanged page was not raised again and `-W` could pass.
+- **Capability rows are ranges of Kibana lines, so a newer line joining the supported set is no longer refused the endpoints 9.6 added.** Each `CAPABILITIES` row is now `(first, last)`, with `last` `None` while the endpoint is still routed. Before, rows listed lines, so declaring Kibana 9.7 supported would have refused every 9.6 addition (Alerting v2, data views v2, Discover sessions, links, markdowns and the rest) on 9.7 until each row was edited. Every line measured so far gets the same answer as before, `KibanaVersionError.available_on` still lists measured lines only, and a server newer than the supported set is still never refused. See `docs/source/development/version-support.md`.
+
+### Deprecated
+
+- **`streams.generate_significant_events()`, `streams.preview_significant_events()` and the `queries` argument of `streams.upsert()` are deprecated.** Only Kibana 9.4 routes them, and 9.4 left the supported set when 9.6 joined (0.8.0); Kibana 9.5 and later have no public API for them. Each use now emits a `DeprecationWarning` that points at the calling line (for the async client, when the call is awaited directly rather than run through `asyncio.gather()` or `create_task()`). They still work against a 9.4 server, and still raise `KibanaVersionError` on 9.5 and 9.6. They will be removed in a future release. An upsert that does not pass `queries` is unaffected and does not warn.
+
+### Fixed
+
+- **The unit suite no longer fails for some `pytest-randomly` orders.** `TestLoadLocalEnv` left the variables of its mocked `.env` file in `os.environ`, including `OTEL_EXPORTER_OTLP_ENDPOINT`, and a later test that called `configure_opentelemetry(logs_enabled=True)` without cleanup then left an `OTelLogHandler` on the "kibana" logger. `TestConfigureOpenTelemetryIdempotency.test_repeat_configure_does_not_stack_log_handlers`, which starts by checking that no such handler exists, failed when it ran after both (Python 3.12, `--randomly-seed=3471029485`). Those tests now restore `os.environ`, and the shared unit-test fixture detaches and closes every log handler a test's `configure_opentelemetry` call created. Dev-facing only: no shipped code changed.
+
 ## [0.10.1] - 2026-12-18
 
 ### Changed

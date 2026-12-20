@@ -203,6 +203,9 @@ build: | $(VENV_READY) ## Build wheel and sdist into dist/, then validate artifa
 
 .PHONY: docs
 docs: | $(VENV_READY) ## Build and link-check Sphinx documentation (matches CI)
+	# Start from an empty build: Sphinx rebuilds only changed pages, so a warning in an
+	# unchanged page would not be re-emitted and -W could pass a broken tree.
+	rm -rf docs/build
 	$(VENV_BIN)/sphinx-build -W --keep-going -b html docs/source docs/build/html
 	$(VENV_BIN)/sphinx-build -b linkcheck docs/source docs/build/linkcheck
 	$(VENV_BIN)/pre-commit run check-diagrams-rendered --hook-stage manual --all-files

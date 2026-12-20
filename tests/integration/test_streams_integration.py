@@ -24,10 +24,15 @@ from .utils import (
 )
 
 # Skip all integration tests if Kibana is not available
-pytestmark = pytest.mark.skipif(
-    not is_kibana_available(),
-    reason="Kibana not available. Set KIBANA_URL or start elastic-start-local stack.",
-)
+pytestmark = [
+    pytest.mark.skipif(
+        not is_kibana_available(),
+        reason="Kibana not available. Set KIBANA_URL or start elastic-start-local stack.",
+    ),
+    # These tests exercise the 9.4-only capabilities on purpose; their deprecation
+    # warning is asserted in tests/unit/test_version_compat_client.py.
+    pytest.mark.filterwarnings(r"ignore:streams\.\S+ is deprecated:DeprecationWarning"),
+]
 
 # Wired root stream managed by Kibana 9.4 once streams are enabled
 ROOT_STREAM = "logs.ecs"

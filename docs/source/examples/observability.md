@@ -182,13 +182,15 @@ export KIBANA_OTEL_LOGS_LEVEL=DEBUG
 export KIBANA_OTEL_LOGS_LOGGERS=kibana,my-app,critical-module
 ```
 
-### Zero Overhead When Disabled
+### Cost When Disabled
 
 ```bash
-# No performance impact when disabled
 export KIBANA_OTEL_ENABLED=false
 export KIBANA_OTEL_LOGS_ENABLED=false
 ```
+
+With telemetry disabled, a request creates no span and forwards no log record; the
+tracing wrapper is a context manager that does nothing. Importing `kibana` with the `observability` extra installed still loads the OpenTelemetry SDK and its OTLP exporters, gRPC included, whether or not telemetry is enabled: about 200 extra modules and roughly a third of the import time (65 to 130 ms on the machines measured in December 2026). Install the extra only where you use it.
 
 ## Troubleshooting
 

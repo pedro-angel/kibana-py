@@ -182,6 +182,49 @@ jobs:
         with:
           packages-dir: dist/
 
+  verify-pypi:
+    # The agent used to check the published package by hand after every release. This
+    # job does it in a clean runner: it installs the tag's version from PyPI (not from
+    # dist/, so it sees what users get), retrying while the index catches up, and checks
+    # that the installed package reports the tagged version. Runs after publishing, so a
+    # red result means "investigate the published package", never "it did not ship".
+    name: Verify PyPI install
+    needs: publish-pypi
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: {}
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Install the tagged version from PyPI
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG#v}"
+          python -m venv /tmp/verify
+          for attempt in $(seq 1 30); do
+            if /tmp/verify/bin/pip install --no-cache-dir "kibana-py==${VERSION}"; then
+              break
+            fi
+            if [ "$attempt" = 30 ]; then
+              echo "::error::kibana-py==${VERSION} did not install from PyPI within 15 minutes"
+              exit 1
+            fi
+            echo "kibana-py==${VERSION} not installable yet (attempt ${attempt}/30); retrying in 30 s"
+            sleep 30
+          done
+          cd /tmp
+          INSTALLED=$(/tmp/verify/bin/python -I -c "import kibana; print(kibana.__versionstr__)")
+          echo "Installed kibana-py ${INSTALLED} from PyPI"
+          if [ "$INSTALLED" != "$VERSION" ]; then
+            echo "::error::PyPI installed ${INSTALLED}, expected ${VERSION}"
+            exit 1
+          fi
+          /tmp/verify/bin/python -I -c "import kibana; print('SUPPORTED_VERSIONS', kibana.SUPPORTED_VERSIONS)"
+
   publish-github-release:
     name: Publish GitHub Release
     needs: [build, integration, publish-pypi]

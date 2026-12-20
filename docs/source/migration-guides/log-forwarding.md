@@ -573,6 +573,6 @@ Log forwarding is a powerful enhancement that provides complete observability wh
 - **✅ Non-breaking** - no changes to existing APIs
 - **✅ Incremental** - can be enabled gradually
 - **✅ Reversible** - can be disabled at any time
-- **✅ Zero overhead** - when disabled (default)
+- **✅ No forwarding cost when disabled** (default): no handler is installed
 
 Start with your existing configuration, add log forwarding when ready, and enjoy complete observability with trace-log correlation in your APM dashboards.

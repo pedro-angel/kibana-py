@@ -299,23 +299,6 @@ class TestConfigureOpenTelemetryIdempotency:
     check-then-set.
     """
 
-    @pytest.fixture(autouse=True)
-    def _cleanup_handlers(self):
-        """Detach any handler this class's configure calls created.
-
-        These tests deliberately attach real ``OTelLogHandler``s to the shared
-        "kibana" logger; without cleanup they would leak into every later test
-        in the session.
-        """
-        yield
-
-        import kibana.observability._logging as _logging_mod
-
-        handlers = _logging_mod._created_log_handlers
-        if handlers:
-            _logging_mod._cleanup_log_handlers(handlers)
-            _logging_mod._created_log_handlers = []
-
     @staticmethod
     def _otel_handlers():
         from kibana.observability import OTelLogHandler
