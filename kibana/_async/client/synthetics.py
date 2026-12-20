@@ -1271,6 +1271,7 @@ class AsyncSyntheticsClient(AsyncNamespaceClient):
             "POST",
             path,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     async def bulk_update_monitors(
@@ -1316,4 +1317,5 @@ class AsyncSyntheticsClient(AsyncNamespaceClient):
             "PUT",
             path,
             body=body,
+            headers={"accept": "application/json"},
         )

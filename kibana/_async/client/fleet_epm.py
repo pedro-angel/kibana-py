@@ -2137,4 +2137,5 @@ class AsyncFleetEpmClient(AsyncNamespaceClient):
             "POST",
             path,
             body=body,
+            headers={"accept": "application/json"},
         )

@@ -2555,6 +2555,7 @@ class EntityAnalyticsClient(NamespaceClient):
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
             BadRequestError: If Kibana rejects the request.
+            NotFoundError: If no entity store is installed (HTTP 404).
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
         """
@@ -2570,6 +2571,7 @@ class EntityAnalyticsClient(NamespaceClient):
         return self.perform_request(
             "PUT",
             path,
+            headers={"accept": "application/json"},
         )
 
     def disable_entity_store_history_snapshot(
@@ -2601,6 +2603,7 @@ class EntityAnalyticsClient(NamespaceClient):
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
             BadRequestError: If Kibana rejects the request.
+            NotFoundError: If no entity store is installed (HTTP 404).
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
         """
@@ -2620,6 +2623,7 @@ class EntityAnalyticsClient(NamespaceClient):
             "PUT",
             path,
             body=body,
+            headers={"accept": "application/json"},
         )
 
     def update_entity_store_api_key(
@@ -2655,4 +2659,5 @@ class EntityAnalyticsClient(NamespaceClient):
             "POST",
             path,
             body=body,
+            headers={"accept": "application/json"},
         )
