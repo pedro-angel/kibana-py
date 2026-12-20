@@ -224,6 +224,23 @@ Integration tests are automatically skipped if `KIBANA_URL` is not set.
 The default GitHub Actions test workflow runs unit/lint/type checks only.
 Integration tests are intended for local and dedicated environment runs.
 
+### On a Basic license
+
+The local and CI stacks run a 30-day trial, so the integration suite normally never sees
+what a free Basic license refuses. To run it on Basic:
+
+```bash
+make stack-start                      # or ./scripts/ci-stack-up.sh
+./scripts/stack-license-basic.sh      # start_basic, then wait until Kibana enforces it
+make test-integration-basic           # the suite minus tests/integration/paid-license.args
+```
+
+The move cannot be undone on that stack (one trial per cluster): bring up a fresh one
+(`docker compose down -v` in `elastic-start-local/`) to go back to the trial.
+`tests/integration/paid-license.args` lists the tests that need a paid license; a new test
+of a paid feature goes there. The `Basic license` workflow runs the same thing every Monday
+on each supported Kibana pin.
+
 ### Configuration
 
 Integration tests support multiple configuration sources (in order of preference):
