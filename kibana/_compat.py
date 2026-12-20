@@ -86,14 +86,23 @@ SUPPORT_DECISIONS: tuple[tuple[str, str, str, str], ...] = (
 #: Endpoints that exist on some Kibana lines and not others.
 #:
 #: Keyed by ``"<namespace>.<method>"``, or by a bare ``"<namespace>"`` that gates
-#: every method of a namespace Kibana added whole (``alerting_v2``); the value is
-#: the tuple of lines where the endpoint is actually routed, measured live rather than read from release notes
-#: (see ``docs/evidence/multi-version-9.4.5-9.5.2.md``,
-#: ``docs/evidence/multi-version-9.5.7-9.6.0.md`` and, for the rows of the
-#: endpoints 9.6 added, ``docs/evidence/pre-release-review-0.10.0.md``). A line named here can be one
-#: that has since left :data:`SUPPORTED_VERSIONS`: the row is still what was
-#: measured, and it is what tells a caller on a supported line where the
-#: capability last existed.
+#: every method of a namespace Kibana added whole (``alerting_v2``). The value is the
+#: range of lines where the endpoint is routed, ``(first, last)``, both inclusive,
+#: measured live rather than read from release notes (see
+#: ``docs/evidence/multi-version-9.4.5-9.5.2.md``,
+#: ``docs/evidence/multi-version-9.5.7-9.6.0.md`` and, for the rows of the endpoints
+#: 9.6 added, ``docs/evidence/pre-release-review-0.10.0.md``):
+#:
+#: - ``first`` is the oldest line measured to route it -- the line that added it, or,
+#:   for an endpoint older than anything measured, the oldest line measured (9.4).
+#: - ``last`` is the newest line that routes it, or ``None`` while every line from
+#:   ``first`` on still does. An endpoint Kibana added is open-ended, so a newer line
+#:   joining :data:`SUPPORTED_VERSIONS` needs no edit here; its live run is what
+#:   checks the row still holds, and a removal there sets ``last``.
+#:
+#: A bound may name a line that has since left :data:`SUPPORTED_VERSIONS`: the row is
+#: still what was measured, and it is what tells a caller on a supported line where
+#: the capability last existed.
 #:
 #: Kibana 9.5 moved significant-events *generation* and *preview* off the public
 #: API. The replacement lives under ``/internal/significant_events/*``, which is
@@ -112,32 +121,31 @@ SUPPORT_DECISIONS: tuple[tuple[str, str, str, str], ...] = (
 #: request shaping: measured live, 9.4.5 **requires** ``queries`` in a stream upsert body
 #: and 9.5.2 **rejects** it as an excess key (as does 9.6.0), so no single body satisfies
 #: every line.
-CAPABILITIES: dict[str, tuple[str, ...]] = {
-    "streams.generate_significant_events": ("9.4",),
-    "streams.preview_significant_events": ("9.4",),
-    "streams.upsert.queries": ("9.4",),
+CAPABILITIES: dict[str, tuple[str, str | None]] = {
+    "streams.generate_significant_events": ("9.4", "9.4"),
+    "streams.preview_significant_events": ("9.4", "9.4"),
+    "streams.upsert.queries": ("9.4", "9.4"),
     "streams.get_queries": ("9.4", "9.5"),
     "streams.bulk_queries": ("9.4", "9.5"),
     "streams.upsert_query": ("9.4", "9.5"),
     "streams.delete_query": ("9.4", "9.5"),
     "streams.get_significant_events": ("9.4", "9.5"),
-    # Added, not removed: Kibana 9.6 introduced these APIs, so the row names the
-    # first line that routes them. A key with no dot names a whole namespace; every
-    # method of that namespace is gated on it. When a newer line joins the supported
-    # set, add it here (its integration run fails with KibanaVersionError until then).
-    "alerting_v2": ("9.6",),
-    "data_views_v2": ("9.6",),
-    "discover_sessions": ("9.6",),
-    "links": ("9.6",),
-    "markdowns": ("9.6",),
+    # Added, not removed: Kibana 9.6 introduced these APIs, so the row starts at 9.6
+    # and stays open. A key with no dot names a whole namespace; every method of that
+    # namespace is gated on it.
+    "alerting_v2": ("9.6", None),
+    "data_views_v2": ("9.6", None),
+    "discover_sessions": ("9.6", None),
+    "links": ("9.6", None),
+    "markdowns": ("9.6", None),
     # A dotted key that is not a method name names a group of methods sharing one gate.
-    "cases.attachments": ("9.6",),
-    "cases.field_definitions": ("9.6",),
-    "fleet.get_data_streams_data": ("9.6",),
-    "fleet_agents.restarts": ("9.6",),
-    "fleet_enrollment.rotate_uninstall_token": ("9.6",),
-    "synthetics.bulk_create_monitors": ("9.6",),
-    "entity_analytics.history_snapshot": ("9.6",),
+    "cases.attachments": ("9.6", None),
+    "cases.field_definitions": ("9.6", None),
+    "fleet.get_data_streams_data": ("9.6", None),
+    "fleet_agents.restarts": ("9.6", None),
+    "fleet_enrollment.rotate_uninstall_token": ("9.6", None),
+    "synthetics.bulk_create_monitors": ("9.6", None),
+    "entity_analytics.history_snapshot": ("9.6", None),
 }
 
 _VERSION_RE = re.compile(r"^\s*(\d+)\.(\d+)\.(\d+)")
@@ -250,14 +258,51 @@ def is_supported(value: str | None) -> bool:
 # ---------------------------------------------------------------------------
 
 
+def _line_key(line: str) -> tuple[int, int]:
+    """``"9.6"`` -> ``(9, 6)``, for ordering minor lines."""
+    major, minor = line.split(".")
+    return (int(major), int(minor))
+
+
+def _in_range(line: str, bounds: tuple[str, str | None]) -> bool:
+    """Whether *line* falls within a ``CAPABILITIES`` row, both bounds inclusive."""
+    first, last = bounds
+    key = _line_key(line)
+    if key < _line_key(first):
+        return False
+    return last is None or key <= _line_key(last)
+
+
+def known_lines() -> tuple[str, ...]:
+    """Every line anything was measured on: the supported set and each row's bounds.
+
+    Oldest first. This is the vocabulary :func:`capability_lines` answers in -- a
+    range covers lines nobody tested, and naming those would claim a measurement
+    that never happened.
+    """
+    lines = set(supported_lines())
+    for first, last in CAPABILITIES.values():
+        lines.add(first)
+        if last is not None:
+            lines.add(last)
+    return tuple(sorted(lines, key=_line_key))
+
+
 def capability_lines(capability: str) -> tuple[str, ...]:
-    """The Kibana lines on which *capability* is routed.
+    """The measured Kibana lines on which *capability* is routed, oldest first.
 
     An unknown capability is treated as present everywhere: this table exists to
     record measured absences, and a name missing from it means nothing was measured
     to be absent.
+
+    Example:
+        >>> capability_lines("streams.get_queries")
+        ('9.4', '9.5')
     """
-    return CAPABILITIES.get(capability, supported_lines())
+    bounds = CAPABILITIES.get(capability)
+    if bounds is None:
+        return supported_lines()
+    return tuple(line for line in known_lines() if _in_range(line, bounds))
 
 
 def capability_available(capability: str, server_version: str | None) -> bool:
@@ -271,7 +316,8 @@ def capability_available(capability: str, server_version: str | None) -> bool:
     line = minor_line(server_version)
     if line is None or line not in supported_lines():
         return True
-    return line in capability_lines(capability)
+    bounds = CAPABILITIES.get(capability)
+    return bounds is None or _in_range(line, bounds)
 
 
 def capability_proven(capability: str, server_version: str | None) -> bool:
@@ -287,7 +333,9 @@ def capability_proven(capability: str, server_version: str | None) -> bool:
 
     The line need not be in the supported set: a row records what was measured, and
     a line that has left the set (9.4) still gets what it was measured to need. An
-    unreadable version, or a line newer than anything measured, proves nothing.
+    unreadable version, or a line newer than anything measured, proves nothing --
+    even inside an open-ended row, which says what is *expected* there, not what was
+    measured.
 
     Example:
         >>> capability_proven("streams.upsert.queries", "9.4.10")

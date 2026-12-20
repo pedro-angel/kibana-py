@@ -187,25 +187,63 @@ class TestCapabilities:
                 )
 
     def test_every_gated_capability_names_real_lines(self):
-        """A row names lines that existed, and is not a no-op.
+        """A row is a well-formed range over lines that existed, and is not a no-op.
 
-        A line in a row may have left the supported set (the row records what was
-        measured, and tells a caller where the capability last existed), but it can
+        A bound may name a line that has left the supported set (the row records what
+        was measured, and tells a caller where the capability last existed), but it can
         never be newer than the newest supported line -- nothing was measured there.
         """
         newest = parse_version(supported_pins()[0])
         assert newest is not None
-        for capability, lines in CAPABILITIES.items():
-            assert lines, f"{capability} is gated to no line at all"
-            for line in lines:
-                parsed = parse_version(f"{line}.0")
-                assert parsed is not None, f"{capability} names malformed {line!r}"
+        for capability, (first, last) in CAPABILITIES.items():
+            bounds = [first] if last is None else [first, last]
+            parsed = []
+            for line in bounds:
+                version = parse_version(f"{line}.0")
+                assert version is not None, f"{capability} names malformed {line!r}"
                 assert (
-                    parsed[:2] <= newest[:2]
+                    version[:2] <= newest[:2]
                 ), f"{capability} names {line}, newer than anything supported"
+                parsed.append(version)
+            assert parsed == sorted(parsed), f"{capability} ends before it starts"
+            assert capability_lines(capability), f"{capability} names no line at all"
             assert not set(supported_lines()) <= set(
-                lines
+                capability_lines(capability)
             ), f"{capability} is routed on every supported line: the row gates nothing"
+
+    def test_ranges_answer_as_the_measured_lists_did(self):
+        """Rows became ranges with no change on any line measured so far.
+
+        The lists are frozen here as they stood before the change (0.10.1).
+        """
+        before = {
+            "streams.generate_significant_events": ("9.4",),
+            "streams.preview_significant_events": ("9.4",),
+            "streams.upsert.queries": ("9.4",),
+            "streams.get_queries": ("9.4", "9.5"),
+            "streams.bulk_queries": ("9.4", "9.5"),
+            "streams.upsert_query": ("9.4", "9.5"),
+            "streams.delete_query": ("9.4", "9.5"),
+            "streams.get_significant_events": ("9.4", "9.5"),
+            "alerting_v2": ("9.6",),
+            "data_views_v2": ("9.6",),
+            "discover_sessions": ("9.6",),
+            "links": ("9.6",),
+            "markdowns": ("9.6",),
+            "cases.attachments": ("9.6",),
+            "cases.field_definitions": ("9.6",),
+            "fleet.get_data_streams_data": ("9.6",),
+            "fleet_agents.restarts": ("9.6",),
+            "fleet_enrollment.rotate_uninstall_token": ("9.6",),
+            "synthetics.bulk_create_monitors": ("9.6",),
+            "entity_analytics.history_snapshot": ("9.6",),
+        }
+        assert set(before) == set(CAPABILITIES)
+        for capability, lines in before.items():
+            assert capability_lines(capability) == lines
+            for version in ("9.3.0", "9.4.10", "9.5.8", "9.6.0", "9.7.0", None):
+                line = minor_line(version)
+                assert capability_proven(capability, version) == (line in lines)
 
     def test_deprecated_capabilities_are_exactly_the_ones_no_supported_line_routes(
         self,
@@ -215,12 +253,52 @@ class TestCapabilities:
         fails here until the maintainer decides whether to deprecate it too."""
         unsupported_only = {
             capability
-            for capability, lines in CAPABILITIES.items()
-            if not set(lines) & set(supported_lines())
+            for capability in CAPABILITIES
+            if not set(capability_lines(capability)) & set(supported_lines())
         }
         assert set(DEPRECATED_9_4_ONLY) == unsupported_only
         for capability in DEPRECATED_9_4_ONLY:
-            assert CAPABILITIES[capability] == ("9.4",)
+            assert CAPABILITIES[capability] == ("9.4", "9.4")
+
+
+class TestANewerLineJoiningTheSet:
+    """What 9.7 joining SUPPORTED_VERSIONS does to the rows, without editing them."""
+
+    @pytest.fixture(autouse=True)
+    def _with_97(self, monkeypatch):
+        monkeypatch.setattr(
+            "kibana._compat.SUPPORTED_VERSIONS",
+            (("9.7", "9.7.0"), *SUPPORTED_VERSIONS),
+        )
+
+    def test_an_added_endpoint_is_not_refused_on_the_new_line(self):
+        """Open rows cover 9.7 with no edit: before ranges, 9.7 was refused here."""
+        for capability, (_first, last) in CAPABILITIES.items():
+            if last is None:
+                assert capability_available(capability, "9.7.0"), capability
+                assert "9.7" in capability_lines(capability)
+
+    def test_a_removed_endpoint_stays_refused_on_the_new_line(self):
+        for capability, (_first, last) in CAPABILITIES.items():
+            if last is not None:
+                assert not capability_available(capability, "9.7.0"), capability
+                assert "9.7" not in capability_lines(capability)
+
+    def test_alerting_v2_names_both_lines(self):
+        assert capability_lines("alerting_v2") == ("9.6", "9.7")
+
+
+class TestOpenRowsBeyondTheSet:
+    """An open row says what is expected on a newer line, not what was measured."""
+
+    def test_a_newer_line_is_never_refused(self):
+        for capability in CAPABILITIES:
+            assert capability_available(capability, "9.7.0")
+
+    def test_a_newer_line_proves_nothing_even_in_an_open_row(self):
+        for capability in CAPABILITIES:
+            assert not capability_proven(capability, "9.7.0")
+        assert "9.7" not in capability_lines("alerting_v2")
 
 
 class TestNormalizeDashboardsSearch:
