@@ -90,7 +90,7 @@ print(updated.body["certAgeThreshold"])
 
 ## Streams
 
-Manage wired log streams: routing, processing pipelines, field mappings, significant-events queries, and linked attachments (technical preview). Streams must be enabled first; the 9.4 wired roots are `logs.ecs` and `logs.otel`.
+Manage wired log streams: routing, processing pipelines, field mappings, significant-events queries, and linked attachments (experimental in 9.5 and 9.6). Streams must be enabled first; on 9.6.0 the wired roots are `logs.ecs` and `logs.otel`.
 
 ```python
 client.streams.enable()

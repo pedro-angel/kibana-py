@@ -155,7 +155,7 @@ Observability
 - :class:`~kibana._sync.client.slos.SlosClient` (``client.slos``) - Manage service level objectives
 - :class:`~kibana._sync.client.synthetics.SyntheticsClient` (``client.synthetics``) - Manage synthetic monitors
 - :class:`~kibana._sync.client.uptime.UptimeClient` (``client.uptime``) - Manage Uptime settings
-- :class:`~kibana._sync.client.streams.StreamsClient` (``client.streams``) - Manage streams (tech preview)
+- :class:`~kibana._sync.client.streams.StreamsClient` (``client.streams``) - Manage streams (experimental)
 - :class:`~kibana._sync.client.apm.ApmClient` (``client.apm``) - APM agent keys, configurations and annotations
 - :class:`~kibana._sync.client.observability_ai_assistant.ObservabilityAiAssistantClient` (``client.observability_ai_assistant``) - AI Assistant chat completion
 

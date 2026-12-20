@@ -162,7 +162,7 @@ This is not every endpoint Kibana publishes. Compared with the Kibana 9.6.0 Open
 | `client.slos` | SLOs (service level objectives) | 13 | GA |
 | `client.spaces` | Spaces (CRUD, copy/share saved objects between spaces) | 10 | GA |
 | `client.status` | Status, stats, and features | 3 | GA¹ |
-| `client.streams` | Streams (wired streams, significant events, content packs) | 25 | Tech preview |
+| `client.streams` | Streams (wired streams, significant events, content packs) | 25 | Experimental |
 | `client.synthetics` | Synthetics (monitors, private locations, parameters, test-now, bulk create and update) | 20 | GA |
 | `client.tags` | Tags (Kibana 9.5+) | 5 | Experimental |
 | `client.task_manager` | Task Manager health | 1 | GA |

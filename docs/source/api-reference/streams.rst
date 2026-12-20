@@ -13,7 +13,7 @@ rules, SLOs).
    change in future releases.
 
 Streams must be enabled first (see :meth:`~StreamsClient.enable`); once
-enabled, Kibana manages wired root streams (in 9.4 these are ``logs.ecs`` and
+enabled, Kibana manages wired root streams (on 9.6.0 these are ``logs.ecs`` and
 ``logs.otel``) from which child streams can be forked.
 
 Streams are space-scoped: every method accepts an optional ``space_id`` to

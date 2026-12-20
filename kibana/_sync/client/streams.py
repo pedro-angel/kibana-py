@@ -151,8 +151,8 @@ class StreamsClient(NamespaceClient):
         """Enable streams.
 
         Experimental in Kibana 9.5 and 9.6. Enables the wired streams framework:
-        Kibana creates the root streams (``logs.ecs`` and ``logs.otel`` in
-        9.4) and the Elasticsearch resources backing them. The call is
+        Kibana creates the root streams (``logs.ecs`` and ``logs.otel`` on
+        9.6.0) and the Elasticsearch resources backing them. The call is
         idempotent — enabling an already-enabled deployment is a no-op.
 
         Args:
