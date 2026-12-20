@@ -11,7 +11,7 @@
 
 A Python client library for the Kibana REST API, covering the platform, Fleet, and Security Solution APIs — 45 namespaces, 726 endpoints, sync and async. New coverage goes first to what a free **Basic** license can use; see [API Coverage](#api-coverage) for what is not covered yet. Built following the design patterns of the [elasticsearch-py](https://github.com/elastic/elasticsearch-py) client, and verified live against **Kibana 9.6.0 and 9.5.8** — see [Version support](#version-support).
 
-Headline feature: first-class support for the **new Kibana Dashboards HTTP API** (`client.dashboards`, technical preview in 9.4) and its sibling **Visualizations HTTP API** (`client.visualizations`) — manage dashboards and Lens visualizations through a real, documented data model instead of opaque saved objects.
+Headline feature: first-class support for the **new Kibana Dashboards HTTP API** (`client.dashboards`, generally available since Kibana 9.5) and its sibling **Visualizations HTTP API** (`client.visualizations`) — manage dashboards and Lens visualizations through a real, documented data model instead of opaque saved objects.
 
 ## 📚 Documentation
 
@@ -28,7 +28,7 @@ Headline feature: first-class support for the **new Kibana Dashboards HTTP API**
 - **Broad API coverage**: 45 namespaces, 726 endpoints spanning the Kibana platform, Fleet, and Security Solution REST APIs, every one live-tested against a real Kibana. Not every endpoint in Kibana's OpenAPI spec is covered; [API Coverage](#api-coverage) gives the size of the gap and the priority
 - **Two Kibana lines, one contract**: the same code runs on Kibana 9.6.x and 9.5.x. Where the server renamed a response between lines, the client carries both names; where an endpoint was removed, it says so instead of returning a bare 404. See [Version support](#version-support)
 - **Fleet & Security Solution**: full clients for Fleet (agents, policies, integrations/EPM, outputs, enrollment) and Security Solution (detection engine, exceptions, value lists, timelines, endpoint response actions, entity analytics, osquery, AI assistant, attack discovery)
-- **New Dashboards & Visualizations APIs**: first-class clients for the tech-preview Dashboards and Lens Visualizations HTTP APIs introduced in Kibana 9.4
+- **New Dashboards & Visualizations APIs**: first-class clients for the Dashboards and Lens Visualizations HTTP APIs, added in Kibana 9.4 and generally available since 9.5
 - **Dual API support**: synchronous (`Kibana`) and asynchronous (`AsyncKibana`) clients with full method parity
 - **NDJSON & multipart**: saved-object export (`application/x-ndjson`) parsing and multipart/form-data uploads (saved-object import, APM source maps)
 - **Type safety**: comprehensive type hints throughout, `py.typed` marker (PEP 561)
@@ -54,7 +54,7 @@ For detailed installation instructions, see the [Installation Guide](https://kib
 
 ## Quick Start
 
-### Dashboards (new HTTP API, Kibana 9.4+)
+### Dashboards (HTTP API, generally available since Kibana 9.5)
 
 ```python
 from kibana import Kibana
@@ -139,8 +139,8 @@ This is not every endpoint Kibana publishes. Compared with the Kibana 9.6.0 Open
 
 | Client namespace | Kibana API | Endpoints | Status |
 |---|---|---|---|
-| `client.dashboards` | Dashboards HTTP API | 5 | Tech preview |
-| `client.visualizations` | Visualizations (Lens) HTTP API | 5 | Tech preview |
+| `client.dashboards` | Dashboards HTTP API | 5 | GA |
+| `client.visualizations` | Visualizations (Lens) HTTP API | 5 | GA |
 | `client.agent_builder` | Agent Builder (agents, tools, converse, MCP, A2A) | 37 | GA¹ |
 | `client.alerting` | Alerting (`alerting.rule.*`, `alerting.backfill.*`, health, rule types, alert snooze, query inspector) | 24 | GA |
 | `client.alerting_v2` | Alerting v2 (ES\|QL rules, action policies, alert actions, execution history; Kibana 9.6+) | 50 | GA⁴ |
@@ -195,11 +195,11 @@ This is not every endpoint Kibana publishes. Compared with the Kibana 9.6.0 Open
 | `client.security_ai_assistant` | AI Assistant conversations, prompts, knowledge base, chat complete | 21 | GA |
 | `client.attack_discovery` | AI attack discoveries, generations, schedules | 13 | Tech preview |
 
-¹ Some endpoints in this namespace are technical preview in Kibana 9.4 (e.g. Agent Builder consumption/skills/plugins, cases custom-field/template features, `status.get_features()`).
+¹ Some endpoints in this namespace are experimental or technical preview in Kibana 9.6 (for example Agent Builder consumption, skills and plugins; cases attachments, field definitions and templates; `status.get_features()`).
 
-² Most single-object and bulk saved-object CRUD endpoints are deprecated by Kibana 9.4 in favor of the type-specific APIs (dashboards, data views, ...) and the export/import APIs; the client methods carry deprecation notes with replacements.
+² Most single-object and bulk saved-object CRUD endpoints are deprecated by Kibana (still in 9.6) in favor of the type-specific APIs (dashboards, data views, ...) and the export/import APIs; the client methods carry deprecation notes with replacements.
 
-³ Entity analytics spans several maturity levels in Kibana 9.4: asset-criticality endpoints are deprecated (superseded by the entity store), watchlists and privileged-user monitoring are technical preview, and the risk-score engine and entity store are GA. Method docstrings note the per-endpoint state and any live-server behavior that differs from the OpenAPI spec.
+³ Entity analytics spans several maturity levels in Kibana 9.6: asset-criticality and privileged-user monitoring endpoints are deprecated, watchlists are technical preview, and the risk-score engine and entity store are GA. Method docstrings note the per-endpoint state and any live-server behavior that differs from the OpenAPI spec.
 
 ⁴ Alerting v2 action policy writes (create, update, put, enable and bulk enable) need an Enterprise license; every other Alerting v2 endpoint, action policy reads and maintenance included, works on Basic.
 

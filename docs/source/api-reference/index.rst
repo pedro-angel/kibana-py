@@ -10,7 +10,7 @@ generated from code docstrings and includes usage examples.
 The client covers much of the Kibana platform, Fleet and Security Solution APIs
 across 45 namespaces (not every endpoint Kibana publishes; see the README's
 API Coverage section) — headlined by the new
-:doc:`Dashboards HTTP API <dashboards>` (technical preview) — with full
+:doc:`Dashboards HTTP API <dashboards>` — with full
 synchronous and asynchronous parity.
 
 .. toctree::
@@ -128,8 +128,8 @@ Namespace Clients
 Analytics
 """""""""
 
-- :class:`~kibana._sync.client.dashboards.DashboardsClient` (``client.dashboards``) - Manage dashboards as code (tech preview)
-- :class:`~kibana._sync.client.visualizations.VisualizationsClient` (``client.visualizations``) - Manage Lens visualizations (tech preview)
+- :class:`~kibana._sync.client.dashboards.DashboardsClient` (``client.dashboards``) - Manage dashboards as code
+- :class:`~kibana._sync.client.visualizations.VisualizationsClient` (``client.visualizations``) - Manage Lens visualizations
 - :class:`~kibana._sync.client.data_views.DataViewsClient` (``client.data_views``) - Manage data views and runtime fields
 - :class:`~kibana._sync.client.data_views_v2.DataViewsV2Client` (``client.data_views_v2``) - Data views v2 API (Kibana 9.6+)
 - :class:`~kibana._sync.client.discover_sessions.DiscoverSessionsClient` (``client.discover_sessions``) - Discover sessions (Kibana 9.6+)

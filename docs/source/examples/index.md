@@ -20,8 +20,8 @@ Every API namespace ships with a runnable, end-to-end management script in the r
 
 | Script | Namespace |
 |--------|-----------|
-| `dashboards_management.py` | `client.dashboards` — the new Dashboards HTTP API (tech preview) |
-| `visualizations_management.py` | `client.visualizations` — Lens visualizations (tech preview) |
+| `dashboards_management.py` | `client.dashboards` — the Dashboards HTTP API |
+| `visualizations_management.py` | `client.visualizations` — Lens visualizations |
 | `alerting_management.py` | `client.alerting` — rules, snooze, backfills |
 | `data_views_management.py` | `client.data_views` — data views and runtime fields |
 | `cases_management.py` | `client.cases` — cases, comments, files |

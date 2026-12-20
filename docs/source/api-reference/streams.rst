@@ -70,7 +70,10 @@ target a specific space.
       **Kibana 9.5 and earlier.** Kibana 9.6 removed these routes from the public
       Streams API. Against 9.6, ``get_queries()``, ``bulk_queries()``,
       ``upsert_query()``, ``delete_query()`` and ``get_significant_events()`` raise
-      :class:`~kibana.KibanaVersionError` before any request is sent.
+      :class:`~kibana.KibanaVersionError` before any request is sent. On 9.5,
+      Kibana answers 403 (:class:`~kibana.AuthorizationException`)
+      until the advanced setting ``observability:streamsEnableSignificantEvents``
+      is on, and on a license below Enterprise.
 
    .. code-block:: python
 

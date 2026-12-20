@@ -53,7 +53,7 @@ client.data_views.delete(view_id=view_id)
 ```
 
 :::{tip}
-Unlike the tech-preview Dashboards API, `data_views.update()` is a **partial** update — omitted properties keep their current values.
+Unlike the Dashboards API, `data_views.update()` is a **partial** update — omitted properties keep their current values.
 :::
 
 ## Runtime Fields
