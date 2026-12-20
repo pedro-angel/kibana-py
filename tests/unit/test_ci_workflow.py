@@ -56,7 +56,13 @@ def _steps(job: str) -> list[dict]:
 def test_ci_accepts_a_skip_only_from_the_review_jobs_on_push():
     script = _steps("ci")[0]["run"]
     assert '.value.result == "success"' in script
-    assert '$event == "push" and .value.result == "skipped"' in script
+    assert (
+        '($event == "push" or ($event == "pull_request" and $draft == "true"))'
+        in script
+    )
+    assert '.value.result == "skipped"' in script
+    env = _steps("ci")[0]["env"]
+    assert env["DRAFT"] == "${{ github.event.pull_request.draft == true }}"
     assert '(.key == "review" or .key == "review-report")' in script
 
 
@@ -92,12 +98,21 @@ def test_review_job_reads_the_rules_from_main():
     assert checkout["with"]["persist-credentials"] is False
 
 
-def test_review_job_fails_closed_on_fork_missing_token_or_draft():
+def test_review_job_fails_closed_on_fork_or_missing_token():
     gate = _steps("review")[0]["run"]
     assert 'if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]' in gate
     assert 'if [ -z "$TOKEN" ]' in gate
-    assert 'if [ "$DRAFT" = "true" ]' in gate
-    assert gate.count("exit 1") == 3
+    assert gate.count("exit 1") == 2
+
+
+def test_review_jobs_skip_only_on_push_and_drafts_and_run_when_marked_ready():
+    condition = (
+        "github.event_name == 'pull_request' && !github.event.pull_request.draft"
+    )
+    assert _jobs()["review"]["if"] == condition
+    assert _jobs()["review-report"]["if"] == condition
+    on = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))[True]
+    assert "ready_for_review" in on["pull_request"]["types"]
 
 
 def test_review_model_gets_only_read_tools_and_exact_gh_endpoints():
