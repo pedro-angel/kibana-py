@@ -6,6 +6,8 @@ import sys
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+import pytest
+
 # Load examples/utils.py explicitly by file path so that the integration
 # tests' own utils.py (tests/integration/utils.py) does not shadow it when
 # the full test suite is collected together (e.g. via ``nox`` / ``make test-python-matrix``).
@@ -83,6 +85,18 @@ class TestVariableExpansion:
 
 class TestLoadLocalEnv:
     """Test loading of local environment files."""
+
+    @pytest.fixture(autouse=True)
+    def _restore_environ(self):
+        """Undo what ``load_local_env`` writes into ``os.environ``.
+
+        It injects every parsed variable with ``os.environ.setdefault``, so
+        without this the mocked file's ``OTEL_EXPORTER_OTLP_ENDPOINT`` stays
+        set for the rest of the session and changes what a later
+        ``configure_opentelemetry`` call does.
+        """
+        with patch.dict(os.environ):
+            yield
 
     def test_load_env_file_not_exists(self):
         """Test loading when .env file doesn't exist."""

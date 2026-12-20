@@ -72,3 +72,16 @@ def _reset_otel_state():
         _tracing_mod._global_slot_provider = None
     except ImportError:
         pass
+
+    try:
+        # A real `configure_opentelemetry(logs_enabled=True)` attaches
+        # OTelLogHandlers to the configured loggers and records them in this
+        # module global. Detach and close them, so a later test does not find
+        # a handler on the shared "kibana" logger that it did not create.
+        import kibana.observability._logging as _logging_mod
+
+        if _logging_mod._created_log_handlers:
+            _logging_mod._cleanup_log_handlers(_logging_mod._created_log_handlers)
+            _logging_mod._created_log_handlers = []
+    except ImportError:
+        pass
