@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## Unreleased
 
+### Added
+
+- **Each release now checks that its version installs from PyPI.** A new `verify-pypi` job in the release workflow installs the tagged version into a clean environment after publishing, retrying for up to 15 minutes while the index updates, and fails unless the installed package reports that version. This was a manual step.
+
+### Changed
+
+- **The observability docs no longer claim zero overhead.** With telemetry disabled no spans are created and no log records are forwarded, but importing `kibana` with the `observability` extra installed still loads the OpenTelemetry SDK and its exporters (about 200 modules, roughly a third of the import time). The user guide, the examples page, the log forwarding migration guide and the architecture notes now say so.
+- **`make docs` builds from an empty `docs/build`.** Sphinx rebuilds only changed pages, so a warning in an unchanged page was not raised again and `-W` could pass.
+
 (v0.10.1)=
 ## [0.10.1] - 2026-12-18
 

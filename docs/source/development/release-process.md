@@ -27,6 +27,7 @@ flowchart TD
     build --> ghrel["<b>publish-github-release</b><br/>generated notes + dist/* attached"]
     integration --> ghrel
     pypi --> ghrel
+    pypi --> verifypypi["<b>verify-pypi</b><br/>clean install from PyPI<br/>installed version == tag?"]
 ```
 
 Jobs, in order (source of truth: `release.yml`):
@@ -38,7 +39,8 @@ Jobs, in order (source of truth: `release.yml`):
 | `integration` | `validate-release` | `contents: read` | Installs `.[dev,all,probe]`, provisions a live Elasticsearch + Kibana + APM stack (`scripts/ci-stack-up.sh`), and runs the integration suite (`make test-integration-ci`, i.e. `pytest -m "not flaky"`) as a **required release gate** — runs in parallel with `build`; a failing test here blocks publish. |
 | `publish-pypi` | `build` + `integration` (both explicit) | `contents: read`, `id-token: write` | Downloads `dist`, removes `*.json` (the SBOM is not a PyPI artifact), and publishes the wheel + sdist to PyPI via **OIDC trusted publishing** — no API token. Runs **before** the GitHub Release (see below). |
 | `publish-github-release` | `build` + `integration` + `publish-pypi` | `contents: write` | Downloads `dist`, creates the GitHub Release for the tag with auto-generated notes and attaches every `dist/*` file (wheel, sdist, SBOM). |
-| `Verify Read the Docs build` fails | RTD's `stable` build of the tag failed (its image, `.readthedocs.yaml`, or the PDF/ePub formats, none of which `make docs` covers), or never finished | Open the build link in the job log, fix the docs in a PR, and merge. RTD rebuilds `stable` on the next tag; to rebuild now, use "Build version" on the RTD dashboard. The package is already published, so don't delete the tag. |
+| `verify-pypi` | `publish-pypi` | none | Installs `kibana-py==X.Y.Z` from PyPI into a clean virtual environment, retrying for up to 15 minutes while the index updates, and fails unless the installed package reports `X.Y.Z`. A red result means the published package needs investigating, not that the release did not ship. |
+| `verify-docs` | `publish-github-release` | none | Waits up to 30 minutes for Read the Docs' `stable` build of the tagged commit and fails if it failed or never finished (see [Read the Docs](#read-the-docs)). |
 
 **Why PyPI publishes first.** Earlier releases (the 0.1.x line, April 2026) hit this
 exact ordering hazard: CI runs for tags `v0.1.3` through `v0.1.8` each show
@@ -121,6 +123,7 @@ A PyPI/TestPyPI **API token** is needed *only* for the optional manual dry-run
 
 - [ ] `make check` passes (hooks, lint, dependency audit, SAST, unit tests, docs)
 - [ ] `make test-python-matrix` passes (multi-Python unit matrix via nox; fails closed if any supported interpreter is missing — install them via pyenv)
+- [ ] The unit suite passes with 0 skipped at the release commit on a host with IPv6 (`make test`); hosts without IPv6, such as cloud sessions, skip the IPv6 tests
 - [ ] `make test-integration` passes locally against a live stack — recommended for fast feedback before tagging; the tagged release also runs it as a **required gate** in CI (the `integration` job — see [How a release runs](#how-a-release-runs)), so a failure there blocks publish even if this local step is skipped
 - [ ] Documentation builds clean: `make docs` (already covered by `make check`) (HTML with `-W` + linkcheck, matching RTD's `fail_on_warning`)
 - [ ] Version bumped in `kibana/_version.py`
@@ -204,7 +207,8 @@ gh run watch "$(gh run list --workflow release.yml --limit 1 --json databaseId -
 
 ### 5. Verify
 
-- **PyPI:** the package page shows the new version, and a clean install works:
+- **PyPI:** the release run's **Verify PyPI install** job passed (a clean install of the
+  tagged version from PyPI reports that version). To check by hand as well:
 
   ```bash
   python3.14 -m venv /tmp/verify && /tmp/verify/bin/pip install "kibana-py==$VERSION"
@@ -228,6 +232,9 @@ gh run watch "$(gh run list --workflow release.yml --limit 1 --json databaseId -
 | `build`: wheel-content guard fails | sdist/wheel packaging changed | Check `[tool.hatch.build.targets.*]` include/exclude in `pyproject.toml` (this project uses hatchling — there is no `MANIFEST.in`). |
 | `publish-pypi`: auth / "not a trusted publisher" | Trusted publisher not registered | Complete the [PyPI trusted publisher setup](#pypi-trusted-publishing-oidc). |
 | `publish-pypi`: "File already exists" | This version was already uploaded (e.g. a manual `twine upload`) | You cannot re-publish a version. Bump to a new version; never manually upload a version you intend to release via the workflow. |
+| `verify-pypi`: "did not install from PyPI within 15 minutes" | PyPI had not served the new version yet, or the install failed (read the pip output in the log) | If `publish-pypi` succeeded, re-run the job; if it fails again, install by hand as in [Verify](#5-verify) and investigate. The package is already published, so don't delete the tag. |
+| `verify-pypi`: "PyPI installed X, expected Y" | The index served another version, or `kibana/_version.py` in the wheel differs from the tag | Check the files on the PyPI page for the version. A wrong published file needs a new patch release; a version cannot be re-uploaded. |
+| `Verify Read the Docs build` fails | RTD's `stable` build of the tag failed (its image, `.readthedocs.yaml`, or the PDF/ePub formats, none of which `make docs` covers), or never finished | Open the build link in the job log, fix the docs in a PR, and merge. RTD rebuilds `stable` on the next tag; to rebuild now, use "Build version" on the RTD dashboard. The package is already published, so don't delete the tag. |
 
 **Recovering a failed run.** `publish-pypi` runs *before* `publish-github-release`, so a
 `publish-pypi` failure means nothing was published at all yet (no GitHub Release, no PyPI
