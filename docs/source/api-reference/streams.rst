@@ -9,7 +9,7 @@ lifecycle, significant-events queries and linked attachments (dashboards,
 rules, SLOs).
 
 .. note::
-   All Streams APIs are marked as **technical preview** in Kibana 9.4 and may
+   All Streams APIs are marked as **experimental** in Kibana 9.5 and 9.6 and may
    change in future releases.
 
 Streams must be enabled first (see :meth:`~StreamsClient.enable`); once

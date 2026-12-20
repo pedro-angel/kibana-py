@@ -7,7 +7,7 @@ This example shows the minimal code needed to:
 2. Generate a chat completion (the response is a server-sent event stream)
 3. Clean up (delete the connector)
 
-The chat completion API is a technical preview in Kibana 9.4 and needs a
+The chat completion API is a technical preview in Kibana 9.5 and 9.6 and needs a
 working, reachable LLM connector. Set KBNPY_LMSTUDIO_OPENAI_URL (and
 optionally KBNPY_LMSTUDIO_MODEL) to point the connector at a real
 OpenAI-compatible backend (e.g. LM Studio). Without it there's no connector

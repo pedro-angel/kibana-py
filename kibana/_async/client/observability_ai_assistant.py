@@ -20,7 +20,7 @@ class AsyncObservabilityAiAssistantClient(AsyncNamespaceClient):
     context. It also handles any tool (function) requests within the
     conversation, which may trigger multiple calls to the underlying LLM.
 
-    The API is marked as **Technical Preview** in Kibana 9.4 and may change
+    The API is marked as **Technical Preview** in Kibana 9.5 and 9.6 and may change
     or be removed in a future release.
 
     The API requires a preconfigured AI (LLM) connector (for example an

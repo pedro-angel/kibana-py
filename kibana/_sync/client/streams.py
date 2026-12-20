@@ -764,8 +764,9 @@ class StreamsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get stream queries.
 
-        Experimental in Kibana 9.5 and 9.6. Fetches the significant-events queries
-        linked to a stream.
+        Experimental and deprecated in Kibana 9.5 (its OpenAPI spec marks the route so);
+        removed from the public API in 9.6. Fetches the
+        significant-events queries linked to a stream.
 
         On Kibana 9.5 the significant-events APIs answer 403
         (AuthorizationException) until the advanced setting
@@ -824,7 +825,8 @@ class StreamsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Bulk update queries of a stream.
 
-        Experimental in Kibana 9.5 and 9.6. Executes multiple query upsert/delete
+        Experimental and deprecated in Kibana 9.5 (its OpenAPI spec marks the route so);
+        removed from the public API in 9.6. Executes multiple query upsert/delete
         operations on a stream in a single request.
 
         On Kibana 9.5 the significant-events APIs answer 403
@@ -894,7 +896,8 @@ class StreamsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Upsert a query to a stream.
 
-        Experimental in Kibana 9.5 and 9.6. Creates or updates a significant-events
+        Experimental and deprecated in Kibana 9.5 (its OpenAPI spec marks the route so);
+        removed from the public API in 9.6. Creates or updates a significant-events
         query on a stream. Kibana validates the ES|QL shape: the query must
         read ``FROM <stream>, <stream>.*`` and include
         ``METADATA _id, _source``.
@@ -983,7 +986,8 @@ class StreamsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Remove a query from a stream.
 
-        Experimental in Kibana 9.5 and 9.6. Deletes a significant-events query from a
+        Experimental and deprecated in Kibana 9.5 (its OpenAPI spec marks the route so);
+        removed from the public API in 9.6. Deletes a significant-events query from a
         stream.
 
         On Kibana 9.5 the significant-events APIs answer 403
@@ -1048,7 +1052,8 @@ class StreamsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Read the significant events of a stream.
 
-        Experimental in Kibana 9.5 and 9.6. Evaluates the stream's
+        Experimental and deprecated in Kibana 9.5 (its OpenAPI spec marks the route so);
+        removed from the public API in 9.6. Evaluates the stream's
         significant-events queries over a time range and returns the
         occurrences bucketed by ``bucket_size`` together with change-point
         detection results.
@@ -1146,7 +1151,7 @@ class StreamsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Generate significant-events queries for a stream.
 
-        Experimental (added in 9.2). Uses an AI connector to analyze
+        Kibana 9.4 only (added in 9.2). Uses an AI connector to analyze
         sample documents from the stream and generate candidate
         significant-events queries. Requires an AI connector: pass
         ``connector_id`` or configure a default AI connector in Kibana,
@@ -1228,9 +1233,9 @@ class StreamsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Preview significant events for an ad-hoc query.
 
-        Experimental in Kibana 9.5 and 9.6. Evaluates a candidate significant-events
-        ES|QL query against a stream without saving it, returning bucketed
-        occurrences and change-point analysis.
+        Kibana 9.4 only, where it was experimental. Evaluates a candidate
+        significant-events ES|QL query against a stream without saving it, returning
+        bucketed occurrences and change-point analysis.
 
         .. deprecated:: 0.11.0
             Only Kibana 9.4 routes this endpoint, and 9.4 is no longer a

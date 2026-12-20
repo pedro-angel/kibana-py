@@ -53,7 +53,7 @@ def main() -> None:
         )
         print(f"Avg response time: {stats['response_times']['avg_ms']:.0f} ms")
 
-        # 4. Features registry (technical preview in 9.4)
+        # 4. Features registry (technical preview in Kibana 9.5 and 9.6)
         features = client.status.get_features().body
         print(f"\nRegistered features: {len(features)}")
         for feature in features[:5]:

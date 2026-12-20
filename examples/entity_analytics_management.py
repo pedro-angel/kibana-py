@@ -4,7 +4,7 @@ Entity Analytics Management Example
 
 This example shows the minimal code needed to:
 1. Classify asset criticality for a host and a user (upsert / get / list)
-2. Create a watchlist with a risk modifier (technical preview in 9.4)
+2. Create a watchlist with a risk modifier (technical preview in Kibana 9.5 and 9.6)
 3. Run privileged user monitoring (engine init, monitored users, CSV upload)
 4. Check the Entity Store status
 5. Clean up everything that was created

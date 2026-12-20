@@ -76,7 +76,7 @@ class EntityAnalyticsClient(NamespaceClient):
     - **Privileged access detection** (``.../privileged_user_monitoring/pad``):
       install and inspect the PAD ML package.
     - **Watchlists** (``/api/entity_analytics/watchlists``): group entities
-      and apply risk modifiers (Technical Preview in 9.4).
+      and apply risk modifiers (Technical Preview in Kibana 9.5 and 9.6).
     - **Entity Store** (``/api/security/entity_store``): install, manage and
       query the entity store, including direct entity CRUD and entity
       resolution (linking).

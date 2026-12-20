@@ -7,7 +7,7 @@ The Upgrade Assistant helps you prepare a cluster for a major version upgrade
 by reporting deprecation issues that must be resolved first.
 
 .. note::
-   The Upgrade Assistant API is in **technical preview** in Kibana 9.4; it
+   The Upgrade Assistant API is in **technical preview** in Kibana 9.5 and 9.6; it
    may change or be removed in a future release. It is not space-scoped.
 
 .. currentmodule:: kibana._sync.client.upgrade_assistant

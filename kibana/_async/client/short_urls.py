@@ -20,7 +20,7 @@ class AsyncShortUrlsClient(AsyncNamespaceClient):
     locator parameters. When a short URL is resolved, the locator ID and
     locator parameters are used to redirect the user to the right Kibana page.
 
-    All Short URL APIs are marked as **Technical Preview** in Kibana 9.4 and
+    All Short URL APIs are marked as **Technical Preview** in Kibana 9.5 and 9.6 and
     may change in future releases.
 
     Short URLs are space-scoped saved objects: a short URL created in one
