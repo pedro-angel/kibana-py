@@ -208,7 +208,7 @@ doc; this is the working summary.
 | A field one line requires and the other rejects | `queries` in a stream upsert body — 9.4 requires it, 9.5 rejects it | a `CAPABILITIES` row for the **field**, checked before the body is built | yes |
 | Endpoint removed | significant-events `_generate` and `_preview` (9.5); the query routes and the read (9.6) | a `CAPABILITIES` row plus `_require_capability()` in the method | yes |
 | A query-string encoding one line accepts and another rejects | visualizations `fields`: 9.5 accepts a JSON-array string, 9.6 rejects it | the one spelling every line accepts — here repeated keys, with a lone value sent twice | no |
-| Endpoint added | Alerting v2, data views v2, Discover sessions, links, markdowns, Cases attachments and field definitions, Fleet agent restart, Fleet data stream data, uninstall token rotation, Synthetics bulk monitor create, entity store history snapshots (9.6; the README table lists each method) | a `CAPABILITIES` row naming the first line that routes it (keyed by method, by a whole namespace, or by a dotted group name such as `cases.attachments` shared by several methods), plus `_require_capability()` in each method | yes |
+| Endpoint added | Alerting v2, data views v2, Discover sessions, links, markdowns, Cases attachments and field definitions, Fleet agent restart, Fleet data stream data, uninstall token rotation, Synthetics bulk monitor create, entity store history snapshots (9.6; the README table lists each method) | an open-ended `CAPABILITIES` row starting at the line that added it (keyed by method, by a whole namespace, or by a dotted group name such as `cases.attachments` shared by several methods), plus `_require_capability()` in each method | yes |
 
 The rule that survives measurement: **responses can be absorbed without knowing the
 version; a request can only when some spelling satisfies every line.** A response's shape
@@ -219,18 +219,37 @@ Even so, the client has no version-branched *code path* — one field and seven 
 resolve through the same `CAPABILITIES` table lookup, and everything else is identical on
 both lines.
 
-A row for an *added* endpoint names the lines measured to route it, starting at the line
-that added it (Alerting v2: `("9.6",)`). Two steps of the procedure touch such rows. When a
-newer line joins the set, add it to each row once its live run passes; until then the
-client refuses that line, and the integration run says so with `KibanaVersionError`. When
-the oldest line without the endpoint leaves the set, the row routes on every supported
-line, `test_every_gated_capability_names_real_lines` fails, and the row and its
-`_require_capability()` calls are removed.
+A row is a range of lines, `(first, last)`, both inclusive. `first` is the oldest line
+measured to route the capability; `last` is the newest line that routes it, or `None`
+while every line from `first` on still does. A removed endpoint has a closed row
+(`streams.get_queries`: `("9.4", "9.5")`); an added endpoint has an open one (Alerting v2:
+`("9.6", None)`). Two steps of the procedure touch the rows:
+
+1. **A newer line joins the set.** Open rows cover it with no edit, so the new line is not
+   refused anything 9.6 added; closed rows keep refusing it. The new line's live run is the
+   check: if it removed an endpoint, the run shows a `404` and that row gets a `last`.
+2. **The oldest line without the endpoint leaves the set.** The row now routes on every
+   supported line, `test_every_gated_capability_names_real_lines` fails, and the row and
+   its `_require_capability()` calls are removed.
+
+`KibanaVersionError.available_on` and `capability_lines()` list the measured lines inside
+the row (the supported lines and every row's bounds), never a line nothing was run against.
+For the same reason an open row proves nothing about a line newer than the set:
+`capability_proven()` answers no there, and only `capability_available()` lets the call
+through.
 
 A `CAPABILITIES` row may name a line that has left the supported set. The three 9.4-only
 rows do: they are still what was measured, they still make the refusal on 9.5 and 9.6 say
 where the capability last existed, and removing the methods would break callers on 9.4
-for no gain. Whether to deprecate those three methods is a separate, maintainer decision.
+for no gain.
+
+The maintainer deprecated those three capabilities on 2026-12-20 (0.11.0). Each use emits a
+`DeprecationWarning` through `warn_9_4_only()` in `_compat.py`, whose
+`DEPRECATED_9_4_ONLY` table must name exactly the rows that no supported line routes;
+`test_deprecated_capabilities_are_exactly_the_ones_no_supported_line_routes` fails when a
+new line leaves a capability with no supported line, so the deprecation question is asked
+again then. Removing a deprecated capability removes its method or argument, its
+`CAPABILITIES` row and its table entry in the same change, in a minor release.
 
 ## Untested is not unsupported, and both are stated
 
