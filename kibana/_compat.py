@@ -31,6 +31,7 @@ value wins. A caller who wants exactly what the server returned still has it.
 from __future__ import annotations
 
 import re
+import warnings
 from typing import Any
 
 # ---------------------------------------------------------------------------
@@ -297,6 +298,39 @@ def capability_proven(capability: str, server_version: str | None) -> bool:
     """
     line = minor_line(server_version)
     return line is not None and line in capability_lines(capability)
+
+
+# ---------------------------------------------------------------------------
+# Deprecations
+# ---------------------------------------------------------------------------
+
+#: Capabilities routed only on Kibana 9.4, which left the supported set on
+#: 2026-12-09, mapped to the name a caller sees in the warning. The maintainer
+#: deprecated them on 2026-12-20; they still work against a 9.4 server and will be
+#: removed in a later release, together with their ``CAPABILITIES`` rows.
+DEPRECATED_9_4_ONLY: dict[str, str] = {
+    "streams.generate_significant_events": "streams.generate_significant_events()",
+    "streams.preview_significant_events": "streams.preview_significant_events()",
+    "streams.upsert.queries": "streams.upsert(queries=...)",
+}
+
+
+def warn_9_4_only(capability: str) -> None:
+    """Warn that the caller used a deprecated capability only Kibana 9.4 routes.
+
+    Called first thing in the deprecated method, before any version check or
+    request, so the caller is warned whatever the server is. ``stacklevel=3``
+    points the warning at the caller's line: frame 1 is this function, frame 2
+    the client method (sync, or the running coroutine for async), frame 3 the
+    caller.
+    """
+    warnings.warn(
+        f"{DEPRECATED_9_4_ONLY[capability]} is deprecated and will be removed in "
+        "a future release of kibana-py. It works only on Kibana 9.4, which is no "
+        "longer a supported line; Kibana 9.5 and later have no public API for it.",
+        DeprecationWarning,
+        stacklevel=3,
+    )
 
 
 # ---------------------------------------------------------------------------

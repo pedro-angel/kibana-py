@@ -22,6 +22,12 @@ from kibana._async.client import AsyncKibana
 from kibana._sync.client import Kibana
 from kibana.exceptions import ApiError, KibanaVersionError
 
+# These tests exercise the 9.4-only capabilities on purpose; their deprecation
+# warning is asserted in TestKibana94OnlyDeprecations (test_version_compat_client.py).
+pytestmark = pytest.mark.filterwarnings(
+    r"ignore:streams\.\S+ is deprecated:DeprecationWarning"
+)
+
 # The two servers' real answers to GET /api/dashboards, and to the significant-events
 # read. Taken from the live probes recorded in docs/evidence/multi-version-9.4.5-9.5.2.md.
 DASHBOARDS_94 = {"dashboards": [{"id": "d1"}], "page": 1, "total": 1}
@@ -608,3 +614,75 @@ class TestQueryRoutesGate:
             await call(async_client.streams)
         assert excinfo.value.capability == f"streams.{method}"
         assert mock_async_transport.perform_request.call_count == 1
+
+
+# The three capabilities that exist only on Kibana 9.4, which left the supported set on
+# 2026-12-09. The maintainer deprecated them on 2026-12-20; each call names the method
+# the warning must name.
+_STREAM = {"type": "wired", "ingest": {}}
+DEPRECATED_94_CALLS = {
+    "generate_significant_events": lambda streams: streams.generate_significant_events(
+        name="logs.ecs.app",
+        from_="2026-07-01T00:00:00.000Z",
+        to="2026-07-02T00:00:00.000Z",
+    ),
+    "preview_significant_events": lambda streams: streams.preview_significant_events(
+        name="logs.ecs.app",
+        from_="2026-07-01T00:00:00.000Z",
+        to="2026-07-02T00:00:00.000Z",
+        bucket_size="1h",
+        esql="FROM logs.ecs.app METADATA _id, _source",
+    ),
+    "upsert(queries=...)": lambda streams: streams.upsert(
+        name="logs.ecs.app", stream=_STREAM, queries=[]
+    ),
+}
+
+
+class TestKibana94OnlyDeprecations:
+    """The 9.4-only capabilities warn, still work on 9.4, and blame the caller's line."""
+
+    @pytest.mark.parametrize("method", sorted(DEPRECATED_94_CALLS))
+    def test_warns_and_still_works_on_94(self, client, mock_transport, method):
+        _on_version(mock_transport, STATUS_94, {"acknowledged": True})
+        with pytest.warns(DeprecationWarning) as record:
+            DEPRECATED_94_CALLS[method](client.streams)
+        assert len(record) == 1
+        message = str(record[0].message)
+        assert f"streams.{method}" in message
+        assert "Kibana 9.4" in message
+        assert "removed in a future release" in message
+        # The warning points at the caller's line, not at the client's internals.
+        assert record[0].filename == __file__
+        targets = [
+            _target(call_) for call_ in mock_transport.perform_request.call_args_list
+        ]
+        assert len(targets) == 2
+
+    @pytest.mark.parametrize("method", sorted(DEPRECATED_94_CALLS))
+    def test_warns_before_the_refusal_on_96(self, client, mock_transport, method):
+        _on_version(mock_transport, STATUS_96)
+        with pytest.warns(DeprecationWarning), pytest.raises(KibanaVersionError):
+            DEPRECATED_94_CALLS[method](client.streams)
+
+    @pytest.mark.parametrize("method", sorted(DEPRECATED_94_CALLS))
+    async def test_async_warns_at_the_caller(
+        self, async_client, mock_async_transport, method
+    ):
+        mock_async_transport.perform_request.return_value = _response(STATUS_94)
+        with pytest.warns(DeprecationWarning) as record:
+            await DEPRECATED_94_CALLS[method](async_client.streams)
+        assert len(record) == 1
+        assert f"streams.{method}" in str(record[0].message)
+        assert record[0].filename == __file__
+
+    @pytest.mark.parametrize("status", [STATUS_94, STATUS_96])
+    def test_upsert_without_queries_does_not_warn(self, client, mock_transport, status):
+        """Only the queries argument is deprecated; the upsert itself is not, and the
+        empty default the client adds for a 9.4 server is not the caller's doing."""
+        import warnings
+
+        _on_version(mock_transport, status, {"acknowledged": True})
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", DeprecationWarning)
+            client.streams.upsert(name="logs.ecs.app", stream=_STREAM)
