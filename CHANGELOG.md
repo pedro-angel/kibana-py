@@ -11,6 +11,8 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ### Added
 
+- **A weekly integration run on a Basic license** (`.github/workflows/basic-license.yml`, Mondays, each supported Kibana pin), with `make test-integration-basic` and `scripts/stack-license-basic.sh` to do the same locally. The stacks run a trial license, so nothing tested what a free Basic license refuses. Full runs on Basic 9.6.0 and 9.5.8 found no client fault: every failure was a 403 license refusal from a paid feature, and those tests are listed in `tests/integration/paid-license.args`. They did find that Kibana 9.5 needs an Enterprise license for the Streams significant-events APIs; the `streams` docstrings now say so, together with the `observability:streamsEnableSignificantEvents` setting those APIs also need.
+
 - **Each release now checks that its version installs from PyPI.** A new `verify-pypi` job in the release workflow installs the tagged version into a clean environment after publishing, retrying for up to 15 minutes while the index updates, and fails unless the installed package reports that version. This was a manual step.
 
 - **`alerting_v2.update_rule()` and `update_action_policy()` can clear a field.** A new `clear` argument names fields to send as JSON `null`, which the PATCH schemas accept for a rule's `artifacts`, `grouping`, `no_data`, `recovery` and `state_transition` and a policy's `description`, `grouping`, `matcher` and `throttle`. Before, a partial update could not remove a field; the docs sent you to the full replace. A field that cannot be cleared, or one that is also given a value, raises `ValueError`. An `alert` rule must keep `recovery` and `no_data` (Kibana 9.6.0 answers 400). Live-tested on 9.6.0.

@@ -1,0 +1,81 @@
+name: Basic license
+
+# The local and CI stacks run a 30-day trial license, so every other integration run
+# misses what a free Basic license refuses. Basic is the license kibana-py serves first
+# (its main downstream user runs on Basic), so this workflow runs the integration suite
+# on a Basic stack once a week, per supported Kibana pin: it provisions the stack as the
+# release gate does, moves it to Basic (scripts/stack-license-basic.sh) and runs
+# `make test-integration-basic`, which leaves out the tests listed in
+# tests/integration/paid-license.args (they need a paid license).
+#
+# A failure means either a Basic feature broke or a test that needs a paid license is
+# missing from that list. It is not a required check: it never runs on pull requests.
+# The owner check reads its latest run, as it does for the dependency audit.
+
+on:
+  schedule:
+    # Mondays 06:47 Madrid time, before the owner check. Off the hour, as GitHub delays
+    # scheduled runs at busy times.
+    - cron: "47 6 * * 1"
+      timezone: "Europe/Madrid"
+  workflow_dispatch:
+
+permissions: {}  # Deny all at workflow level; grant per-job below
+
+jobs:
+  supported-versions:
+    name: resolve supported versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.resolve.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: resolve
+        run: |
+          matrix="$(python3 scripts/checks/supported-versions.py --matrix)"
+          echo "Basic-license run on: $matrix" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  basic:
+    name: Integration on Basic (Kibana ${{ matrix.stack-version }})
+    needs: supported-versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        stack-version: ${{ fromJson(needs.supported-versions.outputs.matrix) }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install package + integration tooling
+        run: pip install -e ".[dev,all,probe]"
+
+      - name: Provision stack (ES + Kibana + APM)
+        env:
+          ES_LOCAL_VERSION: ${{ matrix.stack-version }}
+        run: ./scripts/ci-stack-up.sh
+
+      - name: Move the stack to a Basic license
+        run: ./scripts/stack-license-basic.sh
+
+      - name: Run the integration suite minus the paid-license tests
+        env:
+          KIBANA_URL: http://localhost:5601
+          KIBANA_USERNAME: elastic
+          KIBANA_PASSWORD: kibana-py-es-dev
+          OTEL_EXPORTER_OTLP_ENDPOINT: http://localhost:8200
+          ELASTIC_APM_SECRET_TOKEN: kibana-py-dev-apm-token
+        run: make test-integration-basic PYTEST=pytest

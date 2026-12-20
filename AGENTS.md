@@ -13,8 +13,8 @@ user-level configuration. Human contributors should start with
   hand.
 - **The owner agent** (currently Claude) drives the project day to day: it fixes, opens and
   merges its own PRs under the rules below, prepares releases up to the tag, handles
-  Dependabot PRs, reads the daily `Dependency audit` workflow run (a failed or disabled run
-  is an open item), and keeps the future-work backlog current. It asks the maintainer when a
+  Dependabot PRs, reads the daily `Dependency audit` and weekly `Basic license` workflow runs (a
+  failed or disabled run is an open item), and keeps the future-work backlog current. It asks the maintainer when a
   decision is his, and otherwise acts.
 
 ## The future-work backlog
@@ -136,7 +136,8 @@ already cost time:
 
 - **In a Claude Project thread the `SessionStart` hook does not run**, so the session starts
   with no `.venv` and no Docker daemon. Use the `make` targets: each one that needs `.venv`
-  builds it on first use (except `make fix` and `make test-integration-ci`), and
+  builds it on first use (except `make fix`, `make test-integration-ci` and
+  `make test-integration-basic`, which use the `PYTEST` you pass), and
   `make stack-start` and `make dod` start `dockerd`. A script you run directly, such as `./scripts/ci-stack-up.sh`, needs `./scripts/docker-up.sh` first.
 
 - **Do not export `elastic-start-local/.env` into your shell** (`set -a; source …` or
