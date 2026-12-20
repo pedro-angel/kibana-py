@@ -118,6 +118,10 @@ jobs:
       # One fixed entry point for the reviewer's checks. The permission rules did not match
       # `env -C <dir> PYTHONPATH=<dir> <tool>` (the first live run had 4 denials), so the
       # reviewer calls this wrapper instead: it runs .venv's pytest or python on the head.
+      # `env -i` starts the tool with an empty environment plus a few fixed variables, so code
+      # from the PR head cannot read CLAUDE_CODE_OAUTH_TOKEN or any other secret of the job.
+      # The heredoc is unquoted on purpose: $RUNNER_TEMP and $GITHUB_WORKSPACE are expanded
+      # when the file is written, and the \$ ones when it runs. Quoting EOS breaks the paths.
       - name: Write the head-run wrapper
         if: steps.token.outputs.present == 'true'
         run: |
@@ -127,7 +131,9 @@ jobs:
           case "\${1:-}" in pytest|python) ;; *) echo "usage: head-run pytest|python ARGS..." >&2; exit 2 ;; esac
           tool=\$1; shift
           cd "$RUNNER_TEMP/pr-head"
-          PYTHONPATH="$RUNNER_TEMP/pr-head" exec "$GITHUB_WORKSPACE/.venv/bin/\$tool" "\$@"
+          exec env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="\$HOME" LANG=C.UTF-8 \\
+            TMPDIR="$RUNNER_TEMP" PYTHONPATH="$RUNNER_TEMP/pr-head" \\
+            "$GITHUB_WORKSPACE/.venv/bin/\$tool" "\$@"
           EOS
           chmod +x "$RUNNER_TEMP/head-run"
 
