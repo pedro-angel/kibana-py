@@ -12,11 +12,12 @@ Elastic Agent is enrolled, so monitors are fully manageable via CRUD but
 never actually execute.
 """
 
+import time
 import uuid
 
 import pytest
 
-from kibana.exceptions import BadRequestError, NotFoundError
+from kibana.exceptions import BadRequestError, ConflictError, NotFoundError
 
 from .utils import (
     create_test_async_kibana_client,
@@ -100,11 +101,20 @@ def private_location(module_client):
                 module_client.synthetics.delete_private_location(id=location["id"])
             except Exception:
                 pass
-        module_client.perform_request(
-            "POST",
-            "/api/fleet/agent_policies/delete",
-            body={"agentPolicyId": policy_id, "force": True},
-        )
+        # Deleting the location rewrites the agent policy in the background, so
+        # the policy delete can meet a version conflict (409) on .fleet-policies.
+        for attempt in range(5):
+            try:
+                module_client.perform_request(
+                    "POST",
+                    "/api/fleet/agent_policies/delete",
+                    body={"agentPolicyId": policy_id, "force": True},
+                )
+                break
+            except ConflictError:
+                if attempt == 4:
+                    raise
+                time.sleep(2)
 
 
 @pytest.fixture
