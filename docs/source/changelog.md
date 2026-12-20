@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## Unreleased
 
+### Changed
+
+- **Capability rows are ranges of Kibana lines, so a newer line joining the supported set is no longer refused the endpoints 9.6 added.** Each `CAPABILITIES` row is now `(first, last)`, with `last` `None` while the endpoint is still routed. Before, rows listed lines, so declaring Kibana 9.7 supported would have refused every 9.6 addition (Alerting v2, data views v2, Discover sessions, links, markdowns and the rest) on 9.7 until each row was edited. Every line measured so far gets the same answer as before, `KibanaVersionError.available_on` still lists measured lines only, and a server newer than the supported set is still never refused. See `docs/source/development/version-support.md`.
+
 (v0.10.1)=
 ## [0.10.1] - 2026-12-18
 
