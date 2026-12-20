@@ -90,7 +90,7 @@ print(updated.body["certAgeThreshold"])
 
 ## Streams
 
-Manage wired log streams: routing, processing pipelines, field mappings, significant-events queries, and linked attachments (technical preview). Streams must be enabled first; the 9.4 wired roots are `logs.ecs` and `logs.otel`.
+Manage wired log streams: routing, processing pipelines, field mappings, significant-events queries, and linked attachments (experimental in 9.5 and 9.6). Streams must be enabled first; on 9.6.0 the wired roots are `logs.ecs` and `logs.otel`.
 
 ```python
 client.streams.enable()
@@ -103,7 +103,7 @@ print([s["name"] for s in streams.body["streams"]])
 client.streams.delete(name="logs.ecs.myapp")
 ```
 
-Also available: `get_ingest()` / `update_ingest()` (strip the read-only `processing.updated_at` field before writing back), content export/import (`export_content()` returns a ZIP as bytes), and dashboard/rule/SLO attachment linking. On Kibana 9.5, also query management (`upsert_query()`, `bulk_queries()`) and significant events (`get_significant_events(from_=..., to=...)` — ISO 8601 timestamps only, no `now-24h` date math); Kibana 9.6 removed those routes from the public API, and the client raises `KibanaVersionError` there.
+Also available: `get_ingest()` / `update_ingest()` (strip the read-only `processing.updated_at` field before writing back), content export/import (`export_content()` returns a ZIP as bytes; both answer 400 until the advanced setting `observability:streamsEnableContentPacks` is on), and dashboard/rule/SLO attachment linking. On Kibana 9.5, also query management (`upsert_query()`, `bulk_queries()`) and significant events (`get_significant_events(from_=..., to=...)` — ISO 8601 timestamps only, no `now-24h` date math), which answer 403 until the advanced setting `observability:streamsEnableSignificantEvents` is on and need an Enterprise license; Kibana 9.6 removed those routes from the public API, and the client raises `KibanaVersionError` there.
 
 ## Workflows
 

@@ -379,8 +379,8 @@ class AsyncAgentBuilderClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get agent consumption data.
 
-        ``POST /api/agent_builder/agents/{agent_id}/consumption``. Technical
-        preview; added in 9.4.0. Returns per-conversation token consumption
+        ``POST /api/agent_builder/agents/{agent_id}/consumption``. Experimental;
+        added in 9.4.0. Returns per-conversation token consumption
         aggregates for the given agent.
 
         Args:
@@ -1280,7 +1280,7 @@ class AsyncAgentBuilderClient(AsyncNamespaceClient):
         """Update a conversation attachment's origin.
 
         ``PUT /api/agent_builder/conversations/{conversation_id}/attachments/{attachment_id}/origin``.
-        Technical preview; added in 9.4.0. Links the attachment to an origin
+        Experimental; added in 9.4.0. Links the attachment to an origin
         (for example a saved object) so its staleness can be tracked.
 
         Args:
@@ -1335,7 +1335,7 @@ class AsyncAgentBuilderClient(AsyncNamespaceClient):
         """Check attachment staleness for a conversation.
 
         ``GET /api/agent_builder/conversations/{conversation_id}/attachments/stale``.
-        Technical preview; added in 9.4.0. For origin-backed attachments,
+        Experimental; added in 9.4.0. For origin-backed attachments,
         reports whether the stored content is out of date with respect to
         its origin; stale entries include the resolved data for resync.
 

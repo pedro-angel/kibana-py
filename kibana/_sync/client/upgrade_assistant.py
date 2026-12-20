@@ -16,7 +16,7 @@ class UpgradeAssistantClient(NamespaceClient):
     upgrade by reporting deprecation issues that must be resolved first.
 
     Note:
-        The Upgrade Assistant API is in **Technical Preview** in Kibana 9.4;
+        The Upgrade Assistant API is in **Technical Preview** in Kibana 9.5 and 9.6;
         it may change or be removed in a future release. It is not
         space-scoped.
 
@@ -35,7 +35,7 @@ class UpgradeAssistantClient(NamespaceClient):
         and, if not, which deprecation issues remain to be resolved.
 
         Note:
-            Technical Preview in Kibana 9.4.
+            Technical Preview in Kibana 9.5 and 9.6.
 
         Returns:
             ObjectApiResponse whose body includes:

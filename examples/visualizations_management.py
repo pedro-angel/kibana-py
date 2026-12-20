@@ -2,7 +2,7 @@
 """
 Visualizations Management Example
 
-Demonstrates the Kibana Visualizations HTTP API (technical preview in 9.4):
+Demonstrates the Kibana Visualizations HTTP API (generally available since 9.5):
 1. Create a Lens metric visualization
 2. Get it by ID
 3. Update (rename) it

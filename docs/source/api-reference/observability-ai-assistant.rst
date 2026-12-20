@@ -9,7 +9,7 @@ handles any tool (function) requests within the conversation, which may
 trigger multiple calls to the underlying LLM.
 
 .. note::
-   The API is marked as **technical preview** in Kibana 9.4 and may change or
+   The API is marked as **technical preview** in Kibana 9.5 and 9.6 and may change or
    be removed in a future release.
 
 The API requires a preconfigured AI (LLM) connector (for example an OpenAI,

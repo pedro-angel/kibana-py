@@ -37,7 +37,7 @@ class AsyncEntityAnalyticsClient(AsyncNamespaceClient):
     - **Privileged access detection** (``.../privileged_user_monitoring/pad``):
       install and inspect the PAD ML package.
     - **Watchlists** (``/api/entity_analytics/watchlists``): group entities
-      and apply risk modifiers (Technical Preview in 9.4).
+      and apply risk modifiers (Technical Preview in Kibana 9.5 and 9.6).
     - **Entity Store** (``/api/security/entity_store``): install, manage and
       query the entity store, including direct entity CRUD and entity
       resolution (linking).
@@ -1238,9 +1238,10 @@ class AsyncEntityAnalyticsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Create a new watchlist.
 
-        Technical preview in 9.4. ``POST /api/entity_analytics/watchlists``.
-        Creates a watchlist that groups entities and applies a risk score
-        modifier to them, optionally creating and linking entity sources.
+        Technical preview in Kibana 9.5 and 9.6. ``POST
+        /api/entity_analytics/watchlists``. Creates a watchlist that groups entities and
+        applies a risk score modifier to them, optionally creating and linking entity
+        sources.
 
         Args:
             name: Unique name for the watchlist.
@@ -1303,7 +1304,7 @@ class AsyncEntityAnalyticsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """List all watchlists.
 
-        Technical preview in 9.4.
+        Technical preview in Kibana 9.5 and 9.6.
         ``GET /api/entity_analytics/watchlists/list``. Lists all watchlists
         in the space.
 
@@ -1343,7 +1344,7 @@ class AsyncEntityAnalyticsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get a watchlist by ID.
 
-        Technical preview in 9.4.
+        Technical preview in Kibana 9.5 and 9.6.
         ``GET /api/entity_analytics/watchlists/{id}``.
 
         Args:
@@ -1393,7 +1394,7 @@ class AsyncEntityAnalyticsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Update an existing watchlist.
 
-        Technical preview in 9.4.
+        Technical preview in Kibana 9.5 and 9.6.
         ``PUT /api/entity_analytics/watchlists/{id}``. Updates a watchlist's
         name, description, risk modifier or managed flag. ``name`` and
         ``risk_modifier`` are required by the API even when unchanged.
@@ -1456,7 +1457,7 @@ class AsyncEntityAnalyticsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Delete a watchlist by ID.
 
-        Technical preview in 9.4.
+        Technical preview in Kibana 9.5 and 9.6.
         ``DELETE /api/entity_analytics/watchlists/{id}``. Deletes a
         watchlist. This route is supported by Kibana 9.4.3 but is not
         documented in its OpenAPI specification.
@@ -1506,7 +1507,7 @@ class AsyncEntityAnalyticsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Upload a CSV file to add entities to a watchlist.
 
-        Technical preview in 9.4.
+        Technical preview in Kibana 9.5 and 9.6.
         ``POST /api/entity_analytics/watchlists/{watchlist_id}/csv_upload``.
         Uploads a CSV file (as ``multipart/form-data``) whose rows identify
         entities to add to the watchlist. The CSV requires a header row that
@@ -1571,7 +1572,7 @@ class AsyncEntityAnalyticsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Manually assign entities to a watchlist.
 
-        Technical preview in 9.4 (added in 9.4.0).
+        Technical preview in Kibana 9.5 and 9.6 (added in 9.4.0).
         ``POST /api/entity_analytics/watchlists/{watchlist_id}/entities/assign``.
         Assigns Entity Store entities (by EUID) to the watchlist. The Entity
         Store must be installed.
@@ -1629,7 +1630,7 @@ class AsyncEntityAnalyticsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Manually unassign entities from a watchlist.
 
-        Technical preview in 9.4 (added in 9.4.0). ``POST
+        Technical preview in Kibana 9.5 and 9.6 (added in 9.4.0). ``POST
         /api/entity_analytics/watchlists/{watchlist_id}/entities/unassign``.
         Removes manually-assigned Entity Store entities (by EUID) from the
         watchlist.

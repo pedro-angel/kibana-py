@@ -109,7 +109,7 @@ with Kibana("http://localhost:5601", basic_auth=("elastic", "password")) as clie
 
 ## Your First Dashboard
 
-Kibana 9.4 ships a new Dashboards HTTP API (technical preview) for managing dashboards as code — the headline feature of this release. Here's a complete round trip:
+Kibana's Dashboards HTTP API (added in 9.4, generally available since 9.5) manages dashboards as code, and it is kibana-py's headline feature. Here's a complete round trip:
 
 ```python
 from kibana import Kibana
@@ -348,7 +348,7 @@ See {doc}`user-guide/spaces` for comprehensive space management.
 
 Now that you've learned the basics, explore these topics:
 
-- **{doc}`user-guide/dashboards`** - The new Dashboards HTTP API (tech preview)
+- **{doc}`user-guide/dashboards`** - The Dashboards and Visualizations HTTP APIs
 - **{doc}`user-guide/alerting`** - Alerting rule lifecycle, snooze, and backfills
 - **{doc}`user-guide/data-views`** - Data views and runtime fields
 - **{doc}`user-guide/cases`** - Case management

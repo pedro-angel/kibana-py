@@ -4,8 +4,8 @@ VisualizationsClient
 Client for the Kibana Visualizations HTTP API.
 
 .. note::
-   The Visualizations HTTP API is in **technical preview** (added in Kibana
-   9.4.0) and may change in future releases.
+   The Visualizations HTTP API was added in Kibana 9.4.0 as a technical
+   preview and is generally available since Kibana 9.5.
 
 Manages Lens visualizations (metric, XY, pie, gauge, heatmap, tag cloud,
 region map, datatable, mosaic, treemap, waffle, legacy metric) through the

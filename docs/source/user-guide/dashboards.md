@@ -1,9 +1,9 @@
 # Dashboards
 
-Kibana 9.4 introduces a first-class **Dashboards HTTP API** (technical preview) that lets you manage dashboards as code: create, read, search, upsert, and delete dashboards by ID, with a clean, flat data model instead of raw saved-object payloads. kibana-py exposes it as `client.dashboards`, and it is the recommended way to manage dashboards programmatically.
+Kibana's **Dashboards HTTP API** lets you manage dashboards as code: create, read, search, upsert, and delete dashboards by ID, with a clean, flat data model instead of raw saved-object payloads. kibana-py exposes it as `client.dashboards`, and it is the recommended way to manage dashboards programmatically.
 
-:::{warning}
-The Dashboards API is in **technical preview** in Kibana 9.4 and may change in future releases. It replaces the deprecated `/api/saved_objects` CRUD routes for dashboard management (see [Saved Objects](saved-objects.md)).
+:::{note}
+The Dashboards API was added in Kibana 9.4 as a technical preview and is generally available since Kibana 9.5, so on both supported lines. It replaces the deprecated `/api/saved_objects` CRUD routes for dashboard management (see [Saved Objects](saved-objects.md)).
 :::
 
 ## Overview
@@ -361,7 +361,7 @@ with Kibana("http://localhost:5601", api_key="your_api_key") as client:
 
 ## Visualizations API
 
-Kibana 9.4 also ships a companion **Visualizations HTTP API** (technical preview) for managing Lens visualizations, exposed as `client.visualizations`. It uses the same `{id, data, meta}` envelope as the Dashboards API.
+Kibana also has a companion **Visualizations HTTP API** (generally available since 9.5) for managing Lens visualizations, exposed as `client.visualizations`. It uses the same `{id, data, meta}` envelope as the Dashboards API.
 
 Supported chart types include `metric`, `xy`, `pie`, `gauge`, `heatmap`, `tagcloud`, `regionmap`, `datatable`, `mosaic`, `treemap`, and `waffle`.
 
@@ -406,7 +406,7 @@ client.visualizations.delete(id=viz_id)
 ```
 
 :::{warning}
-The `search_fields` and `fields` query parameters of `client.visualizations.get_all()` trigger server-side `500 Internal Server Error` responses (a bug in the tech-preview API, first seen on Kibana 9.4.3 and still present on 9.6.0: `search_fields` always, `fields` whenever the search matches existing objects). Prefer the `query` parameter alone until this is fixed upstream. Also note that the created `data` echoed back is *normalized*: the server fills defaults (sampling, styling, `data_source.time_field`) and does not echo the request `query` filter verbatim.
+The `search_fields` and `fields` query parameters of `client.visualizations.get_all()` trigger server-side `500 Internal Server Error` responses (a server-side bug, first seen on Kibana 9.4.3 and still present on 9.5.8 and 9.6.0: `search_fields` always, `fields` whenever the search matches at least one visualization). Prefer the `query` parameter alone until this is fixed upstream. Also note that the created `data` echoed back is *normalized*: the server fills defaults (sampling, styling, `data_source.time_field`) and does not echo the request `query` filter verbatim.
 :::
 
 ## Next Steps

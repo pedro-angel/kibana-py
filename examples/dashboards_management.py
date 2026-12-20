@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Dashboards Management Example (tech preview API, Kibana 9.4+)
+Dashboards Management Example (Dashboards HTTP API, GA since Kibana 9.5)
 
 Demonstrates the Dashboards HTTP API:
 1. Create a dashboard with a markdown panel, tags and a time range

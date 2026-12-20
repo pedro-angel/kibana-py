@@ -9,7 +9,7 @@ and distributed to Logstash instances configured with ``xpack.management``
 required to create, read, update, or delete pipeline definitions.
 
 .. note::
-   All endpoints in this namespace are in **technical preview** in Kibana 9.4
+   All endpoints in this namespace are in **technical preview** in Kibana 9.5 and 9.6
    and are not space-scoped.
 
 Required privileges: the ``logstash_admin`` built-in role (or a customized

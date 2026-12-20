@@ -14,7 +14,8 @@ from .utils import NamespaceClient, _quote
 class DashboardsClient(NamespaceClient):
     """Client for the Kibana Dashboards HTTP API.
 
-    Technical preview in 9.4 (added in 9.4.0). The Dashboards API manages
+    Generally available since Kibana 9.5 (added in 9.4.0 as a technical
+    preview). The Dashboards API manages
     dashboards as code: each dashboard is addressed by its ID and represented
     by a flat ``data`` object. Responses are enveloped as
     ``{"id": ..., "data": {...}, "meta": {...}}`` where ``meta`` carries
@@ -92,7 +93,7 @@ class DashboardsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Search dashboards.
 
-        Technical preview in 9.4. Returns a paginated list of dashboards
+        Returns a paginated list of dashboards
         matching the search criteria. Each list entry contains summary fields
         (``title``, ``description``, ``tags``, ``time_range``,
         ``access_control``) but not the full panel layout — use :meth:`get`
@@ -190,7 +191,7 @@ class DashboardsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Create a dashboard.
 
-        Technical preview in 9.4. Creates a dashboard with a server-assigned
+        Creates a dashboard with a server-assigned
         ID. The request body is the flat dashboard data object; the server
         rejects an ``id`` property in the body and assigns one itself. To
         create a dashboard with a custom ID, use :meth:`update`, which
@@ -304,7 +305,7 @@ class DashboardsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get a dashboard by ID.
 
-        Technical preview in 9.4. Retrieves the full dashboard, including its
+        Retrieves the full dashboard, including its
         complete panel layout.
 
         Args:
@@ -358,7 +359,7 @@ class DashboardsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Update (upsert) a dashboard by ID.
 
-        Technical preview in 9.4. ``PUT /api/dashboards/{id}`` is an upsert:
+        ``PUT /api/dashboards/{id}`` is an upsert:
         if the dashboard exists it is replaced with the provided data (the
         server responds 200); if it does not exist it is created with the
         given ID (the server responds 201). This is the way to create a
@@ -471,7 +472,7 @@ class DashboardsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Delete a dashboard by ID.
 
-        Technical preview in 9.4. Permanently deletes the dashboard. The
+        Permanently deletes the dashboard. The
         server responds 204 with an empty body on success.
 
         Args:

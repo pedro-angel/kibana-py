@@ -8,7 +8,7 @@ This example shows the minimal code needed to:
 3. Resolve the short URL by its slug
 4. Clean up (delete the short URL)
 
-The Short URL APIs are a technical preview in Kibana 9.4.
+The Short URL APIs are a technical preview in Kibana 9.5 and 9.6.
 
 Run this example:
     python examples/short_urls_management.py

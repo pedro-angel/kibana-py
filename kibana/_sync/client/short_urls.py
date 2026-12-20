@@ -20,7 +20,7 @@ class ShortUrlsClient(NamespaceClient):
     locator parameters. When a short URL is resolved, the locator ID and
     locator parameters are used to redirect the user to the right Kibana page.
 
-    All Short URL APIs are marked as **Technical Preview** in Kibana 9.4 and
+    All Short URL APIs are marked as **Technical Preview** in Kibana 9.5 and 9.6 and
     may change in future releases.
 
     Short URLs are space-scoped saved objects: a short URL created in one
@@ -75,8 +75,8 @@ class ShortUrlsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Create a short URL.
 
-        Technical preview in 9.4. Creates a Kibana short URL from a locator
-        ID and its parameters. When the short URL is resolved, the locator
+        Technical preview in Kibana 9.5 and 9.6. Creates a Kibana short URL from a
+        locator ID and its parameters. When the short URL is resolved, the locator
         redirects the user to the right Kibana page.
 
         Warning: locator ``params`` are not validated by Kibana, which allows
@@ -149,7 +149,7 @@ class ShortUrlsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get a short URL.
 
-        Technical preview in 9.4. Gets a single Kibana short URL by its
+        Technical preview in Kibana 9.5 and 9.6. Gets a single Kibana short URL by its
         identifier.
 
         Args:
@@ -192,9 +192,9 @@ class ShortUrlsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Resolve a short URL.
 
-        Technical preview in 9.4. Resolves a Kibana short URL by its slug and
-        returns the full short URL object, including the locator that can be
-        used to navigate to the target Kibana page.
+        Technical preview in Kibana 9.5 and 9.6. Resolves a Kibana short URL by its slug
+        and returns the full short URL object, including the locator that can be used to
+        navigate to the target Kibana page.
 
         Args:
             slug: The slug of the short URL.
@@ -236,7 +236,7 @@ class ShortUrlsClient(NamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Delete a short URL.
 
-        Technical preview in 9.4. Deletes a Kibana short URL by its
+        Technical preview in Kibana 9.5 and 9.6. Deletes a Kibana short URL by its
         identifier. After deletion, the slug no longer resolves.
 
         Args:

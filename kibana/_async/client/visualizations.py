@@ -40,7 +40,8 @@ def _string_array(value: str | list[str]) -> list[str]:
 class AsyncVisualizationsClient(AsyncNamespaceClient):
     """Async client for the Kibana Visualizations HTTP API.
 
-    Technical preview in 9.4 (added in 9.4.0). Manages Lens visualizations
+    Generally available since Kibana 9.5 (added in 9.4.0 as a technical
+    preview). Manages Lens visualizations
     (metric, XY, pie, gauge, heatmap, tag cloud, region map, datatable,
     mosaic, treemap, waffle, legacy metric) through the ``/api/visualizations``
     endpoints. Responses use the same ``{id, data, meta}`` envelope as the
@@ -87,7 +88,7 @@ class AsyncVisualizationsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Search visualizations.
 
-        Technical preview in 9.4. Returns a paginated envelope with a ``data``
+        Returns a paginated envelope with a ``data``
         array of ``{id, data, meta}`` items and a ``meta`` object containing
         ``page``, ``per_page`` and ``total``.
 
@@ -95,17 +96,16 @@ class AsyncVisualizationsClient(AsyncNamespaceClient):
             query: Text to match against ``search_fields``. Supports simple
                 query syntax (e.g. trailing ``*`` wildcards).
             search_fields: Attribute field(s) the ``query`` is matched
-                against (e.g. ``["title"]``). Note: on live Kibana 9.5.7 and
+                against (e.g. ``["title"]``). Note: on live Kibana 9.5.8 and
                 9.6.0 this parameter triggers a ``500 Internal Server Error``
-                (server-side bug in the technical preview API, present since
-                9.4); prefer ``query`` alone until fixed upstream.
+                (server-side bug, present since 9.4); prefer ``query`` alone
+                until fixed upstream.
             fields: Attribute field(s) to return in the ``data`` payload of
                 each result (e.g. ``["title"]``); omit to return the full
-                visualization configuration. Note: on live Kibana 9.6.0 this
-                parameter passes validation but triggers a ``500 Internal
-                Server Error`` whenever the search matches existing objects
-                (server-side bug in the technical preview API, first seen on
-                9.4.3; not re-measured with matching objects on 9.5.7).
+                visualization configuration. Note: on live Kibana 9.5.8 and
+                9.6.0 this parameter passes validation but triggers a ``500
+                Internal Server Error`` whenever the search matches at least
+                one visualization (server-side bug, first seen on 9.4.3).
             page: Page number (default 1).
             per_page: Results per page (default 20, maximum 1000).
             space_id: Optional space ID to scope the operation to.
@@ -157,7 +157,7 @@ class AsyncVisualizationsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Create a visualization.
 
-        Technical preview in 9.4. The server assigns the visualization ID and
+        The server assigns the visualization ID and
         returns the created object in the ``{id, data, meta}`` envelope.
 
         Args:
@@ -218,8 +218,6 @@ class AsyncVisualizationsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Get a visualization by ID.
 
-        Technical preview in 9.4.
-
         Args:
             id: The visualization ID.
             space_id: Optional space ID to read the visualization from.
@@ -258,7 +256,7 @@ class AsyncVisualizationsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Update (or create with a chosen ID) a visualization.
 
-        Technical preview in 9.4. The body fully replaces the stored
+        The body fully replaces the stored
         configuration. If no visualization exists with the given ID the
         server creates one (upsert; HTTP 201 instead of 200).
 
@@ -312,7 +310,7 @@ class AsyncVisualizationsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Delete a visualization by ID.
 
-        Technical preview in 9.4. Returns HTTP 204 with an empty body on
+        Returns HTTP 204 with an empty body on
         success.
 
         Args:
