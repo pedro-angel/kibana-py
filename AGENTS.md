@@ -74,9 +74,10 @@ cannot open it; ask the maintainer instead.
      runs the full review, which `ci` then requires. So before merging, check that the review
      comment exists and names the PR head's short SHA with `Verdict: CLEAR` (for a PR that
      changes the review's parts of `ci.yml`, the subagent review below counts instead).
-   - The review's parts of `.github/workflows/ci.yml` are: the `review` and `review-report`
-     jobs, the `ci` job's exception for them, and the workflow's `pull_request` triggers. A PR
-     runs its own copy of `ci.yml`, so a PR that changes any of them judges itself with the
+   - The review's parts of `.github/workflows/ci.yml` are everything in it except the entries
+     of the other jobs under `jobs:`: the workflow-level keys (`on`, `env`, `defaults`,
+     `permissions`, `concurrency`), the `review` and `review-report` jobs, and the `ci` job. A
+     workflow-level `env`, for example, reaches the review job. A PR runs its own copy of `ci.yml`, so a PR that changes any of them judges itself with the
      changed copy. Its own report does not count: run the reviewer as `main` defines it, as a
      fresh subagent whose instructions are
      `git show origin/main:.claude/agents/pr-reviewer.md`, given only the PR number, and put

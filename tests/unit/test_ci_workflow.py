@@ -203,3 +203,12 @@ def test_a_finding_line_or_a_non_clear_verdict_line_blocks():
     assert not blocks(
         "Findings: none\nChecked:\n- A 🔴 fails the job.\nVerdict: CLEAR\n"
     )
+
+
+def test_no_workflow_level_settings_reach_the_review_job():
+    # A workflow-level env or defaults would reach the review job; adding one must show up
+    # as a change to this test (AGENTS.md counts it as a review-rule change).
+    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    assert set(workflow) == {"name", True, "permissions", "concurrency", "jobs"}
+    assert workflow["permissions"] == {}
+    assert _jobs()["review"]["env"] == {"ANTHROPIC_BASE_URL": ""}
