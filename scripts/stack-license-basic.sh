@@ -25,7 +25,7 @@ echo
 deadline=$(( $(date +%s) + 180 ))
 while :; do
   code="$(curl -s -o /dev/null -w '%{http_code}' -u "$auth" \
-    http://localhost:5601/api/observability/slos || echo 000)"
+    http://localhost:5601/api/observability/slos || true)"
   if [ "$code" = 403 ]; then
     echo "Kibana enforces the Basic license (SLO list answers 403)"
     exit 0

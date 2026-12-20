@@ -1137,11 +1137,6 @@ class AsyncStreamsClient(AsyncNamespaceClient):
     ) -> ObjectApiResponse[Any]:
         """Generate significant-events queries for a stream.
 
-        On Kibana 9.5 the significant-events APIs answer 403
-        (AuthorizationException) until the advanced setting
-        ``observability:streamsEnableSignificantEvents`` is on, and on a
-        license below Enterprise (measured on 9.5.8).
-
         Technical preview, added in 9.2. Uses an AI connector to analyze
         sample documents from the stream and generate candidate
         significant-events queries. Requires an AI connector: pass
@@ -1222,11 +1217,6 @@ class AsyncStreamsClient(AsyncNamespaceClient):
         validate_spaces: bool | None = None,
     ) -> ObjectApiResponse[Any]:
         """Preview significant events for an ad-hoc query.
-
-        On Kibana 9.5 the significant-events APIs answer 403
-        (AuthorizationException) until the advanced setting
-        ``observability:streamsEnableSignificantEvents`` is on, and on a
-        license below Enterprise (measured on 9.5.8).
 
         Technical preview in 9.4. Evaluates a candidate significant-events
         ES|QL query against a stream without saving it, returning bucketed

@@ -230,6 +230,7 @@ The local and CI stacks run a 30-day trial, so the integration suite normally ne
 what a free Basic license refuses. To run it on Basic:
 
 ```bash
+make setup                            # builds .venv; this target does not
 make stack-start                      # or ./scripts/ci-stack-up.sh
 ./scripts/stack-license-basic.sh      # start_basic, then wait until Kibana enforces it
 make test-integration-basic           # the suite minus tests/integration/paid-license.args
