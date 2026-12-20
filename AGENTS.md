@@ -72,7 +72,8 @@ cannot open it; ask the maintainer instead.
      there.
    - On a draft both review jobs are skipped and `ci` accepts the skip; marking the PR ready
      runs the full review, which `ci` then requires. So before merging, check that the review
-     comment exists and names the PR head's short SHA with `Verdict: CLEAR`.
+     comment exists and names the PR head's short SHA with `Verdict: CLEAR` (for a PR that
+     changes the review's parts of `ci.yml`, the subagent review below counts instead).
    - The review's parts of `.github/workflows/ci.yml` are: the `review` and `review-report`
      jobs, the `ci` job's exception for them, and the workflow's `pull_request` triggers. A PR
      runs its own copy of `ci.yml`, so a PR that changes any of them judges itself with the

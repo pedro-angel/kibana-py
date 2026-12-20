@@ -53,7 +53,7 @@ def _steps(job: str) -> list[dict]:
     return _jobs()[job]["steps"]
 
 
-def test_ci_accepts_a_skip_only_from_the_review_jobs_on_push():
+def test_ci_accepts_a_skip_only_from_the_review_jobs_on_push_or_draft():
     script = _steps("ci")[0]["run"]
     assert '.value.result == "success"' in script
     assert (
