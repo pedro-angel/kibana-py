@@ -98,7 +98,11 @@ def main():
         except AuthorizationException as exc:
             # Kibana 9.5 answers 403 while the advanced setting
             # observability:streamsEnableSignificantEvents is off (the default),
-            # and on a license below Enterprise.
+            # and on a license below Enterprise. Any other 403 is a real failure.
+            if "streamsEnableSignificantEvents" not in str(exc) and (
+                "Enterprise license" not in str(exc)
+            ):
+                raise
             print(f"Skipping significant-events queries: {exc.message}")
 
         # 4. Export the stream's content pack (a ZIP archive). Kibana refuses with

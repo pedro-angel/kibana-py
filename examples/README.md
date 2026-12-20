@@ -126,7 +126,7 @@ rather than piling up duplicates, and never fails with a conflict. (The one deli
 | `slos_management.py` | Create an SLO with a custom KQL indicator, find/update/enable/disable, bulk delete with task polling |
 | `synthetics_management.py` | Global parameter, private location, HTTP monitor, on-demand test run |
 | `uptime_management.py` | Read Uptime settings, apply a partial update, restore |
-| `streams_management.py` | Enable wired streams, fork a child stream, significant events, content pack export (tech preview) |
+| `streams_management.py` | Enable wired streams, fork a child stream, significant events, content pack export (experimental) |
 | `observability_ai_assistant_management.py` | Chat completion via an LLM connector (SSE stream response, tech preview) |
 
 ### Automation & Platform — Workflows, Agent Builder, ML, Logstash, Upgrade Assistant, Short URLs
