@@ -99,9 +99,9 @@ Merge discipline:
   The minimum version is also stated in many places, including `pyproject.toml` (`requires-python`, black and ruff `target-version`,
   mypy `python_version`), the README, the installation docs and the `Makefile`; when raising
   it, find every statement with `git grep -nE '3\.11|py311'` (ignoring the changelogs and
-  `docs/evidence/`) and update them all. The `main` ruleset requires the `Unit/Lint/Type`
-  and `ci` fan-in jobs, never a per-version name, so adding or removing a version needs no
-  ruleset change. Supported Kibana versions follow
+  `docs/evidence/`) and update them all. The `main` ruleset requires only fan-in jobs
+  (`Unit/Lint/Type` today, `ci` once it moves to `ci` alone), never a per-version name, so
+  adding or removing a version needs no ruleset change. Supported Kibana versions follow
   [version-support.md](docs/source/development/version-support.md).
 
 ## Releases

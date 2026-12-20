@@ -459,7 +459,8 @@ Tests run automatically on:
 ### CI Configuration
 
 The workflow is
-[`.github/workflows/test.yml`](https://github.com/pedro-angel/kibana-py/blob/main/.github/workflows/test.yml);
+`ci.yml` in
+[`.github/workflows/`](https://github.com/pedro-angel/kibana-py/tree/main/.github/workflows);
 read it there rather than from a copy here, which would drift. For each supported Python
 version it runs one `Unit/Lint/Type Python <version>` job that:
 
