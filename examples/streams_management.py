@@ -5,8 +5,9 @@ Streams Management Example
 This example shows the minimal code needed to:
 1. Enable streams (idempotent) and list the wired root streams
 2. Fork a child stream off the ``logs.ecs`` root with a routing condition
-3. Add a significant-events query and read the significant events (Kibana 9.5;
-   skipped on 9.6, which has no public route for them)
+3. Add a significant-events query and read the significant events (Kibana 9.5,
+   when the advanced setting ``observability:streamsEnableSignificantEvents`` is
+   on; skipped otherwise, and on 9.6, which has no public route for them)
 4. Export the stream's content pack (ZIP), when content packs are enabled
 5. Clean up (delete the child stream, restore the enabled state)
 
@@ -23,7 +24,12 @@ from datetime import UTC, datetime, timedelta
 from utils import get_kibana_config
 
 from kibana import Kibana
-from kibana.exceptions import BadRequestError, KibanaVersionError, NotFoundError
+from kibana.exceptions import (
+    AuthorizationException,
+    BadRequestError,
+    KibanaVersionError,
+    NotFoundError,
+)
 
 ROOT = "logs.ecs"
 CHILD = f"{ROOT}.kbnpyexample"
@@ -89,6 +95,11 @@ def main():
                 f"Skipping significant-events queries: Kibana {exc.server_version} "
                 f"has no public route for them (last on {', '.join(exc.available_on)})"
             )
+        except AuthorizationException as exc:
+            # Kibana 9.5 answers 403 while the advanced setting
+            # observability:streamsEnableSignificantEvents is off (the default),
+            # and on a license below Enterprise.
+            print(f"Skipping significant-events queries: {exc.message}")
 
         # 4. Export the stream's content pack (a ZIP archive). Kibana refuses with
         # 400 "Content packs are not enabled" unless the advanced setting

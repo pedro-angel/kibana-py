@@ -35,6 +35,13 @@ NOT_EXAMPLES = {"utils.py"}
 TIMEOUT_S = 170
 
 
+def _text(output: bytes | str | None) -> str:
+    # TimeoutExpired carries bytes even when the run asked for text.
+    if isinstance(output, bytes):
+        return output.decode(errors="replace")
+    return output or ""
+
+
 def _scripts() -> list[Path]:
     return sorted(p for p in EXAMPLES.glob("*.py") if p.name not in NOT_EXAMPLES)
 
@@ -44,16 +51,23 @@ def test_example_runs(script: Path) -> None:
     env = dict(os.environ)
     # Telemetry is opt-in in the examples; keep the run independent of an APM server.
     env.setdefault("KIBANA_OTEL_ENABLED", "false")
-    result = subprocess.run(  # noqa: S603 - fixed interpreter and a repository file
-        [sys.executable, str(script), "--cleanup"],
-        cwd=ROOT,
-        env=env,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        timeout=TIMEOUT_S,
-        check=False,
-    )
+    try:
+        result = subprocess.run(  # noqa: S603 - fixed interpreter and a repository file
+            [sys.executable, str(script), "--cleanup"],
+            cwd=ROOT,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=TIMEOUT_S,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        pytest.fail(
+            f"{script.name} ran longer than {TIMEOUT_S} s\n"
+            f"--- stdout (last 3000 chars) ---\n{_text(exc.stdout)[-3000:]}\n"
+            f"--- stderr (last 3000 chars) ---\n{_text(exc.stderr)[-3000:]}"
+        )
     assert result.returncode == 0, (
         f"{script.name} exited {result.returncode}\n"
         f"--- stdout (last 3000 chars) ---\n{result.stdout[-3000:]}\n"
