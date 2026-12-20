@@ -75,7 +75,8 @@ The architecture supports the full Kibana REST API:
 
 ### 4. Performance and Efficiency
 
-- Zero overhead when features aren't used
+- Unused features add no per-request work (telemetry off creates no spans); the
+  `observability` extra still costs import time when installed
 - Lazy initialization of client properties
 - Efficient caching with configurable TTL
 - Minimal API calls through intelligent validation
