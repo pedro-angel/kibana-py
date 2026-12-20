@@ -357,9 +357,11 @@ jobs:
           fi
           printf '%s' "$OUT" | jq -er .report > "$RUNNER_TEMP/report.md"
           verdict=$(printf '%s' "$OUT" | jq -er .verdict)
-          # The check follows the report a reader sees: any 🔴 in it blocks, whatever the
-          # separate verdict field says.
-          if grep -q '🔴' "$RUNNER_TEMP/report.md"; then verdict=BLOCKING; fi
+          # The check follows the report a reader sees, whatever the verdict field says: a
+          # finding line that starts with 🔴, or a report whose Verdict line is not CLEAR,
+          # blocks. A 🔴 inside prose (say, in the Checked list) is not a finding.
+          if grep -qE '^[[:space:]]*([-*][[:space:]]+)?🔴' "$RUNNER_TEMP/report.md"; then verdict=BLOCKING; fi
+          if ! grep -qE '^Verdict: CLEAR[[:space:]]*$' "$RUNNER_TEMP/report.md"; then verdict=BLOCKING; fi
           echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

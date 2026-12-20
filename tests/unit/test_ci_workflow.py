@@ -173,3 +173,33 @@ def test_review_fails_when_the_report_contains_the_token():
     keep = next(s for s in _steps("review") if s.get("id") == "verdict")
     assert keep["env"]["TOKEN"] == "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}"
     assert 'grep -qF -- "$TOKEN"' in keep["run"]
+
+
+def test_a_finding_line_or_a_non_clear_verdict_line_blocks():
+    import subprocess
+
+    keep = next(s for s in _steps("review") if s.get("id") == "verdict")["run"]
+    finding = next(
+        line for line in keep.splitlines() if "🔴' " in line and "grep" in line
+    )
+    verdict_line = next(line for line in keep.splitlines() if "Verdict: CLEAR" in line)
+    finding_re = finding.split("grep -qE '", 1)[1].split("'", 1)[0]
+    verdict_re = verdict_line.split("grep -qE '", 1)[1].split("'", 1)[0]
+
+    def blocks(report: str) -> bool:
+        def hit(regex: str) -> bool:
+            return (
+                subprocess.run(["grep", "-qE", regex], input=report.encode()).returncode
+                == 0
+            )
+
+        return hit(finding_re) or not hit(verdict_re)
+
+    assert blocks("Findings\n- 🔴 a.py:1 — breaks\n\nVerdict: BLOCKING (1 🔴)\n")
+    assert blocks(
+        "Findings\n  - 🔴 a.py:1 — breaks\nVerdict: CLEAR\n"
+    )  # lying verdict line
+    assert blocks("Findings: none\n")  # no verdict line
+    assert not blocks(
+        "Findings: none\nChecked:\n- A 🔴 fails the job.\nVerdict: CLEAR\n"
+    )
