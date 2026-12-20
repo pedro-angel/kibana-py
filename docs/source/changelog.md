@@ -20,18 +20,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`make docs` builds from an empty `docs/build`.** Sphinx rebuilds only changed pages, so a warning in an unchanged page was not raised again and `-W` could pass.
 - **Capability rows are ranges of Kibana lines, so a newer line joining the supported set is no longer refused the endpoints 9.6 added.** Each `CAPABILITIES` row is now `(first, last)`, with `last` `None` while the endpoint is still routed. Before, rows listed lines, so declaring Kibana 9.7 supported would have refused every 9.6 addition (Alerting v2, data views v2, Discover sessions, links, markdowns and the rest) on 9.7 until each row was edited. Every line measured so far gets the same answer as before, `KibanaVersionError.available_on` still lists measured lines only, and a server newer than the supported set is still never refused. See `docs/source/development/version-support.md`.
+- **Fleet bulk agent actions refuse an empty selection** (breaking). `bulk_migrate`, `bulk_change_privilege_level`, `bulk_reassign`, `bulk_request_diagnostics`, `bulk_rollback`, `bulk_unenroll`, `bulk_update_tags` and `bulk_upgrade` now raise `ValueError` for an empty list or an empty or blank query string, as `bulk_restart` and `bulk_remove_collectors` already did for empty values (those two now refuse blank strings too). Kibana's API spec says an empty query selects every agent, so an unset variable could act on the whole fleet. To select every agent on purpose, pass a query that matches them all, such as `"agent.id:*"`.
+- **45 methods now send `accept: application/json` like the rest of their namespace**: the Kibana 9.5 and 9.6 additions to `cases`, `fleet`, `fleet_agents`, `fleet_enrollment`, `fleet_epm`, `osquery`, `entity_analytics` and `synthetics`, and the role and session methods of `security`, the write methods of `visualizations` and `timeline.import_timelines`. A unit test now fails when a method in a namespace that sends the header omits it, unless its response is not JSON.
+- **Docstrings name `NotFoundError`** where the method's own notes say Kibana answers 404: `entity_analytics` history snapshot enable and disable (no entity store installed) and `endpoint.get_actions_list` (no response action has run yet).
 
 ### Deprecated
 
 - **`streams.generate_significant_events()`, `streams.preview_significant_events()` and the `queries` argument of `streams.upsert()` are deprecated.** Only Kibana 9.4 routes them, and 9.4 left the supported set when 9.6 joined (0.8.0); Kibana 9.5 and later have no public API for them. Each use now emits a `DeprecationWarning` that points at the calling line (for the async client, when the call is awaited directly rather than run through `asyncio.gather()` or `create_task()`). They still work against a 9.4 server, and still raise `KibanaVersionError` on 9.5 and 9.6. They will be removed in a future release. An upsert that does not pass `queries` is unaffected and does not warn.
 
-- **Fleet bulk agent actions refuse an empty selection.** `bulk_migrate`, `bulk_change_privilege_level`, `bulk_reassign`, `bulk_request_diagnostics`, `bulk_rollback`, `bulk_unenroll`, `bulk_update_tags` and `bulk_upgrade` now raise `ValueError` for an empty list or an empty or blank query string, as `bulk_restart` and `bulk_remove_collectors` already did for empty values (those two now refuse blank strings too). Kibana's API spec says an empty query selects every agent, so an unset variable could act on the whole fleet. To select every agent on purpose, pass a query that matches them all, such as `"agent.id:*"`.
-
-- **45 methods now send `accept: application/json` like the rest of their namespace**: the Kibana 9.5 and 9.6 additions to `cases`, `fleet`, `fleet_agents`, `fleet_enrollment`, `fleet_epm`, `osquery`, `entity_analytics` and `synthetics`, and the role and session methods of `security`, the write methods of `visualizations` and `timeline.import_timelines`. A unit test now fails when a method in a namespace that sends the header omits it, unless its response is not JSON.
-
-- **Docstrings name `NotFoundError`** where the method's own notes say Kibana answers 404: `entity_analytics` history snapshot enable and disable (no entity store installed) and `endpoint.get_actions_list` (no response action has run yet).
-
 (v0.10.1)=
+
 ## [0.10.1] - 2026-12-18
 
 ### Changed
