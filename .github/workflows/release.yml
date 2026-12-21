@@ -248,12 +248,19 @@ jobs:
 
       - name: Create GitHub release
         # The runner's own gh CLI, not a third-party action holding a contents:write token.
-        # --verify-tag fails instead of creating a tag that the tag push did not.
+        # Safe to re-run: if a release for the tag exists (an earlier attempt created it),
+        # upload the assets again with --clobber instead of failing. --verify-tag fails
+        # instead of creating a tag that the tag push did not.
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           REPO: ${{ github.repository }}
-        run: gh release create "$TAG" dist/* --repo "$REPO" --title "$TAG" --generate-notes --verify-tag
+        run: |
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --repo "$REPO" --clobber
+          else
+            gh release create "$TAG" dist/* --repo "$REPO" --title "$TAG" --generate-notes --verify-tag
+          fi
 
   verify-docs:
     # Read the Docs builds `stable` from the tag via its own webhook, outside GitHub

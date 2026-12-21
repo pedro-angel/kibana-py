@@ -41,7 +41,7 @@ Jobs, in order (source of truth: `release.yml`):
 | `supported-versions` | `validate-release` | `contents: read` | Resolves the supported Kibana pins (`scripts/checks/supported-versions.py --matrix`) into the matrix the integration gate runs on. |
 | `integration` | `supported-versions` | `contents: read` | One job per supported Kibana pin. Installs `.[dev,all,probe]`, provisions a live Elasticsearch + Kibana + APM stack (`scripts/ci-stack-up.sh`), and runs the integration suite (`make test-integration-ci`, i.e. `pytest -m "not flaky"`) as a **required release gate** — runs in parallel with `build`; a failing test here blocks publish. |
 | `publish-pypi` | `build` + `integration` (both explicit) | `contents: read`, `id-token: write` | Downloads `dist`, removes `*.json` (the SBOM is not a PyPI artifact), and publishes the wheel + sdist to PyPI via **OIDC trusted publishing** — no API token. Runs **before** the GitHub Release (see below). |
-| `publish-github-release` | `build` + `integration` + `publish-pypi` | `contents: write` | Downloads `dist`, creates the GitHub Release for the tag with auto-generated notes and attaches every `dist/*` file (wheel, sdist, SBOM). |
+| `publish-github-release` | `build` + `integration` + `publish-pypi` | `contents: write` | Downloads `dist` and, with the runner's `gh` CLI (no third-party action), creates the GitHub Release for the tag with auto-generated notes and attaches every `dist/*` file (wheel, sdist, SBOM). If a release for the tag already exists, it uploads the files to it again (`gh release upload --clobber`), so a re-run is safe. |
 | `verify-pypi` | `publish-pypi` | none | Installs `kibana-py==X.Y.Z` from PyPI into a clean virtual environment, retrying for up to 15 minutes while the index updates, and fails unless the installed package reports `X.Y.Z`. A red result means the published package needs investigating, not that the release did not ship. |
 | `verify-docs` | `publish-github-release` | none | Waits up to 30 minutes for Read the Docs' `stable` build of the tagged commit and fails if it failed or never finished (see [Read the Docs](#read-the-docs)). |
 
@@ -246,7 +246,7 @@ delete and re-push the tag (`git push --delete origin "v$VERSION"` then re-tag `
 which re-runs the pipeline from `validate-release`. If `publish-pypi` succeeds and
 `publish-github-release` then fails, the package is already on PyPI but the tag has no
 GitHub Release yet — re-running `publish-github-release` from the **Actions** tab is safe
-(it updates the existing release for the tag rather than erroring). Re-running
+(if an earlier attempt already created the release, it uploads the files to it again rather than erroring). Re-running
 `publish-pypi` itself succeeds only if that version was never uploaded — PyPI refuses to
 replace an existing version, so if it already published you must bump to a new version.
 
