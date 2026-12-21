@@ -214,7 +214,7 @@ jobs:
           # branch, retargeted to the default branch later, would keep this run's green `ci`
           # with the other branch's commits unreviewed: retargeting starts no new run.
           if [ "$BASE_REF" != "$DEFAULT_BRANCH" ]; then
-            echo "::error::This PR targets $BASE_REF, not $DEFAULT_BRANCH. The review covers only the diff against the base, so it runs only on PRs into $DEFAULT_BRANCH: retarget the PR, then push to it or close and reopen it."
+            echo "::error::This PR targets $BASE_REF, not $DEFAULT_BRANCH. The review covers only the diff against the base, so it runs only on PRs into $DEFAULT_BRANCH: retarget the PR, then close and reopen it (or push its next real change)."
             exit 1
           fi
 

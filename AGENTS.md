@@ -69,8 +69,9 @@ cannot open it; ask the maintainer instead.
      PR: it reads the head as files, with read-only tools. It fails, and so does `ci`, when the
      token is missing (a Dependabot PR needs it in the Dependabot secrets too), on a draft, on
      a PR from a fork, and on a PR whose base is not `main`: retargeting a stacked PR to
-     `main` starts no new run, so retarget it, then push to it or close and reopen it. Fork commits are read, then taken onto a branch of this repository
-     and reviewed there. A draft fails rather than skips, so no green `ci` from a draft run is
+     `main` starts no new run, so retarget it, then close and reopen it (or push its next
+     real change). Fork commits are read, then taken onto a branch of this repository and
+     reviewed there. A draft fails rather than skips, so no green `ci` from a draft run is
      left on the head when the PR is marked ready; marking it ready runs the full review.
    - The review's parts of `.github/workflows/ci.yml` are everything in it except the entries
      of the other jobs under `jobs:`: the workflow-level keys (`on`, `env`, `defaults`,

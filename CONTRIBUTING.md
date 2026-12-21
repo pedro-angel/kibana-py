@@ -674,7 +674,7 @@ Before creating a release tag:
 
 The `main` ruleset requires the `ci` check of the CI workflow (`.github/workflows/ci.yml`), which passes only when every other job in it passed; see [AGENTS.md](AGENTS.md#before-you-merge).
 
-On a pull request from a fork, the `PR review` job fails by design: it holds a secret, so it never reviews fork code. A maintainer reads your commits and takes them onto a branch of this repository, where the review runs. A pull request into a branch other than `main` also fails the review, because it covers only the diff against the base; after you retarget the PR to `main`, push to it or close and reopen it, and the review runs again.
+On a pull request from a fork, the `PR review` job fails by design: it holds a secret, so it never reviews fork code. A maintainer reads your commits and takes them onto a branch of this repository, where the review runs. A pull request into a branch other than `main` also fails the review, because it covers only the diff against the base; after you retarget the PR to `main`, close and reopen it (or push your next real change), and the review runs again.
 
 Releases are managed by project maintainers. The process is:
 
