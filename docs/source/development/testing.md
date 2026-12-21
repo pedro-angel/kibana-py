@@ -492,8 +492,9 @@ version it runs one `Unit/Lint/Type Python <version>` job that:
 5. scans with `bandit -r kibana/ -ll -q`;
 6. runs `pytest tests/unit/` with a coverage floor of 90%.
 
-A fan-in job named `Unit/Lint/Type` passes only when every version passed; it is the check
-the `main` ruleset requires, so adding or removing a Python version needs no ruleset change.
+A fan-in job named `Unit/Lint/Type` passes only when every version passed, and the `ci` job
+passes only when every job of the workflow passed. The `main` ruleset requires `ci` alone, so
+adding or removing a Python version needs no ruleset change.
 
 Integration tests are intentionally excluded from this CI workflow and are run on demand using `make test-integration`.
 

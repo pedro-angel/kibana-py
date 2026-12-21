@@ -155,6 +155,8 @@ git push origin feature/your-feature-name
 
 Then create a pull request on GitHub.
 
+On a pull request from a fork, the `PR review` job of CI fails by design: it holds a secret, so it never reviews fork code. A maintainer reads your commits and takes them onto a branch of this repository, where the review runs.
+
 ## Code Quality Standards
 
 ### Code Style

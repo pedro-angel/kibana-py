@@ -672,7 +672,9 @@ Before creating a release tag:
 2. Ensure unit, integration, lint, type, security, and docs checks are green.
 3. Ensure `kibana/_version.py` matches the release tag.
 
-The `main` ruleset requires the fan-in checks of the CI workflow (`.github/workflows/ci.yml`); [AGENTS.md](AGENTS.md#before-you-merge) names them.
+The `main` ruleset requires the `ci` check of the CI workflow (`.github/workflows/ci.yml`), which passes only when every other job in it passed; see [AGENTS.md](AGENTS.md#before-you-merge).
+
+On a pull request from a fork, the `PR review` job fails by design: it holds a secret, so it never reviews fork code. A maintainer reads your commits and takes them onto a branch of this repository, where the review runs.
 
 Releases are managed by project maintainers. The process is:
 

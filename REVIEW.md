@@ -66,9 +66,8 @@ most. If nothing survives verification, say so plainly: an empty review is a val
   `CONTRIBUTING.md`. A missing entry the policy requires is 🔴.
 - **Secrets and supply chain.** No credentials, hostnames or internal names in the diff. GitHub
   Actions stay pinned to a full commit SHA. New dependencies are justified and bounded.
-- **Workflows.** A change to `.github/workflows/` keeps required check names stable (the `main`
-  ruleset requires them by name: `pre-commit`, `supported-versions` and `Unit/Lint/Type` today,
-  `ci` alone once the ruleset moves), keeps `cancel-in-progress` off on `main`, and gives jobs
+- **Workflows.** A change to `.github/workflows/` keeps the required check name stable (the
+  `main` ruleset requires `ci` by name), keeps `cancel-in-progress` off on `main`, and gives jobs
   the narrowest `permissions`.
 
 ## Skip
