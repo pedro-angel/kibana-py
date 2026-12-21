@@ -167,7 +167,8 @@ jobs:
   # only read tools. The jobs above run the tests. `review-report` runs no model and holds
   # no secret: it posts the one PR comment and fails on a BLOCKING verdict.
   #
-  # Fail closed: a missing token, a fork PR or a draft fails `review`, and so `ci`. A draft
+  # Fail closed: a missing token, a fork PR, a draft or a PR whose base is not the default
+  # branch fails `review`, and so `ci`. A draft
   # must not leave a green `ci` behind: after `ready_for_review`, the new run creates its
   # `ci` check only when that job starts, and until then the ruleset would accept the old one.
   # On a push to main there is no PR: both jobs are skipped, and `ci` accepts that skip for
