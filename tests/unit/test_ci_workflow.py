@@ -4,7 +4,9 @@ The `main` ruleset requires `ci` by name, so a job left out of its `needs` would
 without blocking a merge. These tests fail when a job is added without being gated.
 """
 
+import os
 import re
+import subprocess
 from pathlib import Path
 
 import yaml
@@ -110,14 +112,49 @@ def test_review_job_reads_the_rules_from_main():
     assert checkout["with"]["persist-credentials"] is False
 
 
-def test_review_job_fails_closed_on_fork_missing_token_or_draft():
+def test_review_job_fails_closed_on_fork_missing_token_draft_or_other_base():
     # A draft must fail, not skip: a green `ci` from a draft run would be the only `ci`
     # check on the head until the ready_for_review run reaches its `ci` job.
-    gate = _steps("review")[0]["run"]
+    # A PR into another branch must fail too: retargeting it to main starts no run, so its
+    # green `ci` would stand with the other branch's commits unreviewed.
+    step = _steps("review")[0]
+    gate = step["run"]
     assert 'if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]' in gate
     assert 'if [ -z "$TOKEN" ]' in gate
     assert 'if [ "$DRAFT" = "true" ]' in gate
-    assert gate.count("exit 1") == 3
+    assert 'if [ "$BASE_REF" != "$DEFAULT_BRANCH" ]' in gate
+    assert step["env"]["BASE_REF"] == "${{ github.event.pull_request.base.ref }}"
+    assert (
+        step["env"]["DEFAULT_BRANCH"] == "${{ github.event.repository.default_branch }}"
+    )
+    assert gate.count("exit 1") == 4
+
+
+def _run_gate(tmp_path, **env):
+    script = tmp_path / "gate.sh"
+    script.write_text(_steps("review")[0]["run"], encoding="utf-8")
+    base = {
+        "PATH": os.environ["PATH"],
+        "GITHUB_REPOSITORY": "o/r",
+        "HEAD_REPO": "o/r",
+        "TOKEN": "t",
+        "DRAFT": "false",
+        "BASE_REF": "main",
+        "DEFAULT_BRANCH": "main",
+    }
+    return subprocess.run(
+        ["bash", "-e", str(script)], env={**base, **env}, capture_output=True, text=True
+    )
+
+
+def test_review_gate_passes_a_ready_pr_into_the_default_branch(tmp_path):
+    assert _run_gate(tmp_path).returncode == 0
+
+
+def test_review_gate_fails_a_pr_stacked_on_another_branch(tmp_path):
+    result = _run_gate(tmp_path, BASE_REF="claude/feature-a")
+    assert result.returncode == 1
+    assert "retarget the PR" in result.stdout
 
 
 def test_review_jobs_skip_only_on_push_and_run_when_marked_ready():

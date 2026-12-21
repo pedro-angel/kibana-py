@@ -193,6 +193,8 @@ jobs:
           TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           DRAFT: ${{ github.event.pull_request.draft }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
             echo "::error::This PR comes from a fork ($HEAD_REPO). Fork code is never reviewed in a job that holds the token: read its commits, take them onto a branch of this repository, and open the PR from there."
@@ -205,6 +207,13 @@ jobs:
           fi
           if [ "$DRAFT" = "true" ]; then
             echo "::error::Draft PR: the review runs when the PR is marked ready for review."
+            exit 1
+          fi
+          # The review covers the diff against the PR's base only. A PR stacked on another
+          # branch, retargeted to the default branch later, would keep this run's green `ci`
+          # with the other branch's commits unreviewed: retargeting starts no new run.
+          if [ "$BASE_REF" != "$DEFAULT_BRANCH" ]; then
+            echo "::error::This PR targets $BASE_REF, not $DEFAULT_BRANCH. The review covers only the diff against the base, so it runs only on PRs into $DEFAULT_BRANCH: retarget the PR, then push to it or close and reopen it."
             exit 1
           fi
 
