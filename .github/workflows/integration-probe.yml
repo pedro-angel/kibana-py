@@ -44,6 +44,8 @@ jobs:
       matrix: ${{ steps.resolve.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - id: resolve
         run: |
           matrix="$(python3 scripts/checks/supported-versions.py --matrix)"
@@ -63,6 +65,8 @@ jobs:
         stack-version: ${{ fromJson(needs.versions.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       # --- H1: settle the runner-spec uncertainties the research flagged ---
       - name: Runner facts

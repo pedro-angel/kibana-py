@@ -66,6 +66,11 @@ most. If nothing survives verification, say so plainly: an empty review is a val
   `CONTRIBUTING.md`. A missing entry the policy requires is 🔴.
 - **Secrets and supply chain.** No credentials, hostnames or internal names in the diff. GitHub
   Actions stay pinned to a full commit SHA. New dependencies are justified and bounded.
+- **Secrets and pull-request code.** A job that holds a secret and runs code from the pull
+  request, or acts on text from the pull request as instructions, is 🔴. This holds for a PR
+  from a branch of this repository as for a fork. A security finding in a file the PR touches
+  is never 🟣: judge it by what the change makes possible, not by whether the line is new.
+  `zizmor` checks the workflows in pre-commit; an ignored finding says why on the same line.
 - **Workflows.** A change to `.github/workflows/` keeps the required check name stable (the
   `main` ruleset requires `ci` by name), keeps `cancel-in-progress` off on `main`, and gives jobs
   the narrowest `permissions`.

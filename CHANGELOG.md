@@ -11,6 +11,8 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ### Added
 
+- **`pre-commit` now runs `zizmor` on the GitHub Actions workflows** (offline, pinned to v1.9.0), so the `pre-commit` CI job fails on a workflow finding. Its first run found 15, all fixed here: every checkout now sets `persist-credentials: false`, and the integration gate of the release workflow no longer uses the pip cache, which a tag-triggered publish run should not trust.
+
 - **A weekly integration run on a Basic license** (`.github/workflows/basic-license.yml`, Mondays, each supported Kibana pin), with `make test-integration-basic` and `scripts/stack-license-basic.sh` to do the same locally. The stacks run a trial license, so nothing tested what a free Basic license refuses. Full runs on Basic 9.6.0 and 9.5.8 found no client fault: every failure was a 403 license refusal from a paid feature, and those tests are listed in `tests/integration/paid-license.args`. They did find that Kibana 9.5 needs an Enterprise license for the Streams significant-events APIs; the `streams` docstrings now say so, together with the `observability:streamsEnableSignificantEvents` setting those APIs also need.
 
 - **Each release now checks that its version installs from PyPI.** A new `verify-pypi` job in the release workflow installs the tagged version into a clean environment after publishing, retrying for up to 15 minutes while the index updates, and fails unless the installed package reports that version. This was a manual step.
