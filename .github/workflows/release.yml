@@ -247,10 +247,13 @@ jobs:
           path: dist/
 
       - name: Create GitHub release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
-        with:
-          generate_release_notes: true
-          files: dist/*
+        # The runner's own gh CLI, not a third-party action holding a contents:write token.
+        # --verify-tag fails instead of creating a tag that the tag push did not.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: gh release create "$TAG" dist/* --repo "$REPO" --title "$TAG" --generate-notes --verify-tag
 
   verify-docs:
     # Read the Docs builds `stable` from the tag via its own webhook, outside GitHub

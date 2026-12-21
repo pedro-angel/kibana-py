@@ -71,6 +71,8 @@ most. If nothing survives verification, say so plainly: an empty review is a val
   from a branch of this repository as for a fork. A security finding in a file the PR touches
   is never 🟣: judge it by what the change makes possible, not by whether the line is new.
   `zizmor` checks the workflows in pre-commit; an ignored finding says why on the same line.
+  It runs `--offline`, so its online audits (impostor commits, known-vulnerable actions)
+  do not run; Dependabot alerts cover known-vulnerable actions only in part.
 - **Workflows.** A change to `.github/workflows/` keeps the required check name stable (the
   `main` ruleset requires `ci` by name), keeps `cancel-in-progress` off on `main`, and gives jobs
   the narrowest `permissions`.

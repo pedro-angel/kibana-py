@@ -46,7 +46,7 @@ repos:
   # --offline: the audits that query GitHub need a token the hook does not have, and a
   # hook must give the same answer on every machine.
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: v1.9.0
+    rev: v1.33.1
     hooks:
       - id: zizmor
         args: [--offline]
