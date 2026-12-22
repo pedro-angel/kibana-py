@@ -75,8 +75,9 @@ most. If nothing survives verification, say so plainly: an empty review is a val
   It runs `--offline`, so its online audits (impostor commits, known-vulnerable actions)
   do not run; Dependabot alerts cover known-vulnerable actions only in part.
 - **Public text.** This repository is public. The PR title and description, commit messages,
-  comments, branch names, docs and workflow output added by the change say what changed and
-  why, in terms of the product and its code. Text that reveals more than the diff has to (a
+  branch name, docs and workflow output added by the change say what changed and why, in
+  terms of the product and its code. Comments are checked by whoever posts them, against the
+  same rule, before posting. Text that reveals more than the diff has to (a
   weakness that is still open, who or what can reach a secret and what a misuse could do, or
   a pointer to a private system outside this repository) is 🟡. A secret's name that a
   workflow must show is fine.

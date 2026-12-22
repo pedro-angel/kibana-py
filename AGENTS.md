@@ -61,7 +61,12 @@ instead.
 4. **The independent review has no 🔴 findings on the PR head.** It runs outside CI, in a
    session separate from the one that wrote the change, which never reviews its own work.
    - The review session works in a checkout of `main` and exports the PR head as plain files,
-     with the diff against `main`, the list of changed files and the PR description. It starts
+     with the diff against `main`, the list of changed files, the commit messages, the branch
+     name and the PR title and description. The export writes every tracked file of the head
+     through a scratch index (`git read-tree` and `git checkout-index`), never `git archive`,
+     whose `export-ignore` in the head's `.gitattributes` could hide files; it deletes
+     symlinks, and renames the head's Claude configuration (`.claude/`, `CLAUDE.md`,
+     `.mcp.json` and the like) so that nothing in the export configures a session. It starts
      the reviewer as a subagent whose instructions are `main`'s
      `.claude/agents/pr-reviewer.md` and whose tools are Read, Grep and Glob only, and gives it
      only the PR number, the head commit and those paths. No code from the pull request runs
@@ -74,9 +79,11 @@ instead.
      > tests, and every check in `REVIEW.md`, read from `main`.
 
      then the 🟡 and 🟣 findings that may be public (see "Public text" below), and, as its
-     last line, the marker `<!-- independent-review: CLEAR <full head sha> -->`. It then re-runs the failed
-     jobs of that commit's CI run. On BLOCKING it posts nothing on the PR and reports the
-     findings to the author.
+     last line, the marker `<!-- independent-review: CLEAR <full head sha> -->`. It then
+     re-runs the failed jobs of that commit's CI run. On BLOCKING it posts nothing on the PR
+     and reports the findings to the author. If an earlier review of the same head left a
+     CLEAR comment, a later BLOCKING review deletes that comment, or edits its marker out,
+     so the gate no longer passes on it.
    - The `review-gate` job of `ci.yml` passes only when the PR has a comment by `pedro-angel`,
      posted through the Claude GitHub App, that ends with that marker for the exact head
      commit. Any new push, including "Update branch", is a new head and needs a new review.
@@ -84,9 +91,13 @@ instead.
      edits a comment to add it, and never quotes it.
    - Fix every 🔴; fix or answer each 🟡; send each 🟣 to the backlog. Put what you did about
      the findings in the verdict comment of step 3.
-   - A PR that changes the review rules (`REVIEW.md`, this file's merge gate,
-     `.claude/agents/pr-reviewer.md`, or the `review-gate` job and the `ci` job of `ci.yml`)
-     needs the maintainer's explicit approval of that change before it merges.
+   - The review rules are `REVIEW.md`, this file's merge gate, `.claude/agents/pr-reviewer.md`,
+     and the review's parts of `.github/workflows/ci.yml`: the workflow-level keys (`on`,
+     `env`, `defaults`, `permissions`, `concurrency`), the `review-gate` job and the `ci` job.
+     A PR runs its own copy of `ci.yml`, so a PR that changes the review's parts of it is
+     checked by its own changed copy; the review reads those changes against `main`'s rules.
+     A PR that changes any review rule needs the maintainer's explicit approval of that change
+     before it merges.
 
 Merge discipline:
 

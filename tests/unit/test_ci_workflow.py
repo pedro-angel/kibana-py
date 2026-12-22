@@ -6,6 +6,7 @@ without blocking a merge. These tests fail when a job is added without being gat
 
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -71,7 +72,7 @@ def test_review_gate_runs_on_every_pull_request_event_that_changes_the_head():
 
 def test_review_gate_holds_no_secret_and_checks_out_no_code():
     job = _jobs()["review-gate"]
-    assert job["permissions"] == {"contents": "read", "pull-requests": "read"}
+    assert job["permissions"] == {"pull-requests": "read"}
     text = yaml.safe_dump(job)
     assert "secrets." not in text
     assert "actions/checkout" not in text
@@ -102,6 +103,7 @@ def _comment(body: str, login: str = "pedro-angel", app=_APP, cid: int = 1) -> d
 
 def _gate(tmp_path, pages: list[list[dict]]) -> subprocess.CompletedProcess:
     """Run the step's script in bash, with `gh api` answering from `pages`."""
+    assert shutil.which("jq"), "these tests need jq, which the job's runner has"
     bindir = tmp_path / "bin"
     bindir.mkdir(parents=True)
     for n, page in enumerate(pages, start=1):
@@ -131,6 +133,11 @@ def _gate(tmp_path, pages: list[list[dict]]) -> subprocess.CompletedProcess:
     )
 
 
+def _refused(done: subprocess.CompletedProcess) -> bool:
+    # The job's own error, not a crash: a missing tool or a script error exits otherwise.
+    return done.returncode == 1 and "No independent review is CLEAR" in done.stdout
+
+
 def test_review_gate_passes_on_the_marker_for_this_head(tmp_path):
     done = _gate(tmp_path, [[_comment(f"Checked: ...\n\n{_MARKER}\n")]])
     assert done.returncode == 0, done.stdout + done.stderr
@@ -142,28 +149,28 @@ def test_review_gate_finds_the_marker_past_the_first_page(tmp_path):
 
 
 def test_review_gate_fails_on_another_author(tmp_path):
-    assert _gate(tmp_path, [[_comment(_MARKER, login="someone")]]).returncode == 1
+    assert _refused(_gate(tmp_path, [[_comment(_MARKER, login="someone")]]))
 
 
 def test_review_gate_fails_on_another_app_or_none(tmp_path):
     other_app = _gate(tmp_path / "a", [[_comment(_MARKER, app={"id": 15368})]])
     no_app = _gate(tmp_path / "b", [[_comment(_MARKER, app=None)]])
-    assert other_app.returncode == 1
-    assert no_app.returncode == 1
+    assert _refused(other_app)
+    assert _refused(no_app)
 
 
 def test_review_gate_fails_on_another_head(tmp_path):
     other = _MARKER.replace(_HEAD, "f" * 40)
-    assert _gate(tmp_path, [[_comment(other)]]).returncode == 1
+    assert _refused(_gate(tmp_path, [[_comment(other)]]))
 
 
 def test_review_gate_fails_without_a_marker(tmp_path):
-    assert _gate(tmp_path, [[]]).returncode == 1
-    assert _gate(tmp_path / "x", [[_comment("Verdict: CLEAR")]]).returncode == 1
+    assert _refused(_gate(tmp_path, [[]]))
+    assert _refused(_gate(tmp_path / "x", [[_comment("Verdict: CLEAR")]]))
 
 
 def test_review_gate_fails_when_the_marker_does_not_end_the_comment(tmp_path):
     quoted = _comment(f"{_MARKER}\nmore text after it")
     blocking = _comment(_MARKER.replace("CLEAR", "BLOCKING"))
-    assert _gate(tmp_path / "a", [[quoted]]).returncode == 1
-    assert _gate(tmp_path / "b", [[blocking]]).returncode == 1
+    assert _refused(_gate(tmp_path / "a", [[quoted]]))
+    assert _refused(_gate(tmp_path / "b", [[blocking]]))

@@ -177,7 +177,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      contents: read
       pull-requests: read
     steps:
       - name: Find the CLEAR marker for this head
