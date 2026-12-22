@@ -64,7 +64,10 @@ instead.
      with the diff against `main`, the list of changed files, the commit messages, the branch
      name and the PR title and description. The export writes every tracked file of the head
      through a scratch index (`git read-tree` and `git checkout-index`), never `git archive`,
-     whose `export-ignore` in the head's `.gitattributes` could hide files; it deletes
+     whose `export-ignore` in the head's `.gitattributes` could hide files. It runs
+     `checkout-index` as `git --attr-source=<empty tree> checkout-index`, where the empty tree
+     is `git hash-object -t tree /dev/null`, so no attribute of the head (such as
+     `working-tree-encoding`) changes the exported bytes. It deletes
      symlinks, and renames the head's Claude configuration (`.claude/`, `CLAUDE.md`,
      `.mcp.json` and the like) so that nothing in the export configures a session. It starts
      the reviewer as a subagent whose instructions are `main`'s
@@ -83,7 +86,10 @@ instead.
      re-runs the failed jobs of that commit's CI run. On BLOCKING it posts nothing on the PR
      and reports the findings to the author. If an earlier review of the same head left a
      CLEAR comment, a later BLOCKING review deletes that comment, or edits its marker out,
-     so the gate no longer passes on it.
+     and then re-runs that head's `review-gate` job
+     (`POST repos/<owner>/<repo>/actions/jobs/<job id>/rerun`, which also re-runs `ci`), because a
+     check keeps its result until it runs again. If the re-run is refused, its report says
+     so.
    - The `review-gate` job of `ci.yml` passes only when the PR has a comment by `pedro-angel`,
      posted through the Claude GitHub App, that ends with that marker for the exact head
      commit. Any new push, including "Update branch", is a new head and needs a new review.
