@@ -41,6 +41,16 @@ repos:
       - id: ruff-check
         args: ["--fix"]
 
+  # Static analysis of the GitHub Actions workflows: a finding fails the hook, and so the
+  # `pre-commit` CI job and `ci`. An ignored finding says why on the same line.
+  # --offline: the audits that query GitHub need a token the hook does not have, and a
+  # hook must give the same answer on every machine.
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      - id: zizmor
+        args: [--offline]
+
   - repo: https://github.com/compilerla/conventional-pre-commit
     rev: v4.5.0
     hooks:
