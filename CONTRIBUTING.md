@@ -26,6 +26,7 @@ See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for details.
 
 - Python 3.11 or higher
 - Git
+- `jq` (the unit tests run the CI review check's script, which uses it)
 - A running Kibana instance for integration tests (optional but recommended)
 
 ### Finding Issues to Work On
@@ -674,7 +675,7 @@ Before creating a release tag:
 
 The `main` ruleset requires the `ci` check of the CI workflow (`.github/workflows/ci.yml`), which passes only when every other job in it passed; see [AGENTS.md](AGENTS.md#before-you-merge).
 
-Every pull request also needs an independent review by the maintainers' reviewer before it merges. The `Independent review` check stays red until that review is CLEAR for the latest commit, and each new push needs a new review; you don't need to do anything to start it.
+Every pull request also needs an independent review by the maintainers' reviewer before it merges. The `Independent review` check stays red until that review is CLEAR for the latest commit, and each new push needs a new review; you don't need to do anything to start it. If the review finds something to change, the maintainer follows up on the pull request with what can be shared.
 
 Releases are managed by project maintainers. The process is:
 

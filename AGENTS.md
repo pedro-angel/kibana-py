@@ -23,7 +23,7 @@ The maintainer keeps the backlog privately. Agents that cannot open it ask the m
 instead.
 
 - Only the owner project's main chat edits it. Threads and scheduled tasks report new
-  ideas, status changes and landed items to the main chat, which updates the tab.
+  ideas, status changes and landed items to the main chat, which updates the backlog.
 - It holds **future work only**, and it is kept current: an item leaves the list in the same
   turn it lands, and changes in the same turn its status changes (decided, started,
   blocked). Git history and `CHANGELOG.md` record what was done.
@@ -83,9 +83,12 @@ instead.
 
      then the 🟡 and 🟣 findings that may be public (see "Public text" below), and, as its
      last line before the footer Claude Code adds, the marker
-     `<!-- independent-review: CLEAR <full head sha> -->`. It then
-     re-runs the failed jobs of that commit's CI run. On BLOCKING it posts nothing on the PR
-     and reports the findings to the author. If an earlier review of the same head left a
+     `<!-- independent-review: CLEAR <full head sha> -->`. Once that commit's CI run has
+     ended (failed jobs can be re-run only then), it re-runs the run's failed jobs; re-running
+     `review-gate` alone also re-runs `ci`. On BLOCKING it posts nothing on the PR
+     and reports the findings to the author. In both cases it sends its full report
+     privately to the author of the change, so no finding left out of the public comment is
+     lost. If an earlier review of the same head left a
      CLEAR comment, a later BLOCKING review deletes that comment, or edits its marker out,
      and then re-runs that head's `review-gate` job
      (`POST repos/<owner>/<repo>/actions/jobs/<job id>/rerun`, which also re-runs `ci`), because a
@@ -127,7 +130,8 @@ what changed and why, in terms of the product and its code. It leaves out:
 - pointers to private systems outside this repository.
 
 Names the code has to show anyway, such as a secret's name in a workflow or how a workflow is
-built, are fine.
+built, are fine, and so are the attribution links that tools add to commits and PR
+descriptions (for example Claude Code's session and project links).
 
 Security issues are handled by where they live:
 

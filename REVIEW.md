@@ -80,7 +80,8 @@ most. If nothing survives verification, say so plainly: an empty review is a val
   same rule, before posting. Text that reveals more than the diff has to (a
   weakness that is still open, who or what can reach a secret and what a misuse could do, or
   a pointer to a private system outside this repository) is 🟡. A secret's name that a
-  workflow must show is fine.
+  workflow must show is fine, and so are attribution links that tools add to commits and PR
+  descriptions.
 - **Security issues go where they live.** A weakness in the released package goes through
   private vulnerability reporting and a draft security advisory, not a public PR; a weakness
   in CI, workflows or process gets an ordinary PR with neutral text (`AGENTS.md`, "Public
