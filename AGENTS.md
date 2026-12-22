@@ -19,9 +19,8 @@ user-level configuration. Human contributors should start with
 
 ## The future-work backlog
 
-The backlog is the "Future work" tab of a Claude Docs document in the maintainer's Claude
-account: <https://claude.ai/artifact/21UsYCAf4BCGgbky3mW9Uk>. Agents outside that account
-cannot open it; ask the maintainer instead.
+The maintainer keeps the backlog privately. Agents that cannot open it ask the maintainer
+instead.
 
 - Only the owner project's main chat edits it. Threads and scheduled tasks report new
   ideas, status changes and landed items to the main chat, which updates the tab.
@@ -68,9 +67,14 @@ cannot open it; ask the maintainer instead.
      only the PR number, the head commit and those paths. No code from the pull request runs
      in the review; CI's other jobs run the tests. The rules come from `main`, never from the
      PR, so a PR that changes them is judged by the old ones.
-   - On a CLEAR, the review session posts one PR comment: a fixed `Checked:` line, the 🟡 and
-     🟣 findings that may be public (see "Public text" below), and, as its last line, the
-     marker `<!-- independent-review: CLEAR <full head sha> -->`. It then re-runs the failed
+   - On a CLEAR, the review session posts one PR comment: this `Checked:` line, word for word
+     in every summary, so the summary never shows whether a finding was left out:
+
+     > Checked: the diff against `main`, every changed file in full with its callers and
+     > tests, and every check in `REVIEW.md`, read from `main`.
+
+     then the 🟡 and 🟣 findings that may be public (see "Public text" below), and, as its
+     last line, the marker `<!-- independent-review: CLEAR <full head sha> -->`. It then re-runs the failed
      jobs of that commit's CI run. On BLOCKING it posts nothing on the PR and reports the
      findings to the author.
    - The `review-gate` job of `ci.yml` passes only when the PR has a comment by `pedro-angel`,
