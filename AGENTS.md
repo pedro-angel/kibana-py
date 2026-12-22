@@ -34,7 +34,8 @@ cannot open it; ask the maintainer instead.
 ## Before you merge
 
 1. **CI is green** on the PR head. `.github/workflows/ci.yml` holds every CI job, including
-   the review of step 4, and its `ci` job passes only when every other job in it succeeded.
+   `review-gate`, which checks the review of step 4, and its `ci` job passes only when every
+   other job in it succeeded.
    The `main` ruleset requires `ci` alone, and requires the branch to be up to date with
    `main`.
 2. **The Definition-of-Done gate says GO** on a clean checkout of the PR head:
@@ -58,31 +59,30 @@ cannot open it; ask the maintainer instead.
      flake counts only after it passes on rerun with no code change, and you say so.
 3. **Post the verdict on the PR** as a comment: each criterion's result, test counts, and
    anything unusual (a rerun, a skip and why).
-4. **The independent review has no 🔴 findings.** The `PR review` job of `ci.yml` runs the
-   read-only reviewer as `main` defines it (`.claude/agents/pr-reviewer.md`, `REVIEW.md` and
-   this file, read from a checkout of `main`, never from the PR) on every pull request at each
-   push and when it is marked ready, and the `PR review verdict` job keeps its report in one PR
-   comment and fails on a 🔴. Both are part of `ci`, so the review at the PR head is required.
-   Fix every 🔴; fix or answer each 🟡; send each 🟣 to the backlog. Put the findings and what
-   you did about them in the verdict comment.
-   - The review job holds the maintainer's Claude subscription token and runs no code from the
-     PR: it reads the head as files, with read-only tools. It fails, and so does `ci`, when the
-     token is missing (a Dependabot PR needs it in the Dependabot secrets too), on a draft, and
-     on a PR from a fork. Fork commits are read, then taken onto a branch of this repository
-     and reviewed there. A draft fails rather than skips, so no green `ci` from a draft run is
-     left on the head when the PR is marked ready; marking it ready runs the full review.
-   - The review's parts of `.github/workflows/ci.yml` are everything in it except the entries
-     of the other jobs under `jobs:`: the workflow-level keys (`on`, `env`, `defaults`,
-     `permissions`, `concurrency`), the `review` and `review-report` jobs, and the `ci` job (a
-     workflow-level `env`, for example, reaches the review job). A PR runs its own copy of
-     `ci.yml`, so a PR that changes any of them judges itself with the changed copy. Its own
-     report does not count: run the reviewer as `main` defines it, as a fresh subagent whose
-     instructions are `git show origin/main:.claude/agents/pr-reviewer.md`, given only the PR
-     number, and put its findings in the verdict comment. Review again if later commits change
-     more than the findings asked for.
+4. **The independent review has no 🔴 findings on the PR head.** It runs outside CI, in a
+   session separate from the one that wrote the change, which never reviews its own work.
+   - The review session works in a checkout of `main` and exports the PR head as plain files,
+     with the diff against `main`, the list of changed files and the PR description. It starts
+     the reviewer as a subagent whose instructions are `main`'s
+     `.claude/agents/pr-reviewer.md` and whose tools are Read, Grep and Glob only, and gives it
+     only the PR number, the head commit and those paths. No code from the pull request runs
+     in the review; CI's other jobs run the tests. The rules come from `main`, never from the
+     PR, so a PR that changes them is judged by the old ones.
+   - On a CLEAR, the review session posts one PR comment: a fixed `Checked:` line, the 🟡 and
+     🟣 findings that may be public (see "Public text" below), and, as its last line, the
+     marker `<!-- independent-review: CLEAR <full head sha> -->`. It then re-runs the failed
+     jobs of that commit's CI run. On BLOCKING it posts nothing on the PR and reports the
+     findings to the author.
+   - The `review-gate` job of `ci.yml` passes only when the PR has a comment by `pedro-angel`,
+     posted through the Claude GitHub App, that ends with that marker for the exact head
+     commit. Any new push, including "Update branch", is a new head and needs a new review.
+   - Only the review session writes the marker. The author of a change never writes it, never
+     edits a comment to add it, and never quotes it.
+   - Fix every 🔴; fix or answer each 🟡; send each 🟣 to the backlog. Put what you did about
+     the findings in the verdict comment of step 3.
    - A PR that changes the review rules (`REVIEW.md`, this file's merge gate,
-     `.claude/agents/pr-reviewer.md`, or the review's parts of `ci.yml` above) needs the
-     maintainer's explicit approval of that change before it merges.
+     `.claude/agents/pr-reviewer.md`, or the `review-gate` job and the `ci` job of `ci.yml`)
+     needs the maintainer's explicit approval of that change before it merges.
 
 Merge discipline:
 
@@ -91,6 +91,32 @@ Merge discipline:
   on `main`, so every merge commit keeps a complete CI result.
 - Never rewrite history on someone else's branch, never skip or disable a test to get
   green, and never push an empty commit to re-trigger CI.
+
+## Public text and security issues
+
+This repository is public. Everything written on GitHub (PR titles and descriptions,
+comments and verdicts, commit messages, branch names, release notes, workflow output) says
+what changed and why, in terms of the product and its code. It leaves out:
+
+- a weakness that is still open;
+- who or what can reach a secret, and what a misuse could do;
+- pointers to private systems outside this repository.
+
+Names the code has to show anyway, such as a secret's name in a workflow or how a workflow is
+built, are fine.
+
+Security issues are handled by where they live:
+
+- **In the released package:** through the repository's private vulnerability reporting and
+  a draft security advisory, published with the fixed release (see `SECURITY.md`). The
+  advisory's temporary private fork runs no CI and its merge ignores the ruleset, so a fix
+  made there passes this merge gate by hand (`make dod`, and the reviewer run as a subagent)
+  before the maintainer merges it.
+- **In CI, workflows or the development process:** an ordinary pull request through this
+  merge gate, with neutral text, for example "the release workflow pins the version of its build tools".
+- A public review summary leaves out any finding about an open weakness entirely: no file,
+  severity, count or note that something was left out. While such a finding blocks a
+  commit, nothing public is posted about the review of that commit.
 
 ## Changes
 
