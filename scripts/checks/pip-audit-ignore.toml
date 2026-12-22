@@ -9,4 +9,14 @@
 # Remove an entry in the change that upgrades past the advisory. Keep `until` within
 # about 30 days; extending it is a new decision with a new reason.
 
-# No advisories are ignored at present.
+[[ignore]]
+# docutils < 0.23.1 (GHSA-c3cf-rq9c-2hg9), fixed in 0.23.1.
+id = "CVE-2026-144963"
+until = 2027-01-21
+reason = "docutils is a docs-build dependency (the docs and dev extras), not a runtime one. On Python 3.11 and 3.12 the newest installable Sphinx (9.0.x, 9.1.x) requires docutils<0.23, so the fixed 0.23.1 cannot be installed there; Python 3.13 and newer already get it. The docs build reads only this repository's own sources and the published docs are built on Python 3.14. Ends when a Sphinx release that allows docutils>=0.23.1 installs on Python 3.11 and 3.12, or when those versions leave the supported set."
+
+[[ignore]]
+# docutils < 0.23.1 (GHSA-v94f-35v7-v735), fixed in 0.23.1.
+id = "CVE-2026-144966"
+until = 2027-01-21
+reason = "docutils is a docs-build dependency (the docs and dev extras), not a runtime one. On Python 3.11 and 3.12 the newest installable Sphinx (9.0.x, 9.1.x) requires docutils<0.23, so the fixed 0.23.1 cannot be installed there; Python 3.13 and newer already get it. The docs build reads only this repository's own sources and the published docs are built on Python 3.14. Ends when a Sphinx release that allows docutils>=0.23.1 installs on Python 3.11 and 3.12, or when those versions leave the supported set."
