@@ -99,3 +99,24 @@ def test_needs_three_files(tmp_path):
         [sys.executable, str(_SCRIPT)], capture_output=True, text=True, check=False
     )
     assert done.returncode == 2
+
+
+def test_fails_on_one_pair_value_of_a_header_variable(tmp_path):
+    headers = "x-honeycomb-team=abcdefgh12345678,x-other=abcdefgh=1"
+    for quoted in ("abcdefgh12345678", "abcdefgh=1"):
+        done = _run(
+            tmp_path,
+            f"- 🟣 `ci.yml` — {quoted}",
+            {"OTEL_EXPORTER_OTLP_HEADERS": headers},
+        )
+        assert done.returncode == 1, quoted
+        assert "$OTEL_EXPORTER_OTLP_HEADERS" in done.stdout
+        assert quoted not in done.stdout + done.stderr
+
+
+def test_skips_a_short_pair_value_by_name(tmp_path):
+    env = {"OTEL_EXPORTER_OTLP_HEADERS": "x-team=zq7,x-other=abcdefgh12345678"}
+    done = _run(tmp_path, "- 🟣 `ci.yml` — zq7", env)
+    assert done.returncode == 0, done.stdout
+    assert "SKIP: $OTEL_EXPORTER_OTLP_HEADERS" in done.stdout
+    assert "zq7" not in done.stdout + done.stderr

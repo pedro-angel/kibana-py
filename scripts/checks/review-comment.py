@@ -16,7 +16,9 @@ path per line) and ``DIFF`` the diff of the head against ``main``. The check fai
   ``Checked:`` line, links and the CLEAR marker are not checked;
 - the comment contains the value of any environment variable whose name contains
   ``TOKEN``, ``KEY``, ``SECRET`` or ``HEADERS`` and whose value is at least 8 characters.
-  The names of such variables with a shorter, non-empty value are listed as skipped. Only the variable's name is
+  A value made of comma-separated ``name=value`` pairs is also compared pair by pair.
+  The names of such variables with a shorter, non-empty value or pair value are listed
+  as skipped. Only the variable's name is
   printed, never its value.
 
 AGENTS.md (merge gate, step 4) runs it; a failure means nothing is posted.
@@ -73,21 +75,36 @@ def secret_like(name: str) -> bool:
     return any(part in name.upper() for part in SECRET_NAME_PARTS)
 
 
+def pieces(value: str) -> list[str]:
+    """The whole value, then the value of each comma-separated ``name=value`` pair.
+
+    Header variables such as ``OTEL_EXPORTER_OTLP_HEADERS`` hold pairs, and a comment may
+    quote one pair's value alone. Everything after a pair's first ``=`` is its value, so a
+    value that itself contains ``=`` stays whole.
+    """
+    found = [value]
+    for pair in value.split(","):
+        if "=" in pair:
+            found.append(pair.split("=", 1)[1].strip())
+    return [p for p in found if p]
+
+
 def too_short(environ: dict[str, str]) -> list[str]:
-    """Names of secret-like variables with a value too short to compare (never the value)."""
+    """Names of secret-like variables with a value or pair value too short to compare."""
     return sorted(
         n
         for n, v in environ.items()
-        if secret_like(n) and 0 < len(v) < MIN_SECRET_LENGTH
+        if secret_like(n) and any(len(p) < MIN_SECRET_LENGTH for p in pieces(v))
     )
 
 
 def leaked_variables(comment: str, environ: dict[str, str]) -> list[str]:
-    """Names of secret-like variables whose non-empty value occurs in the comment."""
+    """Names of secret-like variables whose value, or a pair's value, occurs in the comment."""
     return sorted(
         name
         for name, value in environ.items()
-        if len(value) >= MIN_SECRET_LENGTH and secret_like(name) and value in comment
+        if secret_like(name)
+        and any(len(p) >= MIN_SECRET_LENGTH and p in comment for p in pieces(value))
     )
 
 
