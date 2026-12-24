@@ -4,6 +4,7 @@ The `main` ruleset requires `ci` by name, so a job left out of its `needs` would
 without blocking a merge. These tests fail when a job is added without being gated.
 """
 
+import importlib.util
 import json
 import os
 import shutil
@@ -192,3 +193,23 @@ def test_review_gate_fails_on_text_between_the_marker_and_the_footer(tmp_path):
 def test_review_gate_removes_the_footer_only_once(tmp_path):
     body = f"{_MARKER}{_FOOTER}{_FOOTER}"
     assert _refused(_gate(tmp_path, [[_comment(body)]]))
+
+
+def test_review_gate_fails_on_text_before_the_marker_on_its_line(tmp_path):
+    same_line = f"Checked: ...\n\nNot clear yet: {_MARKER}"
+    assert _refused(_gate(tmp_path / "a", [[_comment(same_line)]]))
+    assert _refused(_gate(tmp_path / "b", [[_comment(f"{same_line}\n{_FOOTER}")]]))
+
+
+def test_review_gate_passes_on_the_comment_the_review_check_allows(tmp_path):
+    # The text scripts/checks/review-comment.py accepts, as GitHub stores it once
+    # Claude Code has added its footer.
+    path = (
+        Path(__file__).resolve().parents[2] / "scripts" / "checks" / "review-comment.py"
+    )
+    spec = importlib.util.spec_from_file_location("review_comment", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    posted = f"{module.expected(_HEAD)}\n{_FOOTER}"
+    assert _gate(tmp_path, [[_comment(posted)]]).returncode == 0
