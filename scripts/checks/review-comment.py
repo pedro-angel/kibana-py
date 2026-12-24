@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Check an independent-review comment before the review session posts it.
+
+Usage::
+
+    python3 scripts/checks/review-comment.py COMMENT CHANGED_FILES DIFF
+
+``COMMENT`` is the comment to post, ``CHANGED_FILES`` the list of changed files (one
+path per line) and ``DIFF`` the diff of the head against ``main``. The check fails
+(exit 1) when:
+
+- the comment names a file that is neither in the changed-file list nor a path the diff
+  renames or deletes. A file is a path-like word ending in a known extension, optionally
+  followed by ``:line``; a bare name such as ``ci.yml`` matches a changed path that ends
+  with ``/ci.yml``. An absolute or ``~/`` path always counts as a file. The fixed
+  ``Checked:`` line, links and the CLEAR marker are not checked;
+- the comment contains the value of any environment variable whose name contains
+  ``TOKEN``, ``KEY``, ``SECRET`` or ``HEADERS`` and whose value is at least 8 characters. Only the variable's name is
+  printed, never its value.
+
+AGENTS.md (merge gate, step 4) runs it; a failure means nothing is posted.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import sys
+from pathlib import Path
+
+CHECKED_LINE = (
+    "Checked: the diff against `main`, every changed file in full with its callers and\n"
+    "tests, and every check in `REVIEW.md`, read from `main`."
+)
+SECRET_NAME_PARTS = ("TOKEN", "KEY", "SECRET", "HEADERS")
+# Shorter values are flags, not credentials: a variable set to "1" would match any comment.
+MIN_SECRET_LENGTH = 8
+EXTENSIONS = "cfg|css|html|in|ini|js|json|lock|md|py|pyi|rst|sh|toml|ts|txt|yaml|yml"
+PATH_RE = re.compile(
+    rf"(?<![\w./-])((?:[\w.-]+/)*[\w.-]*\.(?:{EXTENSIONS}))(?::\d+(?:-\d+)?)?(?![\w/-])"
+)
+# An absolute or home path is checked whatever its extension (``/etc/passwd``).
+ABS_RE = re.compile(r"(?<![\w.:/~-])(~?/[\w.-]+(?:/[\w.-]+)+)")
+URL_RE = re.compile(r"https?://\S+")
+MARKER_RE = re.compile(r"<!-- independent-review: CLEAR [0-9a-f]{40} -->")
+DIFF_PATH_RE = re.compile(r"^(?:--- a/|\+\+\+ b/|rename from |rename to )(.+)$", re.M)
+
+
+def named_files(comment: str) -> set[str]:
+    """Return the file paths the comment names, outside the parts that are not checked."""
+    text = " ".join(comment.split())
+    text = text.replace(" ".join(CHECKED_LINE.split()), " ")
+    text = URL_RE.sub(" ", text)
+    text = MARKER_RE.sub(" ", text)
+    named = {m.group(1) for m in PATH_RE.finditer(text)}
+    return named | {m.group(1) for m in ABS_RE.finditer(text)}
+
+
+def known(path: str, allowed: set[str]) -> bool:
+    if path.startswith(("/", "~")):
+        return False
+    return path in allowed or any(a.endswith("/" + path) for a in allowed)
+
+
+def unknown_files(comment: str, changed: str, diff: str) -> list[str]:
+    allowed = {line.strip() for line in changed.splitlines() if line.strip()}
+    allowed |= {m.group(1).strip() for m in DIFF_PATH_RE.finditer(diff)}
+    return sorted(p for p in named_files(comment) if not known(p, allowed))
+
+
+def leaked_variables(comment: str, environ: dict[str, str]) -> list[str]:
+    """Names of secret-like variables whose non-empty value occurs in the comment."""
+    return sorted(
+        name
+        for name, value in environ.items()
+        if len(value) >= MIN_SECRET_LENGTH
+        and any(part in name.upper() for part in SECRET_NAME_PARTS)
+        and value in comment
+    )
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 3:
+        print(__doc__.strip().splitlines()[0], file=sys.stderr)
+        print("usage: review-comment.py COMMENT CHANGED_FILES DIFF", file=sys.stderr)
+        return 2
+    comment, changed, diff = (Path(a).read_text(encoding="utf-8") for a in argv)
+    failed = False
+    for path in unknown_files(comment, changed, diff):
+        print(f"FAIL: the comment names {path}, which this change does not touch")
+        failed = True
+    for name in leaked_variables(comment, dict(os.environ)):
+        print(f"FAIL: the comment contains the value of ${name}")
+        failed = True
+    if failed:
+        return 1
+    print("OK: the comment names only changed files and holds no secret value")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

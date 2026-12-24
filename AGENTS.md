@@ -72,9 +72,9 @@ instead.
      `.mcp.json` and the like) so that nothing in the export configures a session. It starts
      the reviewer as a subagent whose instructions are `main`'s
      `.claude/agents/pr-reviewer.md` and whose tools are Read, Grep and Glob only, and gives it
-     only the PR number, the head commit and those paths. The subagent may read only the
-     `main` checkout, the export and the change files; the session denies its reads anywhere
-     else. No code from the pull request runs
+     only the PR number, the head commit and those paths. The subagent reads only the
+     `main` checkout, the export and the change files, and the check before posting keeps
+     any other file out of the comment. No code from the pull request runs
      in the review; CI's other jobs run the tests. The rules come from `main`, never from the
      PR, so a PR that changes them is judged by the old ones.
    - On a CLEAR, the review session posts one PR comment: this `Checked:` line, word for word
@@ -85,12 +85,13 @@ instead.
 
      then the 🟡 and 🟣 findings that may be public (see "Public text" below), and, alone on
      its last line before the footer Claude Code adds, the marker
-     `<!-- independent-review: CLEAR <full head sha> -->`. Before posting, the session checks
-     the comment with commands, not by reading it: every finding names only files in the
-     list of changed files and quotes only text from the diff, and the comment contains no
-     value of the session's environment variables whose names contain `TOKEN`, `KEY`,
-     `SECRET` or `HEADERS` (compared without printing them). If a check fails, it posts
-     nothing and reports to the author. Once that commit's CI run has
+     `<!-- independent-review: CLEAR <full head sha> -->`. Before posting, the session runs
+     `python3 scripts/checks/review-comment.py <comment> <changed files> <diff>` from the
+     `main` checkout. It fails when the comment names a file outside the list of changed
+     files, or holds the value of an environment variable whose name contains `TOKEN`,
+     `KEY`, `SECRET` or `HEADERS` (it prints only the variable's name). The session also
+     checks that every quote comes from the diff. If either check fails, it posts nothing
+     and reports to the author. Once that commit's CI run has
      ended (failed jobs can be re-run only then), it re-runs the run's failed jobs; re-running
      `review-gate` alone also re-runs `ci`. On BLOCKING it posts nothing on the PR
      and reports the findings to the author. In both cases it sends its full report
