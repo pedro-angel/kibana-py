@@ -5,17 +5,12 @@ from __future__ import annotations
 import threading
 import time
 from collections.abc import Callable
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
-from kibana.observability._imports import (
-    OTEL_AVAILABLE,
-    Span,
-    Status,
-    StatusCode,
-    Tracer,
-    logger,
-    trace,
-)
+from kibana.observability._imports import logger
+
+if TYPE_CHECKING:
+    from kibana.observability._imports import Span, Tracer
 
 
 def _get_kibana_py_version() -> str:
@@ -37,6 +32,8 @@ def _get_python_version() -> str:
 
 def _get_opentelemetry_version() -> str:
     """Get the OpenTelemetry SDK version."""
+    from kibana.observability._imports import OTEL_AVAILABLE
+
     try:
         if OTEL_AVAILABLE:
             try:
@@ -149,6 +146,8 @@ class KibanaInstrumentor:
             return
 
         if tracer_provider is None:
+            from kibana.observability._imports import trace
+
             tracer_provider = trace.get_tracer_provider()
 
         try:
@@ -349,7 +348,12 @@ def _forget_installed_processor(processor: _SwappableSpanProcessor) -> None:
 
 def _global_slot_is_ours() -> bool:
     """Whether the OTel global provider is one kibana-py installed."""
-    if _global_slot_provider is None or trace is None:
+    if _global_slot_provider is None:
+        return False
+
+    from kibana.observability._imports import trace
+
+    if trace is None:
         return False
     return bool(trace.get_tracer_provider() is _global_slot_provider)
 
@@ -433,6 +437,8 @@ def _install_span_processors(
     fast, release later) trades a bounded stall for silent misrouting.
     """
     global _installed_provider_state, _global_slot_provider
+
+    from kibana.observability._imports import trace
 
     with _provider_lock:
         state = _installed_provider_state
@@ -540,18 +546,18 @@ def create_span(
     :param attributes: Span attributes
     :return: Span instance or None if instrumentation disabled or creation fails
     """
+    # Every request comes through here, so telemetry being off is decided before
+    # OTEL_AVAILABLE is read: reading it loads the SDK.
+    tracer = KibanaInstrumentor.get_instance().get_tracer()
+    if tracer is None:
+        return None
+
     import kibana.observability as _obs
 
     if not _obs.OTEL_AVAILABLE:
         return None
 
     try:
-        instrumentor = KibanaInstrumentor.get_instance()
-        tracer = instrumentor.get_tracer()
-
-        if tracer is None:
-            return None
-
         span = tracer.start_span(name)
 
         if attributes:
@@ -571,8 +577,10 @@ def set_span_error(span: Span | None, error: Exception) -> None:
     """Mark a span as error with enhanced error handling."""
     import kibana.observability as _obs
 
-    if not _obs.OTEL_AVAILABLE or span is None:
+    if span is None or not _obs.OTEL_AVAILABLE:
         return
+
+    from kibana.observability._imports import Status, StatusCode
 
     try:
         span.set_status(Status(StatusCode.ERROR, str(error)))
@@ -587,7 +595,7 @@ def safe_span_operation(
     """Safely execute a span operation without interrupting main execution."""
     import kibana.observability as _obs
 
-    if not _obs.OTEL_AVAILABLE or span is None:
+    if span is None or not _obs.OTEL_AVAILABLE:
         return None
 
     try:

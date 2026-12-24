@@ -9,13 +9,6 @@ from kibana.observability._imports import (
     _HTTP_OTLP_PROTOCOLS,
     _SUPPORTED_EXPORTERS,
     _SUPPORTED_OTLP_PROTOCOLS,
-    SERVICE_NAME,
-    SERVICE_VERSION,
-    BatchSpanProcessor,
-    ConsoleSpanExporter,
-    Resource,
-    ResourceAttributes,
-    TracerProvider,
     logger,
 )
 from kibana.observability._tracing import (
@@ -90,6 +83,13 @@ def configure_opentelemetry(
     # applied to ``kibana.observability.<name>`` are respected at runtime.
     import kibana.observability as _obs
 
+    # Decided before OTEL_AVAILABLE is read, because reading it loads the SDK.
+    if enabled is None:
+        enabled = os.getenv("KIBANA_OTEL_ENABLED", "false").lower() == "true"
+    if not enabled:
+        logger.debug("OpenTelemetry instrumentation disabled")
+        return
+
     if not _obs.OTEL_AVAILABLE:
         logger.warning(
             "OpenTelemetry not available. "
@@ -97,11 +97,15 @@ def configure_opentelemetry(
         )
         return
 
-    if enabled is None:
-        enabled = os.getenv("KIBANA_OTEL_ENABLED", "false").lower() == "true"
-    if not enabled:
-        logger.debug("OpenTelemetry instrumentation disabled")
-        return
+    from kibana.observability._imports import (
+        SERVICE_NAME,
+        SERVICE_VERSION,
+        BatchSpanProcessor,
+        ConsoleSpanExporter,
+        Resource,
+        ResourceAttributes,
+        TracerProvider,
+    )
 
     if service_name is None:
         service_name = os.getenv("OTEL_SERVICE_NAME", "kibana-py")

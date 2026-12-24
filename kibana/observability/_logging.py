@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from kibana.observability._imports import SeverityNumber, logger, trace
+from kibana.observability._imports import logger
 from kibana.observability._tracing import _get_kibana_py_version, _get_python_version
+
+if TYPE_CHECKING:
+    from kibana.observability._imports import SeverityNumber
 
 
 class OTelLogHandler(logging.Handler):
@@ -165,6 +168,8 @@ class OTelLogHandler(logging.Handler):
 
     def _map_log_level_to_severity(self, levelno: int) -> SeverityNumber:
         """Map Python log level to OpenTelemetry severity number."""
+        from kibana.observability._imports import SeverityNumber
+
         if levelno >= logging.CRITICAL:
             return SeverityNumber.FATAL
         elif levelno >= logging.ERROR:
@@ -186,6 +191,8 @@ class OTelLogHandler(logging.Handler):
 
         if not _obs.OTEL_AVAILABLE:
             return context
+
+        from kibana.observability._imports import trace
 
         try:
             current_span = trace.get_current_span()
