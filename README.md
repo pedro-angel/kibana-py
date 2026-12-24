@@ -9,7 +9,7 @@
 
 > **Disclaimer:** This is an independent, community-driven project and is **not** officially affiliated with, endorsed by, or supported by Elastic N.V. or any of its subsidiaries. "Kibana" and "Elasticsearch" are trademarks of Elastic N.V. This project is provided "as is", without warranty of any kind. Use it at your own risk. See the [Disclaimer](#disclaimer) section and the [LICENSE](LICENSE) for full details.
 
-A Python client library for the Kibana REST API, covering the platform, Fleet, and Security Solution APIs — 45 namespaces, 726 endpoints, sync and async. New coverage goes first to what a free **Basic** license can use; see [API Coverage](#api-coverage) for what is not covered yet. Built following the design patterns of the [elasticsearch-py](https://github.com/elastic/elasticsearch-py) client, and verified live against **Kibana 9.6.0 and 9.5.8** — see [Version support](#version-support).
+A Python client library for the Kibana REST API, covering the platform, Fleet, and Security Solution APIs — 45 namespaces, 726 endpoints, sync and async. New coverage goes first to what a free **Basic** license can use; see [API Coverage](#api-coverage) for what is not covered yet. Built following the design patterns of the [elasticsearch-py](https://github.com/elastic/elasticsearch-py) client, and verified live against **Kibana 9.6.0 and 9.5.9** — see [Version support](#version-support).
 
 Headline feature: first-class support for the **new Kibana Dashboards HTTP API** (`client.dashboards`, generally available since Kibana 9.5) and its sibling **Visualizations HTTP API** (`client.visualizations`) — manage dashboards and Lens visualizations through a real, documented data model instead of opaque saved objects.
 
@@ -280,7 +280,7 @@ to work but are not tested.
 | Kibana line | Tested patch | Status |
 | :--- | :--- | :--- |
 | 9.6.x | 9.6.0 | Supported; the release gate blocks on it |
-| 9.5.x | 9.5.8 | Supported; the release gate blocks on it |
+| 9.5.x | 9.5.9 | Supported; the release gate blocks on it |
 
 Kibana 9.4 left the supported set on 2026-12-09, when 9.6 joined it. Nothing was
 removed and no version gate changed for a 9.4 server, but 9.4 is no longer tested, and
@@ -373,7 +373,7 @@ client = Kibana("http://localhost:5601", api_key="...")
 
 client.server_version()              # '9.6.0' — one lazy request, cached
 is_supported(client.server_version())  # True
-SUPPORTED_VERSIONS                   # (('9.6', '9.6.0'), ('9.5', '9.5.8'))
+SUPPORTED_VERSIONS                   # (('9.6', '9.6.0'), ('9.5', '9.5.9'))
 ```
 
 `await client.server_version()` on the async client. Nothing queries `/api/status` until

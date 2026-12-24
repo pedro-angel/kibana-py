@@ -49,7 +49,7 @@ from kibana._utils import warn_deprecated
 #: is on that page.
 SUPPORTED_VERSIONS: tuple[tuple[str, str], ...] = (
     ("9.6", "9.6.0"),
-    ("9.5", "9.5.8"),
+    ("9.5", "9.5.9"),
 )
 
 #: Why each supported line is in the set, dated. A line may not enter
