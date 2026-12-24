@@ -56,7 +56,10 @@ def _warn_empty_update(method: str, body: dict[str, Any]) -> None:
     (Kibana accepts it for some and answers 400 for others).
 
     ``stacklevel=4`` names the caller's line: frame 1 is :func:`warn_deprecated`,
-    frame 2 this function, frame 3 the client method, frame 4 the caller.
+    frame 2 this function, frame 3 the client method, frame 4 the caller. For the
+    async client that holds when the caller awaits the method directly; a coroutine
+    run through ``asyncio.gather()`` or ``create_task()`` has the event loop as its
+    caller, so the warning names an ``asyncio`` frame.
     """
     if not body:
         warn_deprecated(

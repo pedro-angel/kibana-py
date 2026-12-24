@@ -156,7 +156,8 @@ class TestCapabilities:
 
     def test_unknown_capability_is_assumed_present(self):
         assert capability_available("streams.does_not_exist", "9.5.2")
-        assert capability_lines("streams.does_not_exist") == ("9.5", "9.6")
+        # Oldest first, like every other answer; supported_lines() is newest first.
+        assert capability_lines("streams.does_not_exist") == supported_lines()[::-1]
 
     @pytest.mark.parametrize("value", [None, "", "junk", "8.19.0", "10.1.0"])
     def test_fails_open_when_the_version_proves_nothing(self, value):
