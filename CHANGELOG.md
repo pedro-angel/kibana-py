@@ -9,6 +9,8 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-24
+
 ### Added
 
 - **`pre-commit` now runs `zizmor` on the GitHub Actions workflows** (offline, pinned to v1.33.1), so the `pre-commit` CI job fails on a workflow finding. Its findings are all fixed here: every checkout now sets `persist-credentials: false`; the integration gate of the release workflow no longer uses the pip cache, which a tag-triggered publish run should not trust; the release workflow creates the GitHub Release with the runner's `gh` CLI instead of the third-party `softprops/action-gh-release`, which held a `contents: write` token; and Dependabot waits 7 days after a release before proposing a version update (security updates are not delayed).
@@ -21,7 +23,7 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ### Changed
 
-- **The supported Kibana 9.5 pin moves to 9.5.9, the latest patch on that line; 9.6 stays at 9.6.0.** The set of lines and the client's API are unchanged, and the move needed no change to the client or its tests. The 9.5.9 pin was run live end to end; the result is in `docs/evidence/multi-version-9.5.9-9.6.0.md`. `kibana.SUPPORTED_VERSIONS` names the new pin from the next release on.
+- **The supported Kibana 9.5 pin moves to 9.5.9, the latest patch on that line; 9.6 stays at 9.6.0.** The set of lines and the client's API are unchanged, and the move needed no change to the client or its tests. The 9.5.9 pin was run live end to end; the result is in `docs/evidence/multi-version-9.5.9-9.6.0.md`. `kibana.SUPPORTED_VERSIONS` names the new pin.
 - **The independent review posts one fixed comment.** A CLEAR review posts only the `Checked:` line and its marker, and `scripts/checks/review-comment.py` checks that exact text before posting; findings go to the author. The `Independent review` check also requires its marker to be alone on the comment's last line. See AGENTS.md, merge gate step 4.
 - **`make check` and the unit tests now need `jq`.** The unit tests run the script of the `Independent review` check of `ci.yml`, which uses `jq`; `CONTRIBUTING.md` lists it as a prerequisite.
 - **The docs now say the Dashboards and Visualizations HTTP APIs are generally available.** Kibana's 9.5.8 and 9.6.0 OpenAPI specs mark all ten endpoints "Generally available; added in 9.5.0"; the README, user guide, API reference, quickstart, examples and docstrings still called them a 9.4 technical preview. The README's maturity footnotes now describe Kibana 9.6 (privileged-user monitoring is deprecated there; Agent Builder skills, plugins and consumption are experimental). The `visualizations.get_all()` notes on `fields` and `search_fields` are re-measured: both still return 500 on 9.5.8 and 9.6.0 whenever the search matches a visualization. The `streams` docstrings now say the Streams APIs are experimental (the 9.5.8 and 9.6.0 specs mark every route so), and `export_content()` and `import_content()` say that content packs need the advanced setting `observability:streamsEnableContentPacks`. The Streams API reference and user guide now name both Streams settings and the Enterprise license that significant events need on 9.5. The last "technical preview in 9.4" notes (cases, entity analytics watchlists, Fleet agents and cloud connectors, Logstash, Observability AI Assistant, short URLs, features) now give the maturity the 9.5.8 and 9.6.0 specs state: technical preview, or experimental for Fleet rollback, cloud connectors and the Agent Builder consumption and attachment-origin methods. The five significant-events query methods say they are experimental and deprecated in 9.5 and removed in 9.6; `generate_significant_events()` and `preview_significant_events()` say they are 9.4 only.
@@ -1451,7 +1453,8 @@ Initial release of kibana-py, a Python client library for the Kibana REST API.
 
 ---
 
-[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/pedro-angel/kibana-py/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.11.0
 [0.10.1]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.10.1
 [0.10.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.10.0
 [0.9.0]: https://github.com/pedro-angel/kibana-py/releases/tag/v0.9.0
