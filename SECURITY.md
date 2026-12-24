@@ -4,8 +4,8 @@
 
 | Version | Supported          |
 |---------|--------------------|
-| 0.10.x  | ✅ Current          |
-| < 0.10  | ❌                  |
+| 0.11.x  | ✅ Current          |
+| < 0.11  | ❌                  |
 
 Security fixes are released from `main` in the next release of the latest minor line;
 earlier lines do not get backports. Upgrade to the latest release to receive fixes.
