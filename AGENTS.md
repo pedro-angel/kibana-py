@@ -87,10 +87,12 @@ instead.
      its last line before the footer Claude Code adds, the marker
      `<!-- independent-review: CLEAR <full head sha> -->`. Before posting, the session runs
      `python3 scripts/checks/review-comment.py <comment> <changed files> <diff>` from the
-     `main` checkout. It fails when the comment names a file outside the list of changed
-     files, or holds the value of an environment variable whose name contains `TOKEN`,
-     `KEY`, `SECRET` or `HEADERS` (it prints only the variable's name). The session also
-     checks that every quote comes from the diff. If either check fails, it posts nothing
+     `main` checkout, with the list from `git diff --name-only` and the diff against `main`.
+     It fails when the comment names a file the change does not touch (any path-like word
+     except API paths and media types counts; reword a phrase such as "and/or"), or holds a
+     value of an environment variable whose name contains `TOKEN`, `KEY`, `SECRET`,
+     `HEADERS`, `PASSWORD`, `PASSWD`, `CREDENTIAL` or `AUTH` (it prints only the variable's
+     name). The session also checks that every quote comes from the diff. If either check fails, it posts nothing
      and reports to the author. Once that commit's CI run has
      ended (failed jobs can be re-run only then), it re-runs the run's failed jobs; re-running
      `review-gate` alone also re-runs `ci`. On BLOCKING it posts nothing on the PR

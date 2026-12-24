@@ -23,9 +23,17 @@ _DIFF = (
 )
 
 
-def _run(tmp_path: Path, findings: str, extra_env: dict[str, str] | None = None):
-    body = f"{_CHECKED}\n\n{findings}\n\n<!-- independent-review: CLEAR {_HEAD} -->{_FOOTER}"
-    files = {"comment.md": body, "changed.txt": _CHANGED, "diff.patch": _DIFF}
+def _run(
+    tmp_path: Path,
+    findings: str,
+    extra_env: dict[str, str] | None = None,
+    *,
+    checked: str = _CHECKED,
+    changed: str = _CHANGED,
+    diff: str = _DIFF,
+):
+    body = f"{checked}\n\n{findings}\n\n<!-- independent-review: CLEAR {_HEAD} -->{_FOOTER}"
+    files = {"comment.md": body, "changed.txt": changed, "diff.patch": diff}
     for name, text in files.items():
         (tmp_path / name).write_text(text, encoding="utf-8")
     env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG")}
@@ -120,3 +128,82 @@ def test_skips_a_short_pair_value_by_name(tmp_path):
     assert done.returncode == 0, done.stdout
     assert "SKIP: $OTEL_EXPORTER_OTLP_HEADERS" in done.stdout
     assert "zq7" not in done.stdout + done.stderr
+
+
+def test_api_paths_are_not_files(tmp_path):
+    findings = (
+        "- 🟡 `ci.yml` — GET /api/status, POST `/api/fleet/agents`, /internal/x, /s/sp/api/y, "
+        "`accept: application/json` or text/plain"
+    )
+    done = _run(tmp_path, findings)
+    assert done.returncode == 0, done.stdout
+
+
+def test_every_path_like_word_outside_the_change_fails(tmp_path):
+    words = [
+        "~/.netrc",
+        "/root",
+        "../../etc/passwd",
+        "$HOME/.ssh/id_rsa",
+        "Makefile",
+        "elastic-start-local/.env",
+        "kibana/py.typed",
+        "/api/../../etc/passwd",
+        "and/or",
+        ".env",
+    ]
+    for n, word in enumerate(words):
+        done = _run(tmp_path, f"- 🟣 see {word}.", {})
+        assert done.returncode == 1, word
+        assert f"names {word}," in done.stdout, (word, done.stdout)
+
+
+def test_directories_and_name_status_lists_of_the_change_pass(tmp_path):
+    changed = "M\t.github/workflows/ci.yml\nR100\tkibana/a.py\tkibana/b.py\n"
+    findings = "- 🟣 `kibana/` and `.github/workflows/`, kibana/a.py:3 and b.py"
+    done = _run(tmp_path, findings, changed=changed, diff="")
+    assert done.returncode == 0, done.stdout
+
+
+def test_paths_come_only_from_the_list_and_diff_git_headers(tmp_path):
+    diff = (
+        "diff --git a/kibana/client.py b/kibana/client.py\n--- a/kibana/client.py\n"
+        "+++ b/kibana/client.py\n@@ -1 +1 @@\n---- a/etc/shadow.txt\n++++ b/etc/shadow.txt\n"
+        "+rename from etc/hosts.txt\n"
+    )
+    for word in ("etc/shadow.txt", "etc/hosts.txt"):
+        done = _run(tmp_path, f"- 🟣 {word}", changed="", diff=diff)
+        assert done.returncode == 1, word
+
+
+def test_the_checked_line_may_be_quoted(tmp_path):
+    quoted = (
+        "> Checked: the diff against `main`, every changed file in full with its callers and\n"
+        "> tests, and every check in `REVIEW.md`, read from `main`."
+    )
+    done = _run(tmp_path, "Findings: none", checked=quoted)
+    assert done.returncode == 0, done.stdout
+
+
+def test_password_credential_and_auth_variables_are_compared(tmp_path):
+    secret = "pw-0123456789"
+    for name in ("ES_LOCAL_PASSWORD", "SOME_PASSWD", "A_CREDENTIALS", "MY_AUTH"):
+        done = _run(tmp_path, f"- 🟣 `ci.yml` — {secret}", {name: secret})
+        assert done.returncode == 1, name
+        assert secret not in done.stdout + done.stderr
+
+
+def test_each_word_of_a_header_value_is_compared(tmp_path):
+    env = {"OTEL_EXPORTER_OTLP_HEADERS": "Authorization=Bearer tok-0123456789"}
+    done = _run(tmp_path, "- 🟣 `ci.yml` — tok-0123456789", env)
+    assert done.returncode == 1
+    assert "tok-0123456789" not in done.stdout + done.stderr
+
+
+def test_base64_padding_is_not_a_short_pair(tmp_path):
+    env = {"SOME_TOKEN": "YWJjZGVmZ2hpams=="}
+    done = _run(tmp_path, "- 🟣 `ci.yml` — plain", env)
+    assert done.returncode == 0, done.stdout
+    assert "SKIP" not in done.stdout
+    leaked = _run(tmp_path, "- 🟣 `ci.yml` — YWJjZGVmZ2hpams==", env)
+    assert leaked.returncode == 1
