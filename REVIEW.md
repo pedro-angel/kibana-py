@@ -85,9 +85,8 @@ most. If nothing survives verification, say so plainly: an empty review is a val
 - **Security issues go where they live.** A weakness in the released package goes through
   private vulnerability reporting and a draft security advisory, not a public PR; a weakness
   in CI, workflows or process gets an ordinary PR with neutral text (`AGENTS.md`, "Public
-  text and security issues"). A finding about a weakness that is still open, or about who can
-  reach a secret, is marked `(not public)`, and a public summary leaves it out entirely: no
-  file, severity, count or note.
+  text and security issues"). Findings never go in the public review comment, which is only
+  the fixed `Checked:` line and the marker (`AGENTS.md`, merge gate step 4).
 - **Workflows.** A change to `.github/workflows/` keeps the required check name stable (the
   `main` ruleset requires `ci` by name), keeps `cancel-in-progress` off on `main`, and gives jobs
   the narrowest `permissions`.

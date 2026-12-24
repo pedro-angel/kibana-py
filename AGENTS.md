@@ -73,32 +73,25 @@ instead.
      the reviewer as a subagent whose instructions are `main`'s
      `.claude/agents/pr-reviewer.md` and whose tools are Read, Grep and Glob only, and gives it
      only the PR number, the head commit and those paths. The subagent reads only the
-     `main` checkout, the export and the change files, and the check before posting keeps
-     any other file out of the comment. No code from the pull request runs
+     `main` checkout, the export and the change files. No code from the pull request runs
      in the review; CI's other jobs run the tests. The rules come from `main`, never from the
      PR, so a PR that changes them is judged by the old ones.
-   - On a CLEAR, the review session posts one PR comment: this `Checked:` line, word for word
-     in every summary, so the summary never shows whether a finding was left out:
+   - On a CLEAR, the review session posts one PR comment, the same for every review: this
+     `Checked:` line, a blank line, and the marker
+     `<!-- independent-review: CLEAR <full head sha> -->`.
 
      > Checked: the diff against `main`, every changed file in full with its callers and
      > tests, and every check in `REVIEW.md`, read from `main`.
 
-     then the 🟡 and 🟣 findings that may be public (see "Public text" below), and, alone on
-     its last line before the footer Claude Code adds, the marker
-     `<!-- independent-review: CLEAR <full head sha> -->`. Before posting, the session runs
-     `python3 scripts/checks/review-comment.py <comment> <changed files> <diff>` from the
-     `main` checkout, with the list from `git diff --name-only` and the diff against `main`.
-     It fails when the comment names a file the change does not touch (any path-like word
-     except API paths and media types counts; reword a phrase such as "and/or"), or holds a
-     value of an environment variable whose name contains `TOKEN`, `KEY`, `SECRET`,
-     `HEADERS`, `PASSWORD`, `PASSWD`, `CREDENTIAL` or `AUTH` (it prints only the variable's
-     name). The session also checks that every quote comes from the diff. If either check fails, it posts nothing
-     and reports to the author. Once that commit's CI run has
+     Findings never go in this comment. Before posting, the session runs
+     `python3 scripts/checks/review-comment.py <comment> <full head sha>` from the `main`
+     checkout, which passes only when the comment is exactly that text; if it fails, the
+     session posts nothing and reports to the author. Claude Code adds its footer after
+     the marker when it posts. Once that commit's CI run has
      ended (failed jobs can be re-run only then), it re-runs the run's failed jobs; re-running
      `review-gate` alone also re-runs `ci`. On BLOCKING it posts nothing on the PR
      and reports the findings to the author. In both cases it sends its full report
-     privately to the author of the change, so no finding left out of the public comment is
-     lost. If an earlier review of the same head left a
+     privately to the author of the change. If an earlier review of the same head left a
      CLEAR comment, a later BLOCKING review deletes that comment, or edits its marker out,
      and then re-runs that head's `review-gate` job
      (`POST repos/<owner>/<repo>/actions/jobs/<job id>/rerun`, which also re-runs `ci`), because a
@@ -112,7 +105,8 @@ instead.
    - Only the review session writes the marker. The author of a change never writes it, never
      edits a comment to add it, and never quotes it.
    - Fix every 🔴; fix or answer each 🟡; send each 🟣 to the backlog. Put what you did about
-     the findings in the verdict comment of step 3.
+     the findings in the verdict comment of step 3, following "Public text" below: a finding
+     about an open weakness stays out of it.
    - The review rules are `REVIEW.md`, this file's merge gate, `.claude/agents/pr-reviewer.md`,
      and the review's parts of `.github/workflows/ci.yml`: the workflow-level keys (`on`,
      `env`, `defaults`, `permissions`, `concurrency`), the `review-gate` job and the `ci` job.
@@ -152,9 +146,10 @@ Security issues are handled by where they live:
   before the maintainer merges it.
 - **In CI, workflows or the development process:** an ordinary pull request through this
   merge gate, with neutral text, for example "the release workflow pins the version of its build tools".
-- A public review summary leaves out any finding about an open weakness entirely: no file,
-  severity, count or note that something was left out. While such a finding blocks a
-  commit, nothing public is posted about the review of that commit.
+- The public review comment holds no findings (merge gate, step 4). A merge-gate verdict
+  leaves out any finding about an open weakness entirely: no file, severity, count or note
+  that something was left out. While such a finding blocks a commit, nothing public is
+  posted about the review of that commit.
 
 ## Changes
 
