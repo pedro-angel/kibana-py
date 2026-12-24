@@ -84,6 +84,16 @@ def test_ignores_empty_short_and_other_variables(tmp_path):
     assert done.returncode == 0, done.stdout
 
 
+def test_names_skipped_short_variables_but_never_their_values(tmp_path):
+    env = {"SOME_KEYS_FLAG": "zq7", "OTHER_TOKEN": "", "PLAIN": "x9"}
+    done = _run(tmp_path, "- 🟣 `ci.yml` — zq7", env)
+    assert done.returncode == 0, done.stdout
+    assert "SKIP: $SOME_KEYS_FLAG" in done.stdout
+    assert "OTHER_TOKEN" not in done.stdout
+    assert "PLAIN" not in done.stdout
+    assert "zq7" not in done.stdout + done.stderr
+
+
 def test_needs_three_files(tmp_path):
     done = subprocess.run(
         [sys.executable, str(_SCRIPT)], capture_output=True, text=True, check=False

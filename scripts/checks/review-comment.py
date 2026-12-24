@@ -15,7 +15,8 @@ path per line) and ``DIFF`` the diff of the head against ``main``. The check fai
   with ``/ci.yml``. An absolute or ``~/`` path always counts as a file. The fixed
   ``Checked:`` line, links and the CLEAR marker are not checked;
 - the comment contains the value of any environment variable whose name contains
-  ``TOKEN``, ``KEY``, ``SECRET`` or ``HEADERS`` and whose value is at least 8 characters. Only the variable's name is
+  ``TOKEN``, ``KEY``, ``SECRET`` or ``HEADERS`` and whose value is at least 8 characters.
+  The names of such variables with a shorter, non-empty value are listed as skipped. Only the variable's name is
   printed, never its value.
 
 AGENTS.md (merge gate, step 4) runs it; a failure means nothing is posted.
@@ -68,14 +69,25 @@ def unknown_files(comment: str, changed: str, diff: str) -> list[str]:
     return sorted(p for p in named_files(comment) if not known(p, allowed))
 
 
+def secret_like(name: str) -> bool:
+    return any(part in name.upper() for part in SECRET_NAME_PARTS)
+
+
+def too_short(environ: dict[str, str]) -> list[str]:
+    """Names of secret-like variables with a value too short to compare (never the value)."""
+    return sorted(
+        n
+        for n, v in environ.items()
+        if secret_like(n) and 0 < len(v) < MIN_SECRET_LENGTH
+    )
+
+
 def leaked_variables(comment: str, environ: dict[str, str]) -> list[str]:
     """Names of secret-like variables whose non-empty value occurs in the comment."""
     return sorted(
         name
         for name, value in environ.items()
-        if len(value) >= MIN_SECRET_LENGTH
-        and any(part in name.upper() for part in SECRET_NAME_PARTS)
-        and value in comment
+        if len(value) >= MIN_SECRET_LENGTH and secret_like(name) and value in comment
     )
 
 
@@ -89,6 +101,10 @@ def main(argv: list[str]) -> int:
     for path in unknown_files(comment, changed, diff):
         print(f"FAIL: the comment names {path}, which this change does not touch")
         failed = True
+    for name in too_short(dict(os.environ)):
+        print(
+            f"SKIP: ${name} is shorter than {MIN_SECRET_LENGTH} characters, not compared"
+        )
     for name in leaked_variables(comment, dict(os.environ)):
         print(f"FAIL: the comment contains the value of ${name}")
         failed = True
