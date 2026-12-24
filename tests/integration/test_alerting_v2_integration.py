@@ -192,6 +192,23 @@ class TestRules:
         finally:
             _delete_rule(v2, rule_id)
 
+    def test_an_empty_update_is_refused_before_it_writes(self, v2, tag):
+        """Kibana accepts an empty PATCH and bumps the version; the client does not
+        send it. The raw request pins the server behavior the refusal rests on."""
+        rule_id = v2.create_rule(**_rule_args(tag, "empty")).body["id"]
+        try:
+            before = v2.get_rule(id=rule_id).body["version"]
+            with pytest.raises(ValueError, match="Nothing to update"):
+                v2.update_rule(id=rule_id)
+            assert v2.get_rule(id=rule_id).body["version"] == before
+
+            raw = v2.perform_request(
+                "PATCH", f"/api/alerting/v2/rules/{rule_id}", body={}
+            )
+            assert raw.body["version"] == before + 1
+        finally:
+            _delete_rule(v2, rule_id)
+
     def test_put_rule_with_a_chosen_id(self, v2, tag):
         rule_id = f"{tag}-put"
         try:

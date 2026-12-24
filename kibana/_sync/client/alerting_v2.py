@@ -45,6 +45,19 @@ def _apply_clear(
         body[field] = None
 
 
+def _require_change(body: dict[str, Any]) -> None:
+    """Refuse a partial update that names no field.
+
+    Kibana 9.6.0 answers 200 to an empty PATCH body and writes the object anyway:
+    ``updated_at`` moves, and so does a rule's ``version``, with nothing changed.
+    """
+    if not body:
+        raise ValueError(
+            "Nothing to update: pass at least one field to change, or name one in "
+            "'clear'"
+        )
+
+
 class AlertingV2Client(NamespaceClient):
     """Client for the Kibana Alerting v2 API.
 
@@ -495,8 +508,9 @@ class AlertingV2Client(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
-            ValueError: If a required parameter is empty, or ``clear`` names a
-                field that cannot be cleared or that is also given a value.
+            ValueError: If a required parameter is empty, no field is given to
+                change or clear, or ``clear`` names a field that cannot be
+                cleared or that is also given a value.
             TypeError: If ``clear`` is a string rather than a list.
             ConflictError: If the change conflicts with the current state
                 (HTTP 409).
@@ -531,6 +545,7 @@ class AlertingV2Client(NamespaceClient):
         if time_field is not None:
             body["time_field"] = time_field
         _apply_clear(body, clear, _RULE_CLEARABLE)
+        _require_change(body)
         path = self._build_space_path(
             f"/api/alerting/v2/rules/{_quote(id)}", space_id, validate_spaces
         )
@@ -1698,8 +1713,9 @@ class AlertingV2Client(NamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
-            ValueError: If a required parameter is empty, or ``clear`` names a
-                field that cannot be cleared or that is also given a value.
+            ValueError: If a required parameter is empty, no field is given to
+                change or clear, or ``clear`` names a field that cannot be
+                cleared or that is also given a value.
             TypeError: If ``clear`` is a string rather than a list.
             ConflictError: If the change conflicts with the current state
                 (HTTP 409).
@@ -1728,6 +1744,7 @@ class AlertingV2Client(NamespaceClient):
         if throttle is not None:
             body["throttle"] = throttle
         _apply_clear(body, clear, _ACTION_POLICY_CLEARABLE)
+        _require_change(body)
         path = self._build_space_path(
             f"/api/alerting/v2/action_policies/{_quote(id)}", space_id, validate_spaces
         )

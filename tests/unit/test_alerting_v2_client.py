@@ -161,7 +161,7 @@ CASES = [
             "time_field": "v",
         },
         None,
-        {"id": "id 1/x"},
+        {"id": "id 1/x", "schedule": {"every": "1m"}},
         "alerting_v2",
     ),
     (
@@ -439,7 +439,7 @@ CASES = [
             "throttle": {"k": "v"},
         },
         None,
-        {"id": "id 1/x"},
+        {"id": "id 1/x", "name": "v"},
         "alerting_v2",
     ),
     (
@@ -958,3 +958,13 @@ def test_clear_accepts_a_field_listed_twice(client, mock_transport):
     client.alerting_v2.update_rule(id="r1", clear=["grouping", "grouping"])
     body = mock_transport.perform_request.call_args[1]["body"]
     assert body == {"grouping": None}
+
+
+# Kibana 9.6.0 answers 200 to an empty PATCH body and still moves the object's
+# ``updated_at`` (and a rule's ``version``), so the client refuses to send one.
+@pytest.mark.parametrize("name", ["update_rule", "update_action_policy"])
+@pytest.mark.parametrize("kwargs", [{}, {"clear": []}], ids=["none", "empty-clear"])
+def test_update_refuses_an_empty_change(client, mock_transport, name, kwargs):
+    with pytest.raises(ValueError, match="Nothing to update"):
+        getattr(client.alerting_v2, name)(id="r1", **kwargs)
+    assert _api_calls(mock_transport) == []
