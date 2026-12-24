@@ -192,3 +192,9 @@ def test_review_gate_fails_on_text_between_the_marker_and_the_footer(tmp_path):
 def test_review_gate_removes_the_footer_only_once(tmp_path):
     body = f"{_MARKER}{_FOOTER}{_FOOTER}"
     assert _refused(_gate(tmp_path, [[_comment(body)]]))
+
+
+def test_review_gate_fails_on_text_before_the_marker_on_its_line(tmp_path):
+    same_line = f"Checked: ...\n\nNot clear yet: {_MARKER}"
+    assert _refused(_gate(tmp_path / "a", [[_comment(same_line)]]))
+    assert _refused(_gate(tmp_path / "b", [[_comment(f"{same_line}\n{_FOOTER}")]]))
