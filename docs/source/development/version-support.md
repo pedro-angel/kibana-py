@@ -128,12 +128,9 @@ Step by step:
    matching mechanism. The design rationale for each is in
    `docs/superpowers/specs/2026-08-21-multi-version-support-design.md`.
 5. **Declare** the new set in `SUPPORTED_VERSIONS`, with a `SUPPORT_DECISIONS` row for
-   every line, and append a new line to `TESTED_LINES`.
+   every line. When a line joins, append it to `TESTED_LINES`.
 6. **Run `make versions`** and fix each mirror it names. The CI matrixes need no edit.
-7. **Battle-test the pins** by running the integration suite live, and commit the evidence
-   file under `docs/evidence/`. When a new line joins, run every pin of the new set. When
-   only a patch moves, run each pin that moved, and say in the file that the other pin did
-   not move. The release gate runs every pin before anything is published.
+7. **Battle-test both pins** and commit the evidence file under `docs/evidence/`.
 8. **`make dod`** must report GO before the change is claimed done.
 
 ### Moving a patch forward within a supported line

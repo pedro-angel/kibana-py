@@ -10,9 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **`alerting_v2.update_rule()` and `update_action_policy()` refuse an update with nothing in it.** Calling either with only an `id` now raises `ValueError` before anything is sent. Kibana 9.6.0 answers 200 to an empty update and writes the object anyway: `updated_at` moves, and a rule's `version` goes up by one, with nothing changed. Pass at least one field, or name one in `clear`.
-
 - **`KibanaVersionError.available_on` keeps naming a Kibana line after the client stops supporting it.** Every line the client has been tested on is now recorded in `TESTED_LINES` in `kibana/_compat.py`. Before, a dropped line was named only while some `CAPABILITIES` row started or ended at it. No answer changes for the lines tested so far.
+
+### Deprecated
+
+- **`alerting_v2.update_rule()` and `update_action_policy()` without a field to change or clear.** Such a call now emits a `DeprecationWarning`; it is still sent, and a later release will raise `ValueError` instead. Kibana 9.6.0 answers 200 to an empty update and writes the object anyway: `updated_at` moves, and a rule's `version` goes up by one, with nothing changed. Pass at least one field, or name one in `clear`.
 
 ### Fixed
 

@@ -296,7 +296,7 @@ def capability_lines(capability: str) -> tuple[str, ...]:
     """
     bounds = CAPABILITIES.get(capability)
     if bounds is None:
-        return supported_lines()
+        return tuple(reversed(supported_lines()))
     return tuple(line for line in TESTED_LINES if _in_range(line, bounds))
 
 

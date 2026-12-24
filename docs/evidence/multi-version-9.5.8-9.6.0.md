@@ -52,3 +52,15 @@ The 69 skips are the expected set for a 9.5 server on a cloud session:
   (`test_agent_builder_integration.py:492`).
 
 Headroom with the 9.5.8 stack running the suite: 5 GiB RAM used of 15, 51 GiB disk free.
+
+## Both pins, from the 0.10.1 release gate
+
+Added 2026-12-24. The run above covers only the pin that moved. The
+[release run of 0.10.1](https://github.com/pedro-angel/kibana-py/actions/runs/50455823938)
+(2026-12-19), the first release with this pin, ran the same selection
+(`make test-integration-ci`) against both, on GitHub's runners:
+
+| Pin | Passed | Failed | Errors | Skipped | Wall |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| 9.6.0 | 836 | 0 | 0 | 14 | 24m24s |
+| 9.5.8 | 794 | 0 | 0 | 56 | 22m26s |

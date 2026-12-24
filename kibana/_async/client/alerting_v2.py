@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 from elastic_transport import ObjectApiResponse
 
 from kibana._async.client.utils import AsyncNamespaceClient, _quote
+from kibana._utils import warn_deprecated
 
 if TYPE_CHECKING:
     from kibana._async.client import AsyncKibana
@@ -45,16 +46,25 @@ def _apply_clear(
         body[field] = None
 
 
-def _require_change(body: dict[str, Any]) -> None:
-    """Refuse a partial update that names no field.
+def _warn_empty_update(method: str, body: dict[str, Any]) -> None:
+    """Warn that an update names no field, which a later release will refuse.
 
     Kibana 9.6.0 answers 200 to an empty PATCH body and writes the object anyway:
     ``updated_at`` moves, and so does a rule's ``version``, with nothing changed.
+    Only a call that passes no field at all is meant. An empty value such as
+    ``metadata={}`` is sent as given, because what ``{}`` means differs by field
+    (Kibana accepts it for some and answers 400 for others).
+
+    ``stacklevel=4`` names the caller's line: frame 1 is :func:`warn_deprecated`,
+    frame 2 this function, frame 3 the client method, frame 4 the caller.
     """
     if not body:
-        raise ValueError(
-            "Nothing to update: pass at least one field to change, or name one in "
-            "'clear'"
+        warn_deprecated(
+            f"alerting_v2.{method}() without a field to change or clear is "
+            "deprecated and will raise ValueError in a future release of kibana-py. "
+            "Kibana accepts the empty update and rewrites the object with nothing "
+            "changed.",
+            stacklevel=4,
         )
 
 
@@ -459,6 +469,9 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         ``PATCH /api/alerting/v2/rules/{id}``
 
         Only the fields you pass change; a field left as ``None`` is not sent.
+        Passing no field at all is deprecated: it still sends the update, which
+        rewrites the object with nothing changed, and a later release will
+        refuse it.
         To clear ``artifacts``, ``grouping``, ``no_data``, ``recovery`` or
         ``state_transition``, name it in ``clear``: it is sent as JSON
         ``null``. An ``alert`` rule must keep ``recovery`` and ``no_data``
@@ -504,9 +517,8 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
-            ValueError: If a required parameter is empty, no field is given to
-                change or clear, or ``clear`` names a field that cannot be
-                cleared or that is also given a value.
+            ValueError: If a required parameter is empty, or ``clear`` names a
+                field that cannot be cleared or that is also given a value.
             TypeError: If ``clear`` is a string rather than a list.
             ConflictError: If the change conflicts with the current state
                 (HTTP 409).
@@ -541,7 +553,7 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         if time_field is not None:
             body["time_field"] = time_field
         _apply_clear(body, clear, _RULE_CLEARABLE)
-        _require_change(body)
+        _warn_empty_update("update_rule", body)
         await self._maybe_validate_space(space_id, validate_spaces)
         path = self._build_space_path(f"/api/alerting/v2/rules/{_quote(id)}", space_id)
         return await self.perform_request(
@@ -1678,6 +1690,9 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         ``PATCH /api/alerting/v2/action_policies/{id}``
 
         Only the fields you pass change; a field left as ``None`` is not sent.
+        Passing no field at all is deprecated: it still sends the update, which
+        rewrites the object with nothing changed, and a later release will
+        refuse it.
         To clear ``description``, ``grouping``, ``matcher`` or ``throttle``,
         name it in ``clear``: it is sent as JSON ``null``.
 
@@ -1711,9 +1726,8 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         Raises:
             KibanaVersionError: If the connected Kibana is a supported line
                 without this API (it was added in Kibana 9.6).
-            ValueError: If a required parameter is empty, no field is given to
-                change or clear, or ``clear`` names a field that cannot be
-                cleared or that is also given a value.
+            ValueError: If a required parameter is empty, or ``clear`` names a
+                field that cannot be cleared or that is also given a value.
             TypeError: If ``clear`` is a string rather than a list.
             ConflictError: If the change conflicts with the current state
                 (HTTP 409).
@@ -1742,7 +1756,7 @@ class AsyncAlertingV2Client(AsyncNamespaceClient):
         if throttle is not None:
             body["throttle"] = throttle
         _apply_clear(body, clear, _ACTION_POLICY_CLEARABLE)
-        _require_change(body)
+        _warn_empty_update("update_action_policy", body)
         await self._maybe_validate_space(space_id, validate_spaces)
         path = self._build_space_path(
             f"/api/alerting/v2/action_policies/{_quote(id)}", space_id

@@ -50,3 +50,15 @@ The 70 skips are the expected set for a 9.5 server on a cloud session:
   `test_streams_integration.py:332`; Elasticsearch answers `Failed to load package metadata`);
 - 1 agent-builder test whose technical-preview plugins API is feature-flag gated
   (`test_agent_builder_integration.py:492`).
+
+## Both pins, from the 0.11.0 release gate
+
+Added 2026-12-24. The run above covers only the pin that moved. The
+[release run of 0.11.0](https://github.com/pedro-angel/kibana-py/actions/runs/51681775674)
+(2026-12-24), the first release with this pin, ran the same selection
+(`make test-integration-ci`) against both, on GitHub's runners:
+
+| Pin | Passed | Failed | Errors | Skipped | Wall |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| 9.6.0 | 895 | 0 | 0 | 14 | 28m41s |
+| 9.5.9 | 852 | 0 | 0 | 57 | 27m27s |
