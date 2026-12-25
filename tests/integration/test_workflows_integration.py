@@ -361,6 +361,28 @@ class TestWorkflowsExecutionIntegration:
         response = kibana_client.workflows.cancel_all_executions(workflow_id=workflow)
         assert response.meta.status == 200
 
+    def test_force_delete_refused_while_running(self, kibana_client, workflow):
+        """``force`` makes a deletion permanent; it does not override a running one."""
+        kibana_client.workflows.update(
+            id=workflow,
+            yaml=f"""name: {workflow}
+enabled: true
+triggers:
+  - type: manual
+steps:
+  - name: wait_step
+    type: wait
+    with:
+      duration: "10s"
+""",
+        )
+        kibana_client.workflows.run(id=workflow, inputs={})
+
+        with pytest.raises(ConflictError, match="running executions"):
+            kibana_client.workflows.delete(id=workflow, force=True)
+        with pytest.raises(ConflictError, match="running executions"):
+            kibana_client.workflows.bulk_delete(ids=[workflow], force=True)
+
     def test_resume_completed_execution_conflicts(self, kibana_client, workflow):
         """Resuming an execution that is not waiting_for_input raises 409."""
         run = kibana_client.workflows.run(id=workflow, inputs={}).body

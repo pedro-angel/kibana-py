@@ -25,6 +25,10 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 - **The workflows integration test no longer fails when Kibana writes an execution's log in batches.** `test_run_and_read_execution` stopped waiting at the first log entry, which could arrive before the workflow's own message. It now waits for that message. Dev-facing only.
 
+- **`examples/workflows_management.py` no longer fails when it cleans up.** Kibana 9.6.0 refuses to force-delete a workflow (409) for up to about a second after it reports the run completed, and the example deleted at once. It now retries, and waits for the workflow's own log message before it prints the log.
+
+- **The docstrings of `workflows.delete()` and `bulk_delete()` say what `force` does.** They said it deletes a workflow that has running executions. It makes the deletion permanent, and Kibana 9.6.0 then answers 409 (`ConflictError`) while an execution is running; without `force`, it accepts the soft delete.
+
 ## [0.11.0] - 2026-12-24
 
 ### Added
