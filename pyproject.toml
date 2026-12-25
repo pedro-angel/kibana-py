@@ -126,6 +126,7 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 markers = [
     "benchmark: performance and resource usage benchmarks (deselect with '-m \"not benchmark\"')",
+    "ipv6: needs IPv6 on the host and fails without it; `make test`, the nox matrix and `make dod` deselect it (-m \"not ipv6\"), CI's unit jobs run it on every PR, and the release steps run it on a machine with IPv6",
     "flaky: reserved for a known-flaky/context-dependent test in CI (measured); deselect with '-m \"not flaky\"' (the release gate does). Plain deselection marker, NOT auto-retried. Quarantine is currently empty; last used for #53 (closed).",
 ]
 
