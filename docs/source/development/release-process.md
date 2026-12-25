@@ -126,7 +126,7 @@ A PyPI/TestPyPI **API token** is needed *only* for the optional manual dry-run
 
 - [ ] `make check` passes (hooks, lint, dependency audit, SAST, unit tests, docs)
 - [ ] `make test-python-matrix` passes (multi-Python unit matrix via nox; fails closed if any supported interpreter is missing — install them via pyenv)
-- [ ] The unit suite passes with 0 skipped at the release commit on a host with IPv6 (`make test`); hosts without IPv6, such as cloud sessions, skip the IPv6 tests
+- [ ] The whole unit suite, the `ipv6` tests included, passes with 0 failed and 0 skipped at the release commit on a machine with IPv6 (`make setup`, then `.venv/bin/pytest tests/unit/`). `make test` and `make dod` leave the `ipv6` tests out, because cloud sessions have no IPv6; CI runs them on every PR
 - [ ] `make test-integration` passes locally against a live stack — recommended for fast feedback before tagging; the tagged release also runs it as a **required gate** in CI (the `integration` job — see [How a release runs](#how-a-release-runs)), so a failure there blocks publish even if this local step is skipped
 - [ ] Documentation builds clean: `make docs` (already covered by `make check`) (HTML with `-W` + linkcheck, matching RTD's `fail_on_warning`)
 - [ ] Version bumped in `kibana/_version.py`

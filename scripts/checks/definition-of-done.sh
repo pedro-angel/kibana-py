@@ -3,7 +3,13 @@
 # dod.config. The author (human or agent) never self-certifies "done" — this script
 # does. Run it before claiming completion and ALWAYS before a release.
 # Verdicts: GO (exit 0), NO-GO (1), BLOCKED (3: nothing failed, but something could
-# not be certified on this host -- see run_suite). Only GO certifies.
+# not be certified on this host -- see run_suite). Only GO certifies. A GO is recorded
+# for the commit the checks started at (scripts/independent-review.sh record-go), which
+# the push of that commit to an open PR requires. The fast checks (every criterion that
+# needs no live service) run first; when one fails the run stops before the stack suites,
+# and when all pass a quick GO is recorded (record-quick-go), which is enough to hand the
+# commit over to the independent review while the stack suites run. Both are recorded
+# only for a run of the full dod.config, never for a subset.
 #
 # Each criterion delegates to its make leaf, so the command strings live exactly
 # once, in the Makefile recipes (this repo's leaves use $(VENV_BIN) variables, which
@@ -15,8 +21,12 @@
 # available. CI runs the fast criteria on every PR; this gate is the superset a
 # human runs where the infrastructure lives.
 #
-# Portable POSIX sh; zero deps beyond make and the project venv. `gh` is optional: it
-# only lets CI evidence certify a criterion this host had to report as BLOCKED.
+# Not part of the GO: the unit tests marked `ipv6`, which need IPv6 on the host (cloud
+# sessions have none). `make test` leaves them out; CI's unit jobs run them on every PR,
+# and the release steps on a machine with IPv6.
+#
+# Portable POSIX sh; zero deps beyond make, the project venv and git. Recording the GO
+# runs scripts/independent-review.sh, which needs bash.
 # Concept adapted from cmanaha/extended-superpowers (MIT).
 set -u
 # The criteria delegate to child `make` invocations: a leaked MAKEFLAGS from a
@@ -24,11 +34,13 @@ set -u
 # recipe errors and flip the gate to a false GO — demonstrated, so cleared.
 unset MAKEFLAGS MFLAGS
 cd "$(git rev-parse --show-toplevel)" || exit 2
+# The commit the checks run on, read before the first one: the GO is recorded for it, and
+# record-go refuses when HEAD moved or the tree changed during the run.
+dod_head=$(git rev-parse HEAD) || exit 2
 
-# --fail-fast stops at the first failing criterion. It is opt-in, and deliberately
-# NOT the default: a release claim wants the whole picture, and "the first thing that
-# broke" hides the rest. It is for the loop before that -- a formatting slip should
-# not cost the suites' runtime to discover.
+# --fail-fast stops at the first failing criterion. It is opt-in: without it every fast
+# criterion still runs, so one report lists all their failures, and the stack suites
+# run only when they all passed.
 fail_fast=no
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -91,63 +103,22 @@ run() {
 #
 # BLOCKED is the third outcome: the criterion could not be certified on THIS host
 # because a capability it needs is missing, not because the code failed. It is
-# never a GO -- the verdict is BLOCKED (exit 3) unless something certifies the
-# criterion elsewhere -- but it is not a NO-GO either, so a sandbox that lacks a
-# capability (cloud sessions have no IPv6 at all) still gets a usable verdict
-# instead of one everybody learns to ignore. Three things block:
+# never a GO -- the verdict is BLOCKED (exit 3), and nothing certifies the criterion
+# from elsewhere -- but it is not a NO-GO either, so a host that lacks a capability
+# still gets a usable verdict instead of one everybody learns to ignore. Three things block:
 #   - every skip in a no-skip suite is a declared capability skip: its reason
 #     starts "capability:<name>" (`make test` runs pytest -rs, so reasons are in
 #     the log). Any other skip still means an incomplete env and stays NO-GO.
 #   - every failed nox session failed only because its interpreter is missing
 #     (the matrix provisions interpreters with uv first, so this is rare).
 #   - Docker is unreachable, for the suites that need the local stack.
-# A blocked unit_green/matrix_green is certified by CI evidence when it exists:
-# see ci_certify below.
+# Nothing outside this host certifies a blocked criterion: every check runs before the
+# push, so run the gate where the capability exists.
 blocked=0
 block() {
   # $1 criterion, $2 why it is blocked
-  if note=$(ci_certify "$1"); then
-    echo "  GO    $1  (blocked here: $2; certified by CI: $note)"
-  else
-    blocked=1
-    echo "  BLOCKED $1  ($2; not certified by CI: $note)"
-  fi
-}
-
-# CI evidence. GitHub's runners have what a cloud sandbox lacks (IPv6, every
-# supported interpreter), and ci.yml runs the unit suite on each supported Python
-# for every commit on main and every PR. So a blocked unit_green/matrix_green is GO
-# when, for the exact commit being certified, every "Unit/Lint/Type Python <v>" check
-# run (one per version in noxfile.py) concluded success AND each job's pytest
-# summary shows 0 skipped -- a skip there would mean CI did not certify the test
-# either. Only certifies a clean, committed tree (CI tested the commit, not your
-# edits). integration/benchmark get no CI evidence: no workflow runs their full
-# suites (integration-probe takes a -k selection; release.yml runs -m "not flaky"),
-# so accepting either would certify less than the criterion asks.
-# Needs `gh` with API access; without it a blocked criterion stays BLOCKED.
-ci_certify() {
-  case "$1" in unit_green|matrix_green) : ;; *) echo "no CI job runs this suite in full"; return 1 ;; esac
-  command -v gh >/dev/null 2>&1 || { echo "gh not installed"; return 1; }
-  if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
-    echo "working tree has uncommitted changes"; return 1
-  fi
-  sha=$(git rev-parse HEAD)
-  repo=$(git config --get remote.origin.url | sed 's#\.git$##; s#.*[/:]\([^/:]*/[^/]*\)$#\1#')
-  versions=$(sed -n 's/.*@nox.session(python=\[\(.*\)\]).*/\1/p' noxfile.py | tr -d '" ' | tr ',' ' ')
-  [ -n "$versions" ] || { echo "no supported Pythons found in noxfile.py"; return 1; }
-  runs=$(gh api "repos/$repo/commits/$sha/check-runs?per_page=100" \
-    --jq '.check_runs[] | select(.name | startswith("Unit/Lint/Type Python ")) | "\(.name|ltrimstr("Unit/Lint/Type Python "))|\(.status)|\(.conclusion)|\(.id)"' 2>/dev/null) \
-    || { echo "could not read check runs for $sha"; return 1; }
-  for v in $versions; do
-    row=$(printf '%s\n' "$runs" | grep "^$v|" | head -1)
-    [ -n "$row" ] || { echo "no Unit/Lint/Type Python $v run on $sha"; return 1; }
-    case "$row" in "$v|completed|success|"*) : ;; *) echo "Unit/Lint/Type Python $v is not a completed success on $sha"; return 1 ;; esac
-    job=${row##*|}
-    ci_summary=$(gh api "repos/$repo/actions/jobs/$job/logs" 2>/dev/null | grep -E '[0-9]+ passed' | tail -1)
-    [ -n "$ci_summary" ] || { echo "no pytest summary in the Python $v job log"; return 1; }
-    case "$ci_summary" in *skipped*) echo "the Python $v job skipped tests too"; return 1 ;; esac
-  done
-  echo "Unit/Lint/Type passed with 0 skips on Python $(printf '%s' "$versions" | sed 's/ /, /g') at $(printf '%s' "$sha" | cut -c1-7)"
+  blocked=1
+  echo "  BLOCKED $1  ($2)"
 }
 
 # Sum of the counts of declared capability skips in a pytest -rs log, and their names.
@@ -205,13 +176,13 @@ run_stack_suite() {
   run_suite "$name" "$@"
 }
 
-echo "Definition-of-Done gate ($cfg)"
+echo "Definition-of-Done gate ($cfg) at $dod_head"
+echo "  (the unit tests marked ipv6 are not part of this GO: CI runs them on every PR,"
+echo "  and the release steps on a machine with IPv6)"
 
-# Criteria run cheapest first. The verdict is the same either way -- every required
-# criterion runs unless --fail-fast cuts the run short -- but the ORDER decides how
-# long you wait to learn something is broken: a formatting slip used to surface only
-# after the integration suite had run. Suites that need Docker come last, so a
-# machine with no daemon still gets a full static report before it hits them.
+# Criteria run cheapest first. Every fast criterion runs unless --fail-fast cuts the
+# run short, so the report covers them all; a failure among them then stops the run
+# before the suites that need Docker, which come last.
 
 # --- seconds: no subprocess, or one short local one -------------------------
 if req changelog_entry; then
@@ -238,6 +209,25 @@ if req docs_strict;            then run docs_strict            make docs; fi
 if req unit_green;             then run_suite unit_green        no  make test; fi
 if req matrix_green;           then run_suite matrix_green      yes make test-python-matrix; fi
 
+# --- end of the fast checks -------------------------------------------------
+# A failure so far stops the run: the stack suites take most of the gate's time, and
+# the fix is a new commit that needs the gate again anyway.
+if [ "$nogo" -ne 0 ]; then
+  echo "VERDICT: NO-GO (a fast check failed, so the stack suites did not run; fix it, or mark"
+  echo "  it n/a in $cfg as a visible decision)"
+  exit 1
+fi
+if [ "$blocked" -eq 0 ] && [ "$cfg" = dod.config ]; then
+  # Refused when HEAD moved or the tree changed since the run started; the GO at the end
+  # would be refused for the same reason, so the stack suites would run for nothing.
+  scripts/independent-review.sh record-quick-go "$dod_head" || {
+    echo "VERDICT: NO-GO (the fast checks passed, but no quick GO could be recorded for $dod_head;"
+    echo "  the stack suites did not run)"
+    exit 1
+  }
+  echo "  QUICK GO recorded for $dod_head: it can be handed over to the review now"
+fi
+
 # --- the suites that need a live stack (docker) -----------------------------
 # benchmark before integration: 14 tests against 772. Both start the stack through
 # stack-start, so neither depends on the other having left one running.
@@ -251,8 +241,14 @@ if [ "$nogo" -ne 0 ]; then
   exit 1
 elif [ "$blocked" -ne 0 ]; then
   echo "VERDICT: BLOCKED (nothing failed, but the criteria above could not be certified on this"
-  echo "  host -- not a GO: certify them where the capability exists, or push and let CI certify)"
+  echo "  host -- not a GO: run the gate where the capability exists)"
   exit 3
-else
-  echo "VERDICT: GO"
 fi
+# A run of a subset of the criteria is no GO for the commit.
+if [ "$cfg" = dod.config ]; then
+  scripts/independent-review.sh record-go "$dod_head" || {
+    echo "VERDICT: NO-GO (every criterion passed, but the GO could not be recorded for $dod_head)"
+    exit 1
+  }
+fi
+echo "VERDICT: GO"

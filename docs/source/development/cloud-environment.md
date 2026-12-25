@@ -381,15 +381,11 @@ its response envelope in 9.5" — a measured difference rather than a reading of
   `/proc/sys/net/ipv6`, no `/proc/net/if_inet6`, and `socket(AF_INET6, …)` raises
   `OSError: [Errno 97] Address family not supported by protocol`. It cannot be switched on.
   One unit test needs a real IPv6 loopback listener
-  (`test_validate_apm_connectivity_reaches_ipv6_only_listener`, the regression test for #83)
-  and therefore skips here. Its skip reason starts `capability:ipv6`, which declares a missing
-  host capability, so **`make dod` reports `unit_green` BLOCKED here rather than NO-GO**:
-  nothing failed, but the criterion was not certified either, and BLOCKED is never a GO (exit
-  3). Any other skip in the unit suite still means an incomplete environment and stays NO-GO.
-  The test runs and passes wherever IPv6 loopback exists, including GitHub runners, so on a
-  clean, pushed commit the gate turns `unit_green` GO from CI evidence: every
-  `Unit/Lint/Type Python <v>` job for that commit succeeded with 0 skips. Before the push, or
-  with uncommitted edits, it stays BLOCKED.
+  (`test_validate_apm_connectivity_reaches_ipv6_only_listener`, the regression test for #83).
+  It is marked `ipv6`, fails rather than skips without IPv6, and is left out of `make test`,
+  the nox matrix and so `make dod`, whose GO does not cover it. CI's unit jobs run it on
+  every PR, and the release steps run it on a machine with IPv6. A stubbed twin of it,
+  which needs no IPv6, runs everywhere.
 - **`matrix_green` provisions its own interpreters.** `make test-python-matrix` runs
   `uv python install` for every version in `noxfile.py` first (`PROVISION_PYTHONS=0` opts
   out), so a session without Python 3.14 no longer fails the matrix. If an interpreter still
@@ -404,8 +400,8 @@ its response envelope in 9.5" — a measured difference rather than a reading of
   question about the documentation.
 
   Both are properties of this sandbox, not of the repository, and both are visible in the
-  gate's own per-criterion logs under `/tmp/dod-kibana-py/`. `unit_green` is now reported as
-  BLOCKED and certified from CI once the commit is pushed; a `docs_strict` linkcheck failure
+  gate's own per-criterion logs under `/tmp/dod-kibana-py/`. `unit_green` passes here, because
+  `make test` leaves the `ipv6` tests out; a `docs_strict` linkcheck failure
   is still a NO-GO, because the gate cannot tell a refused link from a broken one. On
   2026-12-07 `docs_strict` passed in a session, so read a NO-GO there against the current
   allowlist before assuming either.

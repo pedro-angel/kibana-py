@@ -7,7 +7,8 @@ import nox
 def test(session):
     """Run unit tests with pytest across all supported Python versions."""
     session.install(".[dev,all]")
-    session.run("pytest", "tests/unit/", *session.posargs)
+    # The ipv6 tests need IPv6 on the host; CI's unit jobs run them (see `make test`).
+    session.run("pytest", "tests/unit/", "-m", "not ipv6", *session.posargs)
 
 
 @nox.session

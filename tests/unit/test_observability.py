@@ -1424,47 +1424,84 @@ class TestAPMServerIntegration:
             assert result is True
             mock_validate.assert_called_once()
 
-    def test_validate_apm_connectivity_reaches_ipv6_only_listener(self):
-        """issue #83 (RED before the fix): a probe target that only
-        resolves/binds on IPv6 must still be reachable. The old
-        `socket.AF_INET`-only implementation cannot connect to an IPv6
-        literal at all (it raises `gaierror` trying to resolve "::1" as an
-        IPv4 address), so this fails pre-fix and passes once the probe uses
-        `socket.create_connection` (dual-stack via getaddrinfo).
+    def test_validate_apm_connectivity_connects_to_an_ipv6_only_address(self):
+        """issue #83: the probe resolves the endpoint's host with getaddrinfo and
+        connects to whatever family it returns, so an IPv6-only target is reached.
+        The old `socket.AF_INET`-only code could not connect to `[::1]` at all.
 
-        Binds a throwaway listener on `::1` (loopback, IPv6-only bind, no
-        IPv4 dual-stack) and probes it via an explicit `[::1]` literal in
-        the endpoint URL -- not the hostname "localhost", which resolves to
-        both families on this host and would let the old AF_INET code
-        "accidentally" pass by reaching the IPv4 loopback instead of really
-        exercising IPv6.
+        Socket stubs stand in for the network, so this runs on any host, also one
+        with no IPv6 (cloud sessions). The real IPv6 listener is the `ipv6` test
+        below, which `make test` leaves out and CI runs.
         """
         import socket
 
         from kibana.observability import _validate_apm_connectivity
 
-        # Capability guard, not a functional skip: some sandboxes/CI runners
-        # disable IPv6 entirely. This test exists to prove the probe *can* reach
-        # an IPv6-only target, which is meaningless to assert on a host that
-        # cannot even create one -- skip rather than fail or false-pass.
-        # The "capability:ipv6" prefix declares that to the DoD gate, which
-        # reports such a skip as BLOCKED rather than NO-GO (see dod.config).
-        #
-        # The guard covers socket CREATION as well as bind. A host with no IPv6
-        # support at all fails one line earlier, at socket(AF_INET6, ...), with
-        # `OSError: [Errno 97] Address family not supported by protocol` -- so a
-        # guard that starts at bind() lets the very host it is meant to excuse
-        # fail instead of skip.
+        resolved: list[tuple] = []
+        connected: list[tuple] = []
+
+        def getaddrinfo(host, port, *args, **kwargs):
+            resolved.append((host, port))
+            return [(socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("::1", port, 0, 0))]
+
+        class FakeSocket:
+            def __init__(self, family=-1, type=-1, proto=-1, fileno=None):
+                self.family = family
+
+            def settimeout(self, timeout):
+                pass
+
+            def connect(self, address):
+                connected.append((self.family, address))
+
+            def close(self):
+                pass
+
+        with (
+            patch("socket.getaddrinfo", getaddrinfo),
+            patch("socket.socket", FakeSocket),
+        ):
+            result = _validate_apm_connectivity(
+                endpoint="http://[::1]:4317",
+                headers={},
+                protocol="grpc",
+                max_retries=0,
+            )
+
+        assert result is True
+        assert resolved == [("::1", 4317)]
+        assert connected == [(socket.AF_INET6, ("::1", 4317, 0, 0))]
+
+    @pytest.mark.ipv6
+    def test_validate_apm_connectivity_reaches_ipv6_only_listener(self):
+        """issue #83: the probe reaches a real listener bound only on `::1`, probed
+        through an explicit `[::1]` literal (not "localhost", which resolves to
+        both families and would let IPv4-only code pass).
+
+        It needs IPv6 on the host, and fails, never skips, without it. `make test`,
+        the nox matrix and so `make dod` leave it out with `-m "not ipv6"`, because
+        cloud sessions have no IPv6; it is not part of the Definition-of-Done GO.
+        It runs in CI's unit jobs on every PR, which the `ci` check needs, and on a
+        machine with IPv6 before each release (AGENTS.md, Releases).
+        """
+        import socket
+
+        from kibana.observability import _validate_apm_connectivity
+
         try:
             server = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
         except OSError as e:
-            pytest.skip(f"capability:ipv6 -- IPv6 unavailable on this host: {e}")
+            pytest.fail(
+                f"this host has no IPv6 ({e}); the ipv6 tests need it, "
+                "so run them where IPv6 exists"
+            )
         try:
             try:
                 server.bind(("::1", 0))
             except OSError as e:
-                pytest.skip(
-                    f"capability:ipv6 -- IPv6 loopback bind unavailable on this host: {e}"
+                pytest.fail(
+                    f"this host has no IPv6 loopback ({e}); the ipv6 tests need one, "
+                    "so run them where IPv6 exists"
                 )
             server.listen(1)
             port = server.getsockname()[1]

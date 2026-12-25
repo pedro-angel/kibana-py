@@ -32,96 +32,156 @@ instead.
 
 ## Before you merge
 
-1. **CI is green** on the PR head. `.github/workflows/ci.yml` holds every CI job, including
-   `review-gate`, which checks the review of step 4, and its `ci` job passes only when every
-   other job in it succeeded.
-   The `main` ruleset requires `ci` alone, and requires the branch to be up to date with
-   `main`.
-2. **The Definition-of-Done gate says GO** on a clean checkout of the PR head:
-   `make dod` (criteria in `dod.config`, script in `scripts/checks/definition-of-done.sh`).
+Every check runs before the push that puts a commit on a PR, and CI repeats it as a failsafe. So
+a red CI run on a PR means something unexpected happened: find its cause before you fix it. For
+each new head of a PR, in this order:
+
+1. **The Definition-of-Done gate says GO** on a clean checkout of the commit: `make dod`
+   (criteria in `dod.config`, script in `scripts/checks/definition-of-done.sh`). A GO is
+   recorded for the commit in the clone's `.git`, for every worktree of that clone, only for
+   a run of the full `dod.config`.
+   - The fast checks run first: every criterion that needs no live service (static checks,
+     hooks, audit, docs, the unit suite and the Python matrix, about 7 minutes). If one fails,
+     the gate stops with NO-GO before the stack suites. When they all pass it records a
+     quick GO for the commit (`record-quick-go`) and goes on with the benchmark and
+     integration suites. The quick GO is enough for the hand-over of step 2, so the review
+     runs while the stack suites do; the push of step 3 still needs the full GO.
    - Verdicts are `GO`, `NO-GO` and `BLOCKED` (exit 3). `BLOCKED` means the host cannot run
-     a criterion; it is never a pass.
-   - `unit_green` and `matrix_green` can be certified by CI when the host blocks them (a
-     missing capability such as IPv6, or a missing Python interpreter): the gate accepts a
-     success with 0 skips from every `Unit/Lint/Type Python <v>` job at the same, clean
-     commit (the per-version jobs, not the `Unit/Lint/Type` fan-in). `integration_green` and `benchmark_green` have no CI substitute; they need
-     Docker and the local stack on the host.
-   - Start the gate after the PR's CI has finished. Before that, a criterion the host blocks
-     (`unit_green` or `matrix_green`) cannot be certified by CI yet and stays `BLOCKED`;
-     rerunning only those criteria at the same commit
-     (`scripts/checks/definition-of-done.sh <config with only them required>`) is enough,
-     and you say so in the verdict.
+     a criterion (a missing Python interpreter, or no Docker for the stack suites); it is
+     never a pass, and nothing certifies it from elsewhere: run the gate where the capability
+     exists.
+   - Not part of the GO: the unit tests marked `ipv6`, which need IPv6 on the host, which
+     cloud sessions lack. `make test` leaves them out and they fail rather than skip without
+     IPv6. CI's unit jobs run them on every PR, which `ci` requires, and the release steps run
+     them on a machine with IPv6 (Releases, below).
    - The full gate takes about 35 minutes with the local stack up, longer than a cloud
      session's default 30-minute limit for a background command; give it a longer timeout.
      A run that dies on a time limit has no verdict; rerun it.
    - Never report or merge on a partial or faked GO. If a step fails, find out why. A timing
      flake counts only after it passes on rerun with no code change, and you say so.
-3. **Post the verdict on the PR** as a comment: each criterion's result, test counts, and
-   anything unusual (a rerun, a skip and why).
-4. **The independent review has no 🔴 findings on the PR head.** It runs outside CI, in a
-   session separate from the one that wrote the change, which never reviews its own work.
-   - The review session works in a checkout of `main` and exports the PR head as plain files,
-     with the diff against `main`, the list of changed files, the commit messages, the branch
-     name and the PR title and description. The export writes every tracked file of the head
-     through a scratch index (`git read-tree` and `git checkout-index`), never `git archive`,
-     whose `export-ignore` in the head's `.gitattributes` could hide files. It runs
-     `checkout-index` as `git --attr-source=<empty tree> checkout-index`, where the empty tree
-     is `git hash-object -t tree /dev/null`, so no attribute of the head (such as
-     `working-tree-encoding`) changes the exported bytes. It deletes
-     symlinks, and renames the head's Claude configuration (`.claude/`, `CLAUDE.md`,
-     `.mcp.json` and the like) so that nothing in the export configures a session. It starts
-     the reviewer as a subagent whose instructions are `main`'s
-     `.claude/agents/pr-reviewer.md` and whose tools are Read, Grep and Glob only, and gives it
-     only the PR number, the head commit and those paths. The subagent reads only the
-     `main` checkout, the export and the change files. No code from the pull request runs
-     in the review; CI's other jobs run the tests. The rules come from `main`, never from the
-     PR, so a PR that changes them is judged by the old ones.
-   - On a CLEAR, the review session posts one PR comment, the same for every review: this
-     `Checked:` line, a blank line, and the marker
-     `<!-- independent-review: CLEAR <full head sha> -->`.
+2. **The independent review is CLEAR for that exact commit**, with no 🔴 findings: see
+   [The independent review](#the-independent-review) below. The author runs
+   `scripts/independent-review.sh hand-over <new folder>` with a folder in the project's files,
+   and gives the main chat the folder and the full commit id. For a PR that is not open yet,
+   add its title and the file with its description:
+   `hand-over <new folder> "<title>" <body file>`. `hand-over` accepts the quick GO of
+   step 1. If the stack suites then fail, the fix is a new commit and needs a new review.
+3. **Push**, once the review has posted its comment:
+   - an open PR: `scripts/independent-review.sh push`;
+   - a new PR: `scripts/independent-review.sh open "<title>" <body file>`, with the same title
+     and description. It pushes the branch and opens the PR from the issue that holds the
+     CLEAR comment, so CI's first run finds it. If the PR will not be opened, close that issue
+     with `withdraw <commit>`.
 
-     > Checked: the diff against `main`, every changed file in full with its callers and
-     > tests, and every check in `REVIEW.md`, read from `main`.
+   Both need the recorded GO (only a clean merge of `main`, below, does not), and both exit 3
+   while there is no CLEAR yet: wait for the review's message, do not poll.
+4. **CI is green** on the PR head. `.github/workflows/ci.yml` holds every CI job, and its `ci`
+   job runs whatever another job did and passes only when every other job in it succeeded,
+   `review-gate` included. The `main` ruleset requires `ci` alone, and requires the branch to
+   be up to date with `main`.
+5. **Post the verdict on the PR** as a comment: each criterion's result, test counts, what you
+   did about each of the review's findings (step 2), and anything unusual (a rerun, and why).
+   Follow "Public text" below: a finding about an open weakness, which the report marks
+   `(not public)`, stays out of it entirely.
 
-     Findings never go in this comment. Before posting, the session runs
-     `python3 scripts/checks/review-comment.py <comment> <full head sha>` from the `main`
-     checkout, which passes only when the comment is exactly that text; if it fails, the
-     session posts nothing and reports to the author. Claude Code adds its footer after
-     the marker when it posts. Once that commit's CI run has
-     ended (failed jobs can be re-run only then), it re-runs the run's failed jobs; re-running
-     `review-gate` alone also re-runs `ci`. On BLOCKING it posts nothing on the PR
-     and reports the findings to the author. In both cases it sends its full report
-     privately to the author of the change. If an earlier review of the same head left a
-     CLEAR comment, a later BLOCKING review deletes that comment, or edits its marker out,
-     and then re-runs that head's `review-gate` job
-     (`POST repos/<owner>/<repo>/actions/jobs/<job id>/rerun`, which also re-runs `ci`), because a
-     check keeps its result until it runs again. If the re-run is refused, its report says
-     so.
-   - The `review-gate` job of `ci.yml` passes only when the PR has a comment by `pedro-angel`,
-     posted through the Claude GitHub App, whose last line is that marker, alone on the line,
-     for the exact head commit. The job removes Claude Code's footer (`---` and `_Generated by [Claude
-     Code](https://claude.ai/code)_`) once from the end before it checks; any other text
-     after the marker, or before it on its line, fails. Any new push, including "Update branch", is a new head and needs a new review.
-   - Only the review session writes the marker. The author of a change never writes it, never
-     edits a comment to add it, and never quotes it.
-   - Fix every 🔴; fix or answer each 🟡; send each 🟣 to the backlog. Put what you did about
-     the findings in the verdict comment of step 3, following "Public text" below: a finding
-     about an open weakness stays out of it.
-   - The review rules are `REVIEW.md`, this file's merge gate, `.claude/agents/pr-reviewer.md`,
-     and the review's parts of `.github/workflows/ci.yml`: the workflow-level keys (`on`,
-     `env`, `defaults`, `permissions`, `concurrency`), the `review-gate` job and the `ci` job.
-     A PR runs its own copy of `ci.yml`, so a PR that changes the review's parts of it is
-     checked by its own changed copy; the review reads those changes against `main`'s rules.
-     A PR that changes any review rule needs the maintainer's explicit approval of that change
-     before it merges.
+A branch with no open PR runs no CI, so you may push work there at any time. The git pre-push
+hook refuses a push to a branch with an open PR unless the commit has a recorded GO and a CLEAR
+marker on that PR, or only merges `main` into a CLEAR head (below). The make targets that
+commit, test or push install it, but not in a clone whose `origin` belongs to someone else,
+such as a fork. A clone that still has pre-commit's own pre-push hook from an older
+`make setup` reports "another hook" until `pre-commit uninstall -t pre-push` is run once. A
+push to another owner's repository is not checked, and the hook takes the old URL of a
+repository that was transferred from another owner for one; `review-gate` checks the commit
+either way. For any other push the hook asks GitHub about the branch, so it needs `gh` and
+`jq`, signed in, also for a branch with no PR. In a checkout without the script (a branch from
+before it) the hook fetches `main` and runs its copy. Never push with `--no-verify`.
 
-Merge discipline:
+Two cases differ:
 
-- Merge **one PR at a time** with a merge commit, then wait for `main`'s CI on that merge
-  commit before merging the next. `ci.yml` and `docs.yml` never cancel runs
-  on `main`, so every merge commit keeps a complete CI result.
-- Never rewrite history on someone else's branch, never skip or disable a test to get
-  green, and never push an empty commit to re-trigger CI.
+- **A head that only merges `main`** into a CLEAR head, without a conflict, keeps that CLEAR
+  and needs no new review and, to be pushed, no GO ("Update branch", or a local merge you push
+  with `push`). `review-gate` checks it: the merge's second parent is in `main`'s history on
+  GitHub, the tree is exactly what `git merge-tree` makes of the two parents, and repeated
+  merges are walked back to the commit with the marker. A merge that resolved a conflict, or
+  that brings in a change to the review rules from `main`, needs a new review. The reviewer has
+  not seen how the PR fits the new `main`; CI's tests check that. The final head of a PR still
+  needs a GO before the merge: run `make dod` on it and post the verdict (step 5).
+- **Dependabot** pushes its own heads, so they reach the PR first. The review takes the PR number
+  instead of a folder, and `rerun <dir>` re-runs `review-gate` after its CLEAR.
+
+Merge **one PR at a time** with a merge commit, then wait for `main`'s CI on that merge
+commit before merging the next. `ci.yml` and `docs.yml` never cancel runs on `main`, so every
+merge commit keeps a complete CI result. Never rewrite history on someone else's branch,
+never skip or disable a test to get green, and never push an empty commit to re-trigger CI.
+
+### The independent review
+
+It runs outside CI, in a thread separate from the one that wrote the change, which never reviews
+its own work. The project's main chat starts it. No Claude token is stored in GitHub.
+
+- **The script.** The review thread runs `scripts/independent-review.sh` from a checkout of
+  `origin/main`, after `git fetch origin main`. The script refuses to prepare a review when it
+  differs from `origin/main`'s copy, so a PR cannot bring the script that reviews it. The steps
+  are `prepare <folder> <full commit> <new dir>`, `run <dir>` and, on CLEAR, `post <dir>`.
+- **Export (`prepare`).** It fetches `main`, then the commit from the hand-over's git bundle
+  into a ref of its own, and stops unless that is the exact commit it was asked to review:
+  other threads can write the project's files. It writes `main` and the commit as plain files,
+  with the change files next to them: the diff from the merge base with `main`, the list of
+  changed files, the commit messages, and the branch name, title and description. The export
+  holds every tracked file byte for byte whatever the head's `.gitattributes` says, so it never
+  uses `git archive`. It deletes the head's symlinks and renames its Claude configuration
+  (`.claude/`, `CLAUDE.md`, `.mcp.json` and the like), so nothing in it configures a session,
+  and tells the reviewer which paths in `moved.txt`.
+- **Review (`run`).** The reviewer is a headless process, `claude -p --restricted --tools
+  Read,Grep,Glob --strict-mcp-config`, with the text of `main`'s
+  `.claude/agents/pr-reviewer.md` as its system prompt. It can read only the export, `main`
+  and the change files. No code from the PR runs in the review; `make dod` and CI run the
+  tests. The rules come from `main`, so a PR that changes them is judged by the old ones.
+- **Verdict.** BLOCKING when the report has a 🔴 finding or no single `Verdict: CLEAR` line.
+  INCOMPLETE when its `Read in full:` list is not exactly the changed files, or it has no
+  `Review-rule changes:` section: run the reviewer again, and post nothing. Otherwise CLEAR.
+  When the review thread itself finds a 🔴 that the report misses or grades lower, it records
+  that with `block <dir> "<reason>"`. In that clone the verdict of that commit is then
+  BLOCKING, whatever a later run of the reviewer says, in a new folder too.
+- **On CLEAR (`post`)**, one comment goes on the open PR or, for a PR that is not open yet, on a
+  new issue with its title and description. The comment is exactly the line below and then the
+  marker `<!-- independent-review: CLEAR <full head sha> -->`, alone on the last line before
+  Claude Code's comment footer. It never holds findings or any other text: the script writes it
+  all from fixed text and the commit id, compares it with the line below before posting, and
+  reads GitHub's copy back. If that copy says anything else, the script deletes the comment,
+  re-runs `review-gate` and fails, so no marker stays that failed its check.
+
+  > Checked: the diff against `main`, every changed file in full with its callers and
+  > tests, and every check in `REVIEW.md`, read from `main`.
+
+  For a submodule, "in full" means the commit it moves to, not the contents of that repository;
+  the report says so.
+
+- **On BLOCKING**, nothing is posted. If an earlier review left a CLEAR comment for the same
+  commit, `revoke <dir>` deletes it and re-runs the PR's `review-gate` job, because a check
+  keeps its result until it runs again. When the blocked commit only merges `main` into a CLEAR
+  one, `revoke` deletes the comment of that one.
+- **In both cases** the thread keeps `record.md` (the full report, the head commit and the
+  session ids) in the project's files and sends the author every finding. Fix every 🔴; fix or
+  answer each 🟡; report each 🟣 to the main chat for the backlog. Put what you did about
+  them in the verdict comment (step 5).
+- **The gate.** The `review-gate` job of `ci.yml` passes only when a PR comment by
+  `pedro-angel`, posted through the Claude GitHub App, has that marker for the exact head commit
+  alone on its last line, or when the head only merges `main` into such a commit. It removes
+  Claude Code's footer (`---` and `_Generated by [Claude Code](https://claude.ai/code)_`) once
+  before it looks. It checks the account, the app and the commit. A marker the maintainer
+  types on GitHub himself does not pass, because it does not come through the app. Only the review thread writes the marker: the author of a change never
+  writes, adds or quotes it.
+- **Re-runs.** After a review, re-run only `review-gate` (`rerun <dir>`), which re-runs `ci` with
+  it. Never re-run all failed jobs: a real failure would be retried as if it were the gate.
+- **Review rules** are `REVIEW.md`, this "Before you merge" section,
+  `.claude/agents/pr-reviewer.md`, `scripts/independent-review.sh` (the pre-push hook
+  included), and the review's parts of `ci.yml`: its workflow-level keys (`on`, `env`,
+  `defaults`, `permissions`, `concurrency`) and the jobs `review-gate` and `ci`. A PR runs its
+  own copy of `ci.yml`, so a PR that changes those parts is checked by its changed copy; the
+  review judges the change by `main`'s rules. A PR that changes any review rule lists each
+  change in its description, so the maintainer sees them, and needs his explicit approval
+  before it merges.
 
 ## Public text and security issues
 
@@ -142,14 +202,14 @@ Security issues are handled by where they live:
 - **In the released package:** through the repository's private vulnerability reporting and
   a draft security advisory, published with the fixed release (see `SECURITY.md`). The
   advisory's temporary private fork runs no CI and its merge ignores the ruleset, so a fix
-  made there passes this merge gate by hand (`make dod`, and the reviewer run as a subagent)
-  before the maintainer merges it.
+  made there passes this merge gate by hand (`make dod`, and the reviewer of "The independent
+  review" run on an export of the fix) before the maintainer merges it.
 - **In CI, workflows or the development process:** an ordinary pull request through this
   merge gate, with neutral text, for example "the release workflow pins the version of its build tools".
-- The public review comment holds no findings (merge gate, step 4). A merge-gate verdict
-  leaves out any finding about an open weakness entirely: no file, severity, count or note
-  that something was left out. While such a finding blocks a commit, nothing public is
-  posted about the review of that commit.
+- The public review comment holds no findings ("The independent review" above). A
+  merge-gate verdict leaves out any finding about an open weakness entirely: no file,
+  severity, count or note that something was left out. While such a finding blocks a commit,
+  nothing public is posted about the review of that commit.
 
 ## Changes
 
@@ -185,10 +245,13 @@ this repository is run:
   `gh api "repos/pedro-angel/kibana-py/actions/runs?branch=main&head_sha=$(gh api repos/pedro-angel/kibana-py/commits/main --jq .sha)" --jq '.workflow_runs[] | [.name, .status, .conclusion] | @tsv'`
   must list `CI` and `Documentation`, each `completed` and `success`. It asks
   GitHub for `main`'s SHA, so a stale local `origin/main` cannot point it at an older commit.
-- Before giving him that command, run the unit suite at the release commit on a host with
-  IPv6 and confirm 0 failed and 0 skipped. Cloud sessions have no IPv6, so the owner agent
-  runs it on the maintainer's IPv6 host through a remote session; if it cannot reach one,
-  it asks him. Rerun it if anything besides the version bump lands before the tag.
+- Before giving him that command, run the whole unit suite, the `ipv6` tests included, at
+  the release commit on a machine with IPv6 (`make setup`, then `.venv/bin/pytest
+  tests/unit/`) and confirm 0 failed and 0 skipped. `make dod`'s GO does not cover the
+  `ipv6` tests; CI runs them on every PR, and this run covers the release commit. Cloud
+  sessions have no IPv6, so the owner agent runs it on a machine with IPv6 through a remote
+  session; if it cannot reach one, it asks the maintainer. Rerun it if anything besides the
+  version bump lands before the tag.
 - Pushing the tag runs `release.yml`: validation, build, the integration gate, PyPI, a
   check that the published version installs from PyPI, the GitHub release, then a check
   that Read the Docs built `stable` for that commit.

@@ -4,7 +4,6 @@ The `main` ruleset requires `ci` by name, so a job left out of its `needs` would
 without blocking a merge. These tests fail when a job is added without being gated.
 """
 
-import importlib.util
 import json
 import os
 import shutil
@@ -37,7 +36,7 @@ def test_ci_check_name_is_ci():
     assert _jobs()["ci"].get("name", "ci") == "ci"
 
 
-# `review-gate` is a review rule (AGENTS.md, "Before you merge", step 4). These tests pin
+# `review-gate` is a review rule (AGENTS.md, "The independent review"). These tests pin
 # what it accepts as proof of the independent review, and that it holds no secret.
 
 _HEAD = "0123456789abcdef0123456789abcdef01234567"
@@ -75,7 +74,9 @@ def test_review_gate_runs_on_every_pull_request_event_that_changes_the_head():
 
 def test_review_gate_holds_no_secret_and_checks_out_no_code():
     job = _jobs()["review-gate"]
-    assert job["permissions"] == {"pull-requests": "read"}
+    # contents: read lets the fallback fetch `main` and the head as git objects; nothing is
+    # checked out and no code of the head runs (main's copy of the script does).
+    assert job["permissions"] == {"contents": "read", "pull-requests": "read"}
     text = yaml.safe_dump(job)
     assert "secrets." not in text
     assert "actions/checkout" not in text
@@ -104,8 +105,15 @@ def _comment(body: str, login: str = "pedro-angel", app=_APP, cid: int = 1) -> d
     }
 
 
-def _gate(tmp_path, pages: list[list[dict]]) -> subprocess.CompletedProcess:
-    """Run the step's script in bash, with `gh api` answering from `pages`."""
+def _gate(
+    tmp_path, pages: list[list[dict]], carried: str | None = None
+) -> subprocess.CompletedProcess:
+    """Run the step's script in bash, with `gh api` answering from `pages`.
+
+    `git` is a stub. With `carried` None its fetch fails, as when no merge of `main` is
+    involved; otherwise `git show` prints `carried` as main's copy of the review script.
+    Each call is logged to git.log.
+    """
     assert shutil.which("jq"), "these tests need jq, which the job's runner has"
     bindir = tmp_path / "bin"
     bindir.mkdir(parents=True)
@@ -120,12 +128,41 @@ def _gate(tmp_path, pages: list[list[dict]]) -> subprocess.CompletedProcess:
         encoding="utf-8",
     )
     gh.chmod(0o755)
+    git = bindir / "git"
+    if carried is not None:
+        (tmp_path / "main-script.sh").write_text(carried, encoding="utf-8")
+    git.write_text(
+        "#!/bin/bash\n"
+        'echo "$*" >> "$PAGES/git.log"\n'
+        'case "$1" in\n'
+        '  init) mkdir -p "${@: -1}" ;;\n'
+        "  remote) ;;\n"
+        '  fetch) [ -f "$PAGES/main-script.sh" ] || exit 128 ;;\n'
+        '  show) cat "$PAGES/main-script.sh" ;;\n'
+        "  *) exit 2 ;;\n"
+        "esac\n",
+        encoding="utf-8",
+    )
+    git.chmod(0o755)
+    # The step runs on ubuntu-latest, whose GNU base64 takes -w0; BSD base64 (macOS) does not.
+    b64 = bindir / "base64"
+    b64.write_text(
+        "#!/bin/sh\n"
+        '[ "$1" = -w0 ] || exit 2\n'
+        "exec python3 -c 'import base64, sys; "
+        "sys.stdout.write(base64.b64encode(sys.stdin.buffer.read()).decode())'\n",
+        encoding="utf-8",
+    )
+    b64.chmod(0o755)
+    (tmp_path / "runner").mkdir()
     script = tmp_path / "gate.sh"
     script.write_text(_steps("review-gate")[0]["run"], encoding="utf-8")
     env = {
         "PATH": f"{bindir}:{os.environ['PATH']}",
         "PAGES": str(tmp_path),
         "GITHUB_REPOSITORY": "o/r",
+        "RUNNER_TEMP": str(tmp_path / "runner"),
+        "GH_TOKEN": "t0ken-for-the-test",
         "NUMBER": "7",
         "HEAD": _HEAD,
         "REVIEWER": "pedro-angel",
@@ -201,15 +238,60 @@ def test_review_gate_fails_on_text_before_the_marker_on_its_line(tmp_path):
     assert _refused(_gate(tmp_path / "b", [[_comment(f"{same_line}\n{_FOOTER}")]]))
 
 
-def test_review_gate_passes_on_the_comment_the_review_check_allows(tmp_path):
-    # The text scripts/checks/review-comment.py accepts, as GitHub stores it once
+def test_review_gate_passes_on_the_comment_the_review_script_posts(tmp_path):
+    # The text scripts/independent-review.sh posts on a CLEAR, as GitHub stores it once
     # Claude Code has added its footer.
-    path = (
-        Path(__file__).resolve().parents[2] / "scripts" / "checks" / "review-comment.py"
-    )
-    spec = importlib.util.spec_from_file_location("review_comment", path)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    posted = f"{module.expected(_HEAD)}\n{_FOOTER}"
+    script = (
+        Path(__file__).resolve().parents[2] / "scripts" / "independent-review.sh"
+    ).read_text(encoding="utf-8")
+    line = next(x for x in script.splitlines() if x.startswith('CHECKED="'))
+    checked = line[len('CHECKED="') : -1].replace("\\`", "`")
+    assert checked.startswith("Checked: the diff against `main`")
+    posted = f"{checked}\n\n{_MARKER}\n{_FOOTER}"
     assert _gate(tmp_path, [[_comment(posted)]]).returncode == 0
+
+
+def test_review_gate_without_a_marker_asks_mains_copy_of_the_script(tmp_path):
+    # A head that only merges `main` into a reviewed head keeps that review: the job then
+    # runs `carried` from the script on `main`, never the head's copy.
+    main_script = 'echo "carried $*" >> "$PAGES/carried.log"\nexit 0\n'
+    done = _gate(tmp_path, [[]], carried=main_script)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert (tmp_path / "carried.log").read_text() == f"carried carried 7 {_HEAD}\n"
+    log = (tmp_path / "git.log").read_text()
+    assert (
+        f"fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main {_HEAD}"
+        in log
+    )
+    assert "show refs/remotes/origin/main:scripts/independent-review.sh" in log
+    assert "t0ken-for-the-test" not in log
+
+
+def test_review_gate_fails_when_mains_script_refuses_the_head(tmp_path):
+    done = _gate(tmp_path, [[]], carried="exit 1\n")
+    assert _refused(done), done.stdout + done.stderr
+
+
+def test_review_gate_fails_when_the_fetch_fails(tmp_path):
+    done = _gate(tmp_path, [[]])
+    assert _refused(done), done.stdout + done.stderr
+    assert "show" not in (tmp_path / "git.log").read_text()
+
+
+def test_ci_unit_jobs_run_the_ipv6_tests():
+    # `make test` and `make dod` leave the `ipv6` tests out (cloud sessions have no IPv6);
+    # the unit jobs, which `ci` needs, are where every PR runs them. They fail, never skip,
+    # without IPv6, so a runner without it turns `ci` red instead of passing silently.
+    (step,) = [s for s in _steps("unit-lint-type") if s.get("name") == "Run unit tests"]
+    assert step["run"].strip().startswith("pytest tests/unit/")
+    assert "ipv6" not in step["run"] and " -m " not in step["run"]
+    assert "unit-lint-type" in _jobs()["ci"]["needs"]
+    root = Path(__file__).resolve().parents[2]
+    pyproject = (root / "pyproject.toml").read_text(encoding="utf-8")
+    addopts = next(x for x in pyproject.splitlines() if x.startswith("addopts"))
+    assert "-m" not in addopts.split()
+    marked = (root / "tests" / "unit" / "test_observability.py").read_text(
+        encoding="utf-8"
+    )
+    assert marked.count("@pytest.mark.ipv6") >= 1
+    assert "capability:ipv6" not in marked
