@@ -272,8 +272,6 @@ class TestOtelConfigValidation:
             "logs_enabled": True,
             "logs_level": "WARNING",
             "logs_loggers": ["kibana", "kibana.examples"],
-            "logs_endpoint": "http://localhost:8200/v1/logs",
-            "logs_protocol": "grpc",
         }
 
         errors = _validate_otel_config(config)
@@ -355,42 +353,6 @@ class TestOtelConfigValidation:
         assert len(errors) == 1
         assert "Invalid logger names" in errors[0]
 
-    def test_invalid_logs_endpoint(self):
-        """Test validation with invalid logs endpoint."""
-        config = {
-            "enabled": True,
-            "service_name": "test-service",
-            "endpoint": "http://localhost:8200",
-            "protocol": "grpc",
-            "headers": {},
-            "logs_enabled": True,
-            "logs_level": "WARNING",
-            "logs_loggers": ["kibana"],
-            "logs_endpoint": "invalid-endpoint",
-        }
-
-        errors = _validate_otel_config(config)
-        assert len(errors) == 1
-        assert "Invalid logs endpoint format" in errors[0]
-
-    def test_invalid_logs_protocol(self):
-        """Test validation with invalid logs protocol."""
-        config = {
-            "enabled": True,
-            "service_name": "test-service",
-            "endpoint": "http://localhost:8200",
-            "protocol": "grpc",
-            "headers": {},
-            "logs_enabled": True,
-            "logs_level": "WARNING",
-            "logs_loggers": ["kibana"],
-            "logs_protocol": "invalid-protocol",
-        }
-
-        errors = _validate_otel_config(config)
-        assert len(errors) == 1
-        assert "Invalid logs protocol" in errors[0]
-
     def test_multiple_validation_errors(self):
         """Test validation with multiple errors."""
         config = {
@@ -415,12 +377,10 @@ class TestOtelConfigValidation:
             "logs_enabled": True,
             "logs_level": "INVALID",
             "logs_loggers": ["", "invalid name"],
-            "logs_endpoint": "invalid-endpoint",
-            "logs_protocol": "invalid-protocol",
         }
 
         errors = _validate_otel_config(config)
-        assert len(errors) == 4
+        assert len(errors) == 2
 
 
 class TestGetOtelConfig:
@@ -440,8 +400,6 @@ class TestGetOtelConfig:
                 # Test log forwarding defaults
                 assert config["logs_enabled"] is False
                 assert config["logs_loggers"] == ["kibana", "kibana.examples"]
-                assert config["logs_endpoint"] is None
-                assert config["logs_protocol"] is None
 
     def test_environment_variable_precedence(self):
         """Test that environment variables take precedence over .env file."""
@@ -531,8 +489,6 @@ class TestGetOtelConfig:
             "KIBANA_OTEL_LOGS_ENABLED": "true",
             "KIBANA_OTEL_LOGS_LEVEL": "ERROR",
             "KIBANA_OTEL_LOGS_LOGGERS": "app,app.module,custom.logger",
-            "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT": "http://localhost:8200/v1/logs",
-            "OTEL_EXPORTER_OTLP_LOGS_PROTOCOL": "http/protobuf",
         }
 
         with patch.dict(os.environ, env_vars, clear=True):
@@ -542,8 +498,6 @@ class TestGetOtelConfig:
                 assert config["logs_enabled"] is True
                 assert config["logs_level"] == "ERROR"
                 assert config["logs_loggers"] == ["app", "app.module", "custom.logger"]
-                assert config["logs_endpoint"] == "http://localhost:8200/v1/logs"
-                assert config["logs_protocol"] == "http/protobuf"
 
     def test_log_forwarding_local_env_fallback(self):
         """Test log forwarding configuration fallback to local .env file."""
@@ -675,7 +629,7 @@ class TestConfigureExampleTelemetry:
             with patch("utils._validate_otel_config", return_value=[]):
                 with patch("utils._test_apm_connectivity", return_value=True):
                     with patch(
-                        "kibana.observability.configure_opentelemetry"
+                        "kibana.observability.configure_opentelemetry", autospec=True
                     ) as mock_configure:
                         traces_configured, logs_configured = (
                             configure_example_telemetry(enabled=True)
@@ -740,6 +694,7 @@ class TestConfigureExampleTelemetry:
                 with patch("utils._test_apm_connectivity", return_value=True):
                     with patch(
                         "kibana.observability.configure_opentelemetry",
+                        autospec=True,
                         side_effect=Exception("Config failed"),
                     ):
                         traces_configured, logs_configured = (
@@ -760,15 +715,13 @@ class TestConfigureExampleTelemetry:
             "logs_enabled": True,
             "logs_level": "ERROR",
             "logs_loggers": ["kibana", "app"],
-            "logs_endpoint": "http://localhost:8200/v1/logs",
-            "logs_protocol": "http/protobuf",
         }
 
         with patch("utils.get_otel_config", return_value=mock_config):
             with patch("utils._validate_otel_config", return_value=[]):
                 with patch("utils._test_apm_connectivity", return_value=True):
                     with patch(
-                        "kibana.observability.configure_opentelemetry"
+                        "kibana.observability.configure_opentelemetry", autospec=True
                     ) as mock_configure:
                         traces_configured, logs_configured = (
                             configure_example_telemetry()
@@ -782,11 +735,6 @@ class TestConfigureExampleTelemetry:
                         assert call_args.kwargs["logs_enabled"] is True
                         assert call_args.kwargs["logs_level"] == "ERROR"
                         assert call_args.kwargs["logs_loggers"] == ["kibana", "app"]
-                        assert (
-                            call_args.kwargs["logs_endpoint"]
-                            == "http://localhost:8200/v1/logs"
-                        )
-                        assert call_args.kwargs["logs_protocol"] == "http/protobuf"
 
     def test_configure_telemetry_logs_override(self):
         """Test configuration with logs_enabled override."""
@@ -800,15 +748,13 @@ class TestConfigureExampleTelemetry:
             "logs_enabled": False,  # Will be overridden
             "logs_level": "WARNING",
             "logs_loggers": ["kibana"],
-            "logs_endpoint": None,
-            "logs_protocol": None,
         }
 
         with patch("utils.get_otel_config", return_value=mock_config):
             with patch("utils._validate_otel_config", return_value=[]):
                 with patch("utils._test_apm_connectivity", return_value=True):
                     with patch(
-                        "kibana.observability.configure_opentelemetry"
+                        "kibana.observability.configure_opentelemetry", autospec=True
                     ) as mock_configure:
                         traces_configured, logs_configured = (
                             configure_example_telemetry(logs_enabled=True)
@@ -837,8 +783,6 @@ class TestPrintTelemetryInfo:
             "logs_enabled": False,
             "logs_level": "WARNING",
             "logs_loggers": ["kibana"],
-            "logs_endpoint": None,
-            "logs_protocol": None,
         }
 
         with patch("utils.get_otel_config", return_value=mock_config):
@@ -869,8 +813,6 @@ class TestPrintTelemetryInfo:
             "logs_enabled": False,
             "logs_level": "WARNING",
             "logs_loggers": ["kibana"],
-            "logs_endpoint": None,
-            "logs_protocol": None,
         }
 
         with patch("utils.get_otel_config", return_value=mock_config):
@@ -895,8 +837,6 @@ class TestPrintTelemetryInfo:
             "logs_enabled": False,
             "logs_level": "WARNING",
             "logs_loggers": ["kibana"],
-            "logs_endpoint": None,
-            "logs_protocol": None,
         }
 
         with patch("utils.get_otel_config", return_value=mock_config):
@@ -920,8 +860,6 @@ class TestPrintTelemetryInfo:
             "logs_enabled": True,
             "logs_level": "ERROR",
             "logs_loggers": ["kibana", "app.module"],
-            "logs_endpoint": "http://localhost:8200/v1/logs",
-            "logs_protocol": "http/protobuf",
         }
 
         with patch("utils.get_otel_config", return_value=mock_config):
@@ -932,35 +870,6 @@ class TestPrintTelemetryInfo:
         assert "Log Forwarding Enabled: True" in captured.out
         assert "Log Level: ERROR" in captured.out
         assert "Log Loggers: kibana, app.module" in captured.out
-        assert "Logs Endpoint: http://localhost:8200/v1/logs" in captured.out
-        assert "Logs Protocol: http/protobuf" in captured.out
-
-    def test_print_telemetry_info_logs_inherit_settings(self, capsys):
-        """Test telemetry info printing when logs inherit trace settings."""
-
-        mock_config = {
-            "enabled": True,
-            "service_name": "test-service",
-            "endpoint": "http://localhost:8200",
-            "protocol": "grpc",
-            "headers": {},
-            "logs_enabled": True,
-            "logs_level": "WARNING",
-            "logs_loggers": ["kibana"],
-            "logs_endpoint": None,  # Inherits from traces
-            "logs_protocol": None,  # Inherits from traces
-        }
-
-        with patch("utils.get_otel_config", return_value=mock_config):
-            with patch("pathlib.Path.exists", return_value=True):
-                print_telemetry_info()
-
-        captured = capsys.readouterr()
-        assert "Log Forwarding Enabled: True" in captured.out
-        assert "Log Level: WARNING" in captured.out
-        assert "Log Loggers: kibana" in captured.out
-        assert "Logs Endpoint: (inherits from traces)" in captured.out
-        assert "Logs Protocol: (inherits from traces)" in captured.out
 
 
 class TestTelemetryCleanup:
@@ -1227,15 +1136,13 @@ class TestEnhancedTelemetryConfiguration:
             "logs_enabled": False,  # Will be overridden
             "logs_level": "WARNING",
             "logs_loggers": ["kibana"],
-            "logs_endpoint": None,
-            "logs_protocol": None,
         }
 
         with patch("utils.get_otel_config", return_value=mock_config):
             with patch("utils._validate_otel_config", return_value=[]):
                 with patch("utils._test_apm_connectivity", return_value=True):
                     with patch(
-                        "kibana.observability.configure_opentelemetry"
+                        "kibana.observability.configure_opentelemetry", autospec=True
                     ) as mock_configure:
                         traces_configured, logs_configured = (
                             configure_example_telemetry(logs_enabled=True)
@@ -1261,15 +1168,13 @@ class TestEnhancedTelemetryConfiguration:
             "logs_enabled": False,
             "logs_level": "WARNING",
             "logs_loggers": ["kibana"],
-            "logs_endpoint": None,
-            "logs_protocol": None,
         }
 
         with patch("utils.get_otel_config", return_value=mock_config):
             with patch("utils._validate_otel_config", return_value=[]):
                 with patch("utils._test_apm_connectivity", return_value=True):
                     with patch(
-                        "kibana.observability.configure_opentelemetry"
+                        "kibana.observability.configure_opentelemetry", autospec=True
                     ) as mock_configure:
                         traces_configured, logs_configured = (
                             configure_example_telemetry()
@@ -1283,46 +1188,33 @@ class TestEnhancedTelemetryConfiguration:
                         call_args = mock_configure.call_args
                         assert "logs_enabled" not in call_args.kwargs
 
-    def test_configure_example_telemetry_with_log_endpoint_and_protocol(self):
-        """Test configure_example_telemetry with log-specific endpoint and protocol."""
+    def test_configure_example_telemetry_ignores_log_specific_endpoint_variables(self):
+        """OTLP log-specific variables do not turn the examples' telemetry off.
 
-        mock_config = {
-            "enabled": True,
-            "service_name": "test-service",
-            "endpoint": "http://localhost:8200",
-            "protocol": "grpc",
-            "headers": {},
-            "logs_enabled": True,
-            "logs_level": "ERROR",
-            "logs_loggers": ["kibana", "app"],
-            "logs_endpoint": "http://localhost:8200/v1/logs",
-            "logs_protocol": "http/protobuf",
+        ``configure_opentelemetry`` has no parameter for them: logs go to the trace
+        endpoint, with the trace protocol.
+        """
+
+        env_vars = {
+            "KIBANA_OTEL_ENABLED": "true",
+            "KIBANA_OTEL_LOGS_LEVEL": "ERROR",
+            "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT": "http://localhost:8200/v1/logs",
+            "OTEL_EXPORTER_OTLP_LOGS_PROTOCOL": "http/protobuf",
         }
 
-        with patch("utils.get_otel_config", return_value=mock_config):
-            with patch("utils._validate_otel_config", return_value=[]):
+        with patch.dict(os.environ, env_vars, clear=True):
+            with patch("utils.load_local_env", return_value={}):
                 with patch("utils._test_apm_connectivity", return_value=True):
                     with patch(
-                        "kibana.observability.configure_opentelemetry"
+                        "kibana.observability.configure_opentelemetry", autospec=True
                     ) as mock_configure:
-                        traces_configured, logs_configured = (
-                            configure_example_telemetry()
-                        )
+                        assert configure_example_telemetry() == (True, True)
 
-                        assert traces_configured is True
-                        assert logs_configured is True
-
-                        # Verify configure_opentelemetry was called with log-specific parameters
-                        mock_configure.assert_called_once()
-                        call_args = mock_configure.call_args
-                        assert call_args.kwargs["logs_enabled"] is True
-                        assert call_args.kwargs["logs_level"] == "ERROR"
-                        assert call_args.kwargs["logs_loggers"] == ["kibana", "app"]
-                        assert (
-                            call_args.kwargs["logs_endpoint"]
-                            == "http://localhost:8200/v1/logs"
-                        )
-                        assert call_args.kwargs["logs_protocol"] == "http/protobuf"
+        kwargs = mock_configure.call_args.kwargs
+        assert kwargs["endpoint"] == "http://localhost:8200"
+        assert kwargs["protocol"] == "grpc"
+        assert kwargs["logs_enabled"] is True
+        assert kwargs["logs_level"] == "ERROR"
 
     def test_configure_example_telemetry_graceful_error_handling(self):
         """Test configure_example_telemetry handles configuration errors gracefully."""
@@ -1336,8 +1228,6 @@ class TestEnhancedTelemetryConfiguration:
             "logs_enabled": True,
             "logs_level": "WARNING",
             "logs_loggers": ["kibana"],
-            "logs_endpoint": None,
-            "logs_protocol": None,
         }
 
         with patch("utils.get_otel_config", return_value=mock_config):
@@ -1345,6 +1235,7 @@ class TestEnhancedTelemetryConfiguration:
                 with patch("utils._test_apm_connectivity", return_value=True):
                     with patch(
                         "kibana.observability.configure_opentelemetry",
+                        autospec=True,
                         side_effect=Exception("Config failed"),
                     ):
                         traces_configured, logs_configured = (

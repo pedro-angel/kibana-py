@@ -13,9 +13,8 @@ Run:
     python examples/spaces_management.py
 """
 
-from utils import get_kibana_config, print_kept, resource_prefix, should_cleanup
+from utils import create_kibana_client, print_kept, resource_prefix, should_cleanup
 
-from kibana import Kibana
 from kibana.exceptions import NotFoundError
 
 PREFIX = resource_prefix(__file__)  # "kbnpy-spaces"
@@ -25,8 +24,7 @@ INDEX_PATTERN_ID = f"{PREFIX}-example-ip"
 
 
 def main() -> None:
-    kibana_url, basic_auth, api_key = get_kibana_config()
-    client = Kibana(kibana_url, basic_auth=basic_auth, api_key=api_key)
+    client = create_kibana_client()
 
     created: list[tuple[str, str]] = []
     try:

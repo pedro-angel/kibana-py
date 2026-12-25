@@ -52,11 +52,31 @@ def _steps(job: str) -> list[dict]:
 
 
 def _need_jq() -> None:
-    # `make dod` counts a `capability:` skip as BLOCKED, so it never gives a GO without
-    # these tests. That is why they may skip, while the `ipv6` test, which `make dod` leaves
-    # out, must not.
+    # On a contributor's machine a `capability:` skip is enough: `make dod` counts it as
+    # BLOCKED, so it never gives a GO without these tests. On GitHub Actions they fail
+    # instead, like the `ipv6` test, which `make dod` leaves out.
     if shutil.which("jq") is None:
+        if os.environ.get("GITHUB_ACTIONS"):
+            pytest.fail(
+                "jq is not installed, and these tests must run on GitHub Actions"
+            )
         pytest.skip("capability:jq -- jq is not installed")
+
+
+@pytest.mark.parametrize(
+    ("github_actions", "outcome"),
+    [("true", pytest.fail.Exception), (None, pytest.skip.Exception)],
+)
+def test_without_jq_the_tests_fail_on_github_actions_and_skip_elsewhere(
+    monkeypatch, github_actions, outcome
+):
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    if github_actions is None:
+        monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    else:
+        monkeypatch.setenv("GITHUB_ACTIONS", github_actions)
+    with pytest.raises(outcome, match="jq is not installed"):
+        _need_jq()
 
 
 def _ci(event: str, **results: str) -> int:

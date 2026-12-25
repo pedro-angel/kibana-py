@@ -256,8 +256,9 @@ All examples include:
 - ✅ **Interactive cleanup** to prevent resource accumulation
 - ✅ **Proper error handling** with specific exceptions
 - ✅ **Response handling** using `.body` attribute
-- ✅ **OpenTelemetry support** for tracing and logging
 - ✅ **Clear output** with status messages
+
+Many examples also support OpenTelemetry tracing and log forwarding, off by default.
 
 ## Best Practices
 

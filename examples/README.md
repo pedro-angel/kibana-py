@@ -187,8 +187,6 @@ When using `elastic-start-local`, authentication is configured automatically.
 
 ## Observability
 
-All examples include optional OpenTelemetry integration. When the local stack is running (includes an APM server), traces and logs are collected automatically. View them at `http://localhost:5601/app/apm`.
-
-To disable telemetry: `export KIBANA_OTEL_ENABLED=false`
+Many examples include optional OpenTelemetry integration. It is off by default. The local stack includes an APM server; to send it traces and logs, run an example with `KIBANA_OTEL_ENABLED=true`. View them at `http://localhost:5601/app/apm`.
 
 See the [observability user guide](https://kibana-py.readthedocs.io/en/latest/user-guide/observability.html) for details.

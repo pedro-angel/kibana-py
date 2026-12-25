@@ -24,7 +24,7 @@ kibana/                      # Main package
 ├── _version.py             # Version string
 ├── exceptions.py           # Exception hierarchy
 ├── serializer.py           # JSON serialization
-├── observability.py        # OpenTelemetry integration
+├── observability/          # OpenTelemetry integration (package)
 ├── _utils.py               # Internal utilities
 ├── _sync/                  # Synchronous client implementation
 │   ├── __init__.py
@@ -77,7 +77,7 @@ The architecture supports the full Kibana REST API:
 
 - Unused features add no per-request work (telemetry off creates no spans), and
   OpenTelemetry is imported only when telemetry is first used
-- Lazy initialization of client properties
+- Namespace clients are small wrappers that share the parent client's connections
 - Efficient caching with configurable TTL
 - Minimal API calls through intelligent validation
 
@@ -97,7 +97,7 @@ classDiagram
         options()
     }
     class Kibana {
-        40 namespace clients as attributes
+        namespace clients as attributes
         space(space_id)
     }
     class NamespaceClient {
@@ -111,7 +111,7 @@ classDiagram
         same API surface, space-scoped
     }
     BaseClient <|-- Kibana : inherits
-    Kibana "1" *-- "40" NamespaceClient : instantiates in __init__
+    Kibana "1" *-- "many" NamespaceClient : instantiates in __init__
     NamespaceClient <|-- ActionsClient
     NamespaceClient <|-- SpacesClient
     NamespaceClient ..> BaseClient : delegates requests via _client
@@ -121,7 +121,7 @@ classDiagram
 | Edge | Meaning |
 |------|---------|
 | `Kibana` → `BaseClient` | Inheritance — `class Kibana(BaseClient)` owns transport, auth, serialization. |
-| `Kibana` → namespace clients | Composition — all 40 are instantiated eagerly in `Kibana.__init__` (`self.actions = ActionsClient(self)`, …). |
+| `Kibana` → namespace clients | Composition — all of them are instantiated eagerly in `Kibana.__init__` (`self.actions = ActionsClient(self)`, …). |
 | namespace client → `BaseClient` | Delegation — `NamespaceClient` holds `_client` and forwards `perform_request` to it; it does **not** subclass `BaseClient`. |
 | `SpaceScopedKibana` → `Kibana` | Wrapper — the same API surface with every operation scoped to one space. |
 
@@ -394,7 +394,7 @@ Both implementations follow the same patterns and provide identical APIs.
 Components shared between sync and async:
 - Exception hierarchy (`exceptions.py`)
 - Serialization (`serializer.py`)
-- Observability (`observability.py`)
+- Observability (the `observability/` package)
 - Utilities (`_utils.py`)
 
 ### Implementation Differences
@@ -518,12 +518,13 @@ To add a new API client:
 3. **Add to main client**:
    ```python
    class Kibana(BaseClient):
-       @property
-       def new_api(self) -> NewAPIClient:
-           if not hasattr(self, "_new_api"):
-               self._new_api = NewAPIClient(self)
-           return self._new_api
+       def _wire_namespaces(self) -> None:
+           ...
+           self.new_api = NewAPIClient(self)
    ```
+
+   Do the same in `AsyncKibana`, and in the space-scoped clients when the API supports
+   spaces.
 
 See {doc}`adding-space-support` for detailed instructions.
 
@@ -579,22 +580,21 @@ class CustomSerializer(Serializer):
 - Adding space support directly to `BaseClient` (rejected: not all APIs support spaces)
 - Manual space path construction in each client (rejected: inconsistent, error-prone)
 
-### Why Lazy Property Initialization?
+### Why Create Namespace Clients Eagerly?
 
-**Decision**: Use lazy initialization for API client properties.
+**Decision**: Create every namespace client when the main client is created.
 
 **Rationale**:
-- Zero overhead for unused clients
-- Simpler main client initialization
-- Allows per-client configuration
+- They are plain attributes, so type checkers and editors see them without a property for each
+- Creating one is cheap: it stores a reference to the parent client and opens no connection
+- An `options()` clone gets its own set, bound to the clone
 
 **Implementation**:
 ```python
-@property
-def actions(self) -> ActionsClient:
-    if not hasattr(self, "_actions"):
-        self._actions = ActionsClient(self)
-    return self._actions
+def _wire_namespaces(self) -> None:
+    self.actions = ActionsClient(self)
+    self.spaces = SpacesClient(self)
+    # ... one line per namespace
 ```
 
 ### Why Keyword-Only Parameters?
