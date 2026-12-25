@@ -114,12 +114,29 @@ seed_env() {
   fi
 }
 
+# Say when .env names another version than the template: .env is written once and kept,
+# also by 'destroy', so it can hold an older version than the one this checkout pins.
+# It may be deliberate, so this only warns.
+warn_version() {
+  env_version=$(sed -n 's/^ES_LOCAL_VERSION=//p' ./.env)
+  pinned_version=$(sed -n 's/^ES_LOCAL_VERSION=//p' ./.env.example)
+  if [ "$env_version" != "$pinned_version" ]; then
+    echo "WARNING: elastic-start-local/.env sets the stack to ${env_version:-no version};" \
+      "this checkout pins ${pinned_version}." >&2
+    echo "To use ${pinned_version}, set ES_LOCAL_VERSION=${pinned_version} in" \
+      "elastic-start-local/.env and run 'make stack-start' again." >&2
+    echo "Run 'make stack-destroy' first if the stack's version is the newer one:" \
+      "Elasticsearch does not start on data written by a newer version." >&2
+  fi
+}
+
 do_start() {
   cd "${ELASTIC_DIR}"
 
   # Step 0: Seed .env on a fresh clone (see seed_env) so upstream start.sh can
   # source it instead of dying on a missing ./.env.
   seed_env
+  warn_version
 
   # Step 1: Upstream start.sh (disk check, trial-expiry, full stack up).
   #
@@ -196,6 +213,9 @@ do_start() {
   # shellcheck disable=SC2086  # COMPOSE_FILES is a deliberate list of -f flags
   docker compose $COMPOSE_FILES up --wait apm-server
   echo "✅ APM server started"
+
+  # Again at the end, because the output of the start hides the first one.
+  warn_version
 }
 
 do_stop() {

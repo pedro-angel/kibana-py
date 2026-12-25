@@ -19,21 +19,21 @@ This installs:
 
 ## Quick Start
 
-### Automatic Configuration with elastic-start-local
+### Running the Examples with elastic-start-local
 
-The easiest way to get started is with the provided Elastic Stack setup, which automatically configures OpenTelemetry with APM server integration:
+The easiest way to get started is with the provided Elastic Stack setup, which includes an APM server. Turn telemetry on when you run an example:
 
 ```bash
 # Start local Elastic Stack with APM server
 ./local-stack.sh -o start
 
-# Run any example - telemetry is automatically configured
-python examples/simple_index_connector.py
+# Run an example with telemetry on (it is off by default)
+KIBANA_OTEL_ENABLED=true python examples/simple_index_connector.py
 ```
 
-The examples will automatically:
-- Detect APM server configuration from `elastic-start-local/.env`
-- Configure OpenTelemetry with proper authentication
+The examples that support telemetry then:
+- Read the APM server's token from `elastic-start-local/.env`
+- Configure OpenTelemetry with that token
 - Send traces and logs to the local APM server
 - Display telemetry status information including log forwarding
 
@@ -93,12 +93,13 @@ from kibana import configure_opentelemetry
 configure_opentelemetry()
 ```
 
-### Automatic Configuration from .env Files
+### Configuration from .env Files (examples only)
 
-The system automatically detects configuration from `.env` files with variable expansion support:
+The library itself reads only environment variables. The scripts in `examples/` also read
+`elastic-start-local/.env` and `.env.local`, with variable expansion:
 
 ```bash
-# In elastic-start-local/.env or your project .env
+# In elastic-start-local/.env
 KIBANA_OTEL_ENABLED=true
 OTEL_SERVICE_NAME=my-kibana-app
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:${APM_LOCAL_PORT:-8200}
@@ -112,27 +113,32 @@ KIBANA_OTEL_LOGS_LEVEL=WARNING
 KIBANA_OTEL_LOGS_LOGGERS=kibana,kibana.examples
 ```
 
-Configuration precedence (highest to lowest):
+Configuration precedence for the examples (highest to lowest):
 1. Environment variables
-2. .env file in elastic-start-local/
-3. .env file in current directory
-4. Default values
+2. `.env.local`, then `.env`, in `elastic-start-local/`
+3. Default values
 
 ## Configuration Options
 
 ### Environment Variables
+
+The defaults are those of `configure_opentelemetry()`. The scripts in `examples/` use
+their own for a few variables, listed under "Defaults of the examples".
 
 #### Trace Configuration
 
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `KIBANA_OTEL_ENABLED` | Enable/disable instrumentation | `false` |
-| `OTEL_SERVICE_NAME` | Service name for traces | `kibana-py-example` |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP endpoint URL (APM server) | `http://localhost:8200` |
-| `OTEL_EXPORTER_OTLP_HEADERS` | Authentication headers | `authorization=Bearer ${ELASTIC_APM_SECRET_TOKEN}` |
+| `OTEL_SERVICE_NAME` | Service name for traces | `kibana-py` |
+| `KIBANA_OTEL_EXPORTER` | Exporter type: `otlp`, `console` | `otlp` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP endpoint URL (APM server) | `http://localhost:4317` for `grpc`, `http://localhost:4318` for `http/protobuf` |
+| `OTEL_EXPORTER_OTLP_HEADERS` | Authentication headers (comma-separated `key=value`) | (none) |
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | OTLP protocol: `grpc`, `http/protobuf` | `grpc` |
-| `ELASTIC_APM_SECRET_TOKEN` | APM server authentication token | (none) |
-| `OTEL_RESOURCE_ATTRIBUTES` | Resource attributes (comma-separated) | - |
+| `ELASTIC_APM_SECRET_TOKEN` | APM server token, sent as `authorization: Bearer <token>` unless the headers above set `authorization` | (none) |
+
+`OTEL_RESOURCE_ATTRIBUTES` is not read. Pass `resource_attributes` to
+`configure_opentelemetry()` instead.
 
 #### Log Forwarding Configuration
 
@@ -140,14 +146,27 @@ Configuration precedence (highest to lowest):
 |----------|-------------|---------|
 | `KIBANA_OTEL_LOGS_ENABLED` | Enable/disable log forwarding | `false` |
 | `KIBANA_OTEL_LOGS_LEVEL` | Minimum log level to forward | `WARNING` |
-| `KIBANA_OTEL_LOGS_LOGGERS` | Comma-separated logger names to forward | `kibana,kibana.examples` |
-| `OTEL_LOGS_EXPORTER` | Log exporter type | `otlp` |
-| `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` | Logs-specific endpoint (optional) | `{endpoint}/v1/logs` |
-| `OTEL_EXPORTER_OTLP_LOGS_PROTOCOL` | Logs protocol (inherits from traces) | `{protocol}` |
+| `KIBANA_OTEL_LOGS_LOGGERS` | Comma-separated logger names to forward | `kibana` |
+
+Logs use the exporter, endpoint, headers and protocol of the traces. With `http/protobuf`
+they go to `{endpoint}/v1/logs`. `OTEL_LOGS_EXPORTER`, `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT`
+and `OTEL_EXPORTER_OTLP_LOGS_PROTOCOL` are not used.
+
+#### Defaults of the examples
+
+The scripts in `examples/` use these defaults instead:
+
+| Variable | Default |
+|----------|---------|
+| `OTEL_SERVICE_NAME` | `kibana-py-example` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://localhost:8200` |
+| `KIBANA_OTEL_LOGS_ENABLED` | the value of `KIBANA_OTEL_ENABLED` |
+| `KIBANA_OTEL_LOGS_LEVEL` | `INFO` |
+| `KIBANA_OTEL_LOGS_LOGGERS` | `kibana,kibana.examples` |
 
 ### Variable Expansion
 
-The configuration system supports variable expansion in .env files:
+The examples expand variables in the `.env` files they read:
 - `${VARIABLE_NAME}` - Expands to the value of VARIABLE_NAME
 - `${VARIABLE_NAME:-default}` - Uses default if VARIABLE_NAME is not set
 - Example: `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:${APM_LOCAL_PORT:-8200}`
@@ -280,9 +299,6 @@ export KIBANA_OTEL_LOGS_LEVEL=WARNING
 
 # Specify which loggers to forward (comma-separated)
 export KIBANA_OTEL_LOGS_LOGGERS=kibana,my-app,my-module
-
-# Optional: Use different endpoint for logs
-export OTEL_EXPORTER_OTLP_LOGS_ENDPOINT=http://localhost:8200/v1/logs
 ```
 
 #### Programmatic Configuration
@@ -303,10 +319,10 @@ configure_opentelemetry(
 )
 ```
 
-#### .env File Configuration
+#### .env File Configuration (examples only)
 
 ```bash
-# In your .env file
+# In elastic-start-local/.env
 KIBANA_OTEL_ENABLED=true
 KIBANA_OTEL_LOGS_ENABLED=true
 KIBANA_OTEL_LOGS_LEVEL=WARNING
@@ -675,16 +691,9 @@ The easiest way to get started with Elastic APM integration:
 # Start the full Elastic Stack with APM server
 ./local-stack.sh -o start
 
-# Configuration is automatically created in elastic-start-local/.env:
-# KIBANA_OTEL_ENABLED=true
-# KIBANA_OTEL_LOGS_ENABLED=true
-# OTEL_SERVICE_NAME=kibana-py-example
-# OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8200
-# OTEL_EXPORTER_OTLP_HEADERS=authorization=Bearer generated_token
-# ELASTIC_APM_SECRET_TOKEN=generated_token
-
-# Run examples - they automatically use APM configuration
-python examples/simple_index_connector.py
+# Turn telemetry on. The examples read the APM token (ELASTIC_APM_SECRET_TOKEN)
+# from elastic-start-local/.env and send traces and logs to http://localhost:8200
+KIBANA_OTEL_ENABLED=true python examples/simple_index_connector.py
 
 # View traces and logs in Kibana APM
 open http://localhost:5601/app/apm
@@ -983,7 +992,7 @@ client.close()
 4. **"Telemetry disabled"**:
    - Set KIBANA_OTEL_ENABLED=true
    - Check configuration precedence
-   - Verify .env file is being read
+   - Export the variables: only the examples read a `.env` file
 
 5. **"Log forwarding disabled"**:
    - Set KIBANA_OTEL_LOGS_ENABLED=true

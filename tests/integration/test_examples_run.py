@@ -47,9 +47,7 @@ def _scripts() -> list[Path]:
     return sorted(p for p in EXAMPLES.glob("*.py") if p.name not in NOT_EXAMPLES)
 
 
-@pytest.mark.parametrize("script", _scripts(), ids=lambda p: p.stem)
-def test_example_runs(script: Path) -> None:
-    env = dict(os.environ)
+def _run_example(script: Path, env: dict[str, str]) -> None:
     # Telemetry is opt-in in the examples; keep the run independent of an APM server.
     env.setdefault("KIBANA_OTEL_ENABLED", "false")
     try:
@@ -77,3 +75,19 @@ def test_example_runs(script: Path) -> None:
         f"--- stdout (last 3000 chars) ---\n{result.stdout[-3000:]}\n"
         f"--- stderr (last 3000 chars) ---\n{result.stderr[-3000:]}"
     )
+
+
+@pytest.mark.parametrize("script", _scripts(), ids=lambda p: p.stem)
+def test_example_runs(script: Path) -> None:
+    _run_example(script, dict(os.environ))
+
+
+@pytest.mark.skipif(
+    not (os.getenv("KIBANA_USERNAME") and os.getenv("KIBANA_PASSWORD")),
+    reason="Needs KIBANA_USERNAME and KIBANA_PASSWORD.",
+)
+def test_spaces_example_uses_the_password_when_the_api_key_is_blank() -> None:
+    env = {k: v for k, v in os.environ.items() if k != "KIBANA_API_KEY"}
+    # Set, not removed: an example fills a missing variable from .env.local.
+    env["ES_LOCAL_API_KEY"] = ""
+    _run_example(EXAMPLES / "spaces_management.py", env)

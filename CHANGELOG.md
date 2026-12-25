@@ -19,7 +19,9 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 - **`KibanaVersionError.available_on` keeps naming a Kibana line after the client stops supporting it.** Every line the client has been tested on is now recorded in `TESTED_LINES` in `kibana/_compat.py`. Before, a dropped line was named only while some `CAPABILITIES` row started or ended at it. No answer changes for the lines tested so far.
 
-- **Without `jq`, the unit tests that need it are skipped instead of failing.** These are the tests in `tests/unit/test_ci_workflow.py` that run the scripts of `ci.yml`. `make test` therefore passes on a machine without `jq` and lists the skips, and `make dod` counts them as a missing capability (`capability:jq`), never as a pass. `make check` and `make dod` still fail there, because the hook that tests `scripts/independent-review.sh` needs `jq` too.
+- **Without `jq`, the unit tests that need it are skipped instead of failing.** These are the tests in `tests/unit/test_ci_workflow.py` that run the scripts of `ci.yml`. `make test` therefore passes on a machine without `jq` and lists the skips, and `make dod` counts them as a missing capability (`capability:jq`), never as a pass. `make check` and `make dod` still fail there, because the hook that tests `scripts/independent-review.sh` needs `jq` too. On GitHub Actions these tests fail without `jq`.
+
+- **`make stack-start` warns when the local stack is not on the pinned version.** `elastic-start-local/.env` is written once and kept, also by `make stack-destroy`, so after a version bump the stack stayed on the version it was created with. The start now names both versions, before the containers start and at the end, and says how to change. It does not change `.env`.
 
 ### Deprecated
 
@@ -36,6 +38,12 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 - **`examples/debug_spaces.py` and `examples/debug_status.py` work with telemetry off.** They used `create_span()` as a context manager; it returns `None` when telemetry is off, so both printed a `TypeError` instead of their output. They now use `span_context()`. The integration test that runs the examples also fails when one prints a traceback and still exits 0.
 
 - **The docstrings of `workflows.delete()` and `bulk_delete()` say what `force` does.** They said it deletes a workflow that has running executions. It makes the deletion permanent, and Kibana 9.6.0 then answers 409 (`ConflictError`) while an execution is running; without `force`, it accepts the soft delete.
+
+- **The examples send telemetry when `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` or `OTEL_EXPORTER_OTLP_LOGS_PROTOCOL` is set.** They passed both to `configure_opentelemetry()`, which has no such parameters, so the call failed and telemetry stayed off. The examples now leave the two variables out, and logs use the endpoint and protocol of the traces.
+
+- **The observability guide gives the defaults of `configure_opentelemetry()`.** Its table listed those of the examples: the service name is `kibana-py`, the endpoint `http://localhost:4317` (`4318` for `http/protobuf`) and the forwarded logger `kibana`. The guide and the log forwarding migration guide also no longer list `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_LOGS_EXPORTER`, `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` and `OTEL_EXPORTER_OTLP_LOGS_PROTOCOL` as settings, because the library does not use them, and say that only the examples read `.env` files and that their telemetry is off until `KIBANA_OTEL_ENABLED=true`. `.env.otel.example` no longer sets variables that have no effect.
+
+- **`examples/spaces_management.py` works with a blank `ES_LOCAL_API_KEY`.** It sent the empty key instead of the user name and password, and got a 401. It now creates its client like the other examples.
 
 ## [0.11.0] - 2026-12-24
 

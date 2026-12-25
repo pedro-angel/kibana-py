@@ -1,6 +1,6 @@
 # Observability Examples
 
-All examples include built-in OpenTelemetry support for distributed tracing and log forwarding.
+Many examples include built-in OpenTelemetry support for distributed tracing and log forwarding.
 
 ## Overview
 
@@ -152,15 +152,15 @@ Logs:
 4. **Monitor trace performance** for slow operations
 5. **Use log forwarding** for error tracking
 
-## Automatic Configuration
+## With the Local Stack
 
 With `elastic-start-local`:
 
 ```bash
 ./local-stack.sh -o start
 
-# Telemetry is automatically configured
-python examples/simple_index_connector.py
+# Telemetry is off by default; the APM token comes from elastic-start-local/.env
+KIBANA_OTEL_ENABLED=true python examples/simple_index_connector.py
 ```
 
 ## Performance Considerations
@@ -198,7 +198,7 @@ either: the SDK and its OTLP exporters are loaded when telemetry is first used, 
 
 ### Check Telemetry Status
 
-All examples display telemetry status:
+The examples that support telemetry display its status:
 
 ```
 📊 OpenTelemetry Status:

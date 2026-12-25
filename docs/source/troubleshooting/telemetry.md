@@ -10,7 +10,7 @@ For general observability setup and configuration, see {doc}`../user-guide/obser
 
 ### Check Telemetry Status
 
-All examples display telemetry status at startup. Look for this output:
+The examples that support telemetry display its status at startup. Look for this output:
 
 ```
 📊 OpenTelemetry Status:
@@ -47,7 +47,7 @@ All examples display telemetry status at startup. Look for this output:
    export KIBANA_OTEL_LOGS_ENABLED=true
    ```
 
-2. Check `.env` file (if using elastic-start-local):
+2. When you run an example, check the `.env` file it reads:
    ```bash
    # In elastic-start-local/.env
    KIBANA_OTEL_LOGS_ENABLED=true
@@ -60,7 +60,7 @@ All examples display telemetry status at startup. Look for this output:
 
 4. Check configuration precedence:
    - Environment variables override `.env` files
-   - `elastic-start-local/.env` overrides local `.env`
+   - Only the examples read `.env` files: `elastic-start-local/.env.local`, then `elastic-start-local/.env`
    - Ensure no conflicting environment variables
 
 ### Wrong Log Level Configuration

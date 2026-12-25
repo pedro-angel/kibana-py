@@ -28,7 +28,7 @@ Log forwarding is a **completely optional** enhancement to the existing OpenTele
 **No action required.** Your existing configuration continues to work:
 
 ```bash
-# Your existing .env configuration
+# Your existing environment variables
 KIBANA_OTEL_ENABLED=true
 OTEL_SERVICE_NAME=my-app
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8200
@@ -53,7 +53,7 @@ configure_opentelemetry(
 **Minimal change required.** Add log forwarding configuration:
 
 ```bash
-# Add these lines to your existing .env
+# Add these to your existing environment variables
 KIBANA_OTEL_LOGS_ENABLED=true
 KIBANA_OTEL_LOGS_LEVEL=WARNING
 KIBANA_OTEL_LOGS_LOGGERS=my-app
@@ -229,10 +229,10 @@ OTEL_EXPORTER_OTLP_PROTOCOL=grpc           # Protocol (grpc/http)
 KIBANA_OTEL_LOGS_ENABLED=true              # Enable/disable log forwarding
 KIBANA_OTEL_LOGS_LEVEL=WARNING             # Minimum log level
 KIBANA_OTEL_LOGS_LOGGERS=kibana,my-app     # Comma-separated logger names
-OTEL_LOGS_EXPORTER=otlp                    # Log exporter type
-OTEL_EXPORTER_OTLP_LOGS_ENDPOINT=http://localhost:8200/v1/logs  # Logs endpoint (optional)
-OTEL_EXPORTER_OTLP_LOGS_PROTOCOL=grpc      # Logs protocol (optional)
 ```
+
+Logs use the exporter, endpoint, headers and protocol of the traces; there are no separate
+settings for them.
 
 ### Programmatic Configuration
 
@@ -514,9 +514,6 @@ export KIBANA_OTEL_LOGS_ENABLED=false
 unset KIBANA_OTEL_LOGS_ENABLED
 unset KIBANA_OTEL_LOGS_LEVEL
 unset KIBANA_OTEL_LOGS_LOGGERS
-unset OTEL_LOGS_EXPORTER
-unset OTEL_EXPORTER_OTLP_LOGS_ENDPOINT
-unset OTEL_EXPORTER_OTLP_LOGS_PROTOCOL
 ```
 
 Your application will continue working exactly as before with trace-only telemetry.

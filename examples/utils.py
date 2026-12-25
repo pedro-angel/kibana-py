@@ -140,8 +140,6 @@ def get_otel_config() -> dict[str, Any]:
         - logs_enabled: bool
         - logs_level: str
         - logs_loggers: list[str]
-        - logs_endpoint: str | None
-        - logs_protocol: str | None
     """
     # Load local environment variables first
     local_env = load_local_env()
@@ -259,22 +257,6 @@ def get_otel_config() -> dict[str, Any]:
         name.strip() for name in logs_loggers_str.split(",") if name.strip()
     ]
 
-    # Log-specific endpoint (optional override)
-    logs_endpoint = (
-        get_config_value(
-            "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", ""
-        )
-        or None
-    )
-
-    # Log-specific protocol (optional override)
-    logs_protocol = (
-        get_config_value(
-            "OTEL_EXPORTER_OTLP_LOGS_PROTOCOL", "OTEL_EXPORTER_OTLP_LOGS_PROTOCOL", ""
-        )
-        or None
-    )
-
     return {
         "enabled": enabled,
         "service_name": service_name,
@@ -285,8 +267,6 @@ def get_otel_config() -> dict[str, Any]:
         "logs_enabled": logs_enabled,
         "logs_level": logs_level,
         "logs_loggers": logs_loggers,
-        "logs_endpoint": logs_endpoint,
-        "logs_protocol": logs_protocol,
     }
 
 
@@ -406,20 +386,13 @@ def configure_example_telemetry(
             )
             # Continue anyway - server might be starting up
 
-        # Prepare log forwarding parameters
+        # Prepare log forwarding parameters. Logs go to the trace endpoint, with the
+        # trace protocol: configure_opentelemetry() has no separate setting for them.
         logs_config = {}
         if config["logs_enabled"]:
             logs_config["logs_enabled"] = True
             logs_config["logs_level"] = config["logs_level"]
             logs_config["logs_loggers"] = config["logs_loggers"]
-
-            # Use log-specific endpoint if configured, otherwise don't pass it (inherit from traces)
-            if config["logs_endpoint"]:
-                logs_config["logs_endpoint"] = config["logs_endpoint"]
-
-            # Use log-specific protocol if configured, otherwise don't pass it (inherit from traces)
-            if config["logs_protocol"]:
-                logs_config["logs_protocol"] = config["logs_protocol"]
 
         # Configure OpenTelemetry with log forwarding support
         configure_opentelemetry(
@@ -524,18 +497,6 @@ def _validate_otel_config(config: dict[str, Any]) -> list[str]:
         if invalid_loggers:
             errors.append(f"Invalid logger names: {invalid_loggers}")
 
-        # Validate logs endpoint if specified
-        logs_endpoint = config.get("logs_endpoint")
-        if logs_endpoint and not _validate_endpoint_format(logs_endpoint):
-            errors.append(f"Invalid logs endpoint format: {logs_endpoint}")
-
-        # Validate logs protocol if specified
-        logs_protocol = config.get("logs_protocol")
-        if logs_protocol and logs_protocol not in valid_protocols:
-            errors.append(
-                f"Invalid logs protocol '{logs_protocol}', must be one of: {valid_protocols}"
-            )
-
     return errors
 
 
@@ -590,16 +551,6 @@ def print_telemetry_info() -> None:
     if config["logs_enabled"]:
         print(f"Log Level: {config['logs_level']}")
         print(f"Log Loggers: {', '.join(config['logs_loggers'])}")
-
-        if config["logs_endpoint"]:
-            print(f"Logs Endpoint: {config['logs_endpoint']}")
-        else:
-            print("Logs Endpoint: (inherits from traces)")
-
-        if config["logs_protocol"]:
-            print(f"Logs Protocol: {config['logs_protocol']}")
-        else:
-            print("Logs Protocol: (inherits from traces)")
 
     # Display headers with masked tokens
     if config["headers"]:
