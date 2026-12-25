@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## Unreleased
 
+### Changed
+
+- **`KibanaVersionError.available_on` keeps naming a Kibana line after the client stops supporting it.** Every line the client has been tested on is now recorded in `TESTED_LINES` in `kibana/_compat.py`. Before, a dropped line was named only while some `CAPABILITIES` row started or ended at it. No answer changes for the lines tested so far.
+
+### Deprecated
+
+- **`alerting_v2.update_rule()` and `update_action_policy()` without a field to change or clear.** Such a call now emits a `DeprecationWarning`; it is still sent, and a later release will raise `ValueError` instead. Kibana 9.6.0 answers 200 to an empty update and writes the object anyway: `updated_at` moves, and a rule's `version` goes up by one, with nothing changed. Pass at least one field, or name one in `clear`.
+
+### Fixed
+
+- **The benchmark for disabled telemetry no longer fails on a change in host load.** `test_zero_overhead_when_disabled` took all its baseline samples and then all the others, so load that changed in between read as overhead (one run reported 1.32x). It now alternates the two calls on one client. The limits are unchanged.
+
 (v0.11.0)=
 ## [0.11.0] - 2026-12-24
 

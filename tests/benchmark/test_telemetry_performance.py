@@ -139,40 +139,35 @@ class TestTelemetryOverhead:
         num_iterations = performance_test_config["num_iterations"] * 5
         warmup_iterations = performance_test_config["warmup_iterations"]
 
-        # Measure baseline performance (no telemetry code involved)
-        baseline_times = []
+        baseline_times: list[float] = []
+        disabled_times: list[float] = []
         client = create_test_kibana_client()
 
+        def baseline() -> None:
+            # Direct API call without any telemetry involvement
+            response = client.perform_request("GET", "/api/status")
+            assert response.meta.status == 200
+
+        def disabled() -> None:
+            # The high-level API that could have telemetry
+            client.status.get_status()
+
+        # One sample of each per round, on one client, swapping which goes first.
+        # Measuring all of one and then all of the other let a change in the
+        # host's load between the two blocks read as overhead (one gate run saw
+        # 1.32x); alternating puts both samples under the same load.
+        pair = [(baseline, baseline_times), (disabled, disabled_times)]
         try:
-            # Warmup
             for _ in range(warmup_iterations):
-                client.perform_request("GET", "/api/status")
+                baseline()
+                disabled()
 
             for _ in range(num_iterations):
-                start_time = time.perf_counter()
-                # Direct API call without any telemetry involvement
-                response = client.perform_request("GET", "/api/status")
-                elapsed = time.perf_counter() - start_time
-                baseline_times.append(elapsed)
-                assert response.meta.status == 200
-        finally:
-            client.close()
-
-        # Measure with telemetry disabled (but code present)
-        disabled_times = []
-        client = create_test_kibana_client()
-
-        try:
-            # Warmup
-            for _ in range(warmup_iterations):
-                client.status.get_status()
-
-            for _ in range(num_iterations):
-                start_time = time.perf_counter()
-                # Use the high-level API that could have telemetry
-                client.status.get_status()
-                elapsed = time.perf_counter() - start_time
-                disabled_times.append(elapsed)
+                for call, times in pair:
+                    start_time = time.perf_counter()
+                    call()
+                    times.append(time.perf_counter() - start_time)
+                pair.reverse()
         finally:
             client.close()
 

@@ -83,6 +83,13 @@ SUPPORT_DECISIONS: tuple[tuple[str, str, str, str], ...] = (
     ),
 )
 
+#: Every Kibana minor line this client has been tested on, oldest first. Append-only:
+#: a line joins with its :data:`SUPPORTED_VERSIONS` entry and stays when it leaves that
+#: set, because what was measured there stays measured. :func:`capability_lines` answers
+#: in these lines, so without the record a dropped line that is no row's bound would
+#: vanish from :attr:`kibana.exceptions.KibanaVersionError.available_on`.
+TESTED_LINES: tuple[str, ...] = ("9.4", "9.5", "9.6")
+
 #: Endpoints that exist on some Kibana lines and not others.
 #:
 #: Keyed by ``"<namespace>.<method>"``, or by a bare ``"<namespace>"`` that gates
@@ -273,23 +280,11 @@ def _in_range(line: str, bounds: tuple[str, str | None]) -> bool:
     return last is None or key <= _line_key(last)
 
 
-def known_lines() -> tuple[str, ...]:
-    """Every line anything was measured on: the supported set and each row's bounds.
-
-    Oldest first. This is the vocabulary :func:`capability_lines` answers in -- a
-    range covers lines nobody tested, and naming those would claim a measurement
-    that never happened.
-    """
-    lines = set(supported_lines())
-    for first, last in CAPABILITIES.values():
-        lines.add(first)
-        if last is not None:
-            lines.add(last)
-    return tuple(sorted(lines, key=_line_key))
-
-
 def capability_lines(capability: str) -> tuple[str, ...]:
-    """The measured Kibana lines on which *capability* is routed, oldest first.
+    """The tested Kibana lines on which *capability* is routed, oldest first.
+
+    Only :data:`TESTED_LINES` are named: a range covers lines nobody tested, and
+    naming those would claim a measurement that never happened.
 
     An unknown capability is treated as present everywhere: this table exists to
     record measured absences, and a name missing from it means nothing was measured
@@ -301,8 +296,8 @@ def capability_lines(capability: str) -> tuple[str, ...]:
     """
     bounds = CAPABILITIES.get(capability)
     if bounds is None:
-        return supported_lines()
-    return tuple(line for line in known_lines() if _in_range(line, bounds))
+        return tuple(reversed(supported_lines()))
+    return tuple(line for line in TESTED_LINES if _in_range(line, bounds))
 
 
 def capability_available(capability: str, server_version: str | None) -> bool:

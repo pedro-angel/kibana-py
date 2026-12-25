@@ -7,6 +7,7 @@ is covered by tests/integration/test_alerting_v2_integration.py.
 
 from __future__ import annotations
 
+import warnings
 from unittest.mock import AsyncMock, Mock, call, patch
 
 import pytest
@@ -1000,3 +1001,34 @@ async def test_clear_accepts_a_field_listed_twice(client, mock_async_transport):
     await client.alerting_v2.update_rule(id="r1", clear=["grouping", "grouping"])
     body = mock_async_transport.perform_request.call_args[1]["body"]
     assert body == {"grouping": None}
+
+
+# Kibana 9.6.0 answers 200 to an empty PATCH body and still moves the object's
+# ``updated_at`` (and a rule's ``version``). Sending one is deprecated, not refused yet.
+@pytest.mark.parametrize("name", ["update_rule", "update_action_policy"])
+@pytest.mark.parametrize("kwargs", [{}, {"clear": []}], ids=["none", "empty-clear"])
+async def test_an_empty_update_warns_and_is_still_sent(
+    client, mock_async_transport, name, kwargs
+):
+    with pytest.warns(DeprecationWarning, match=rf"alerting_v2\.{name}\(\)") as caught:
+        await getattr(client.alerting_v2, name)(id="r1", **kwargs)
+    assert caught[0].filename == __file__
+    assert [call[1]["body"] for call in _api_calls(mock_async_transport)] == [{}]
+
+
+@pytest.mark.parametrize(
+    "name,kwargs",
+    [
+        ("update_rule", {"metadata": {}}),
+        ("update_rule", {"clear": ["grouping"]}),
+        ("update_action_policy", {"matcher": {}}),
+        ("update_action_policy", {"name": "v"}),
+    ],
+)
+async def test_an_update_that_passes_a_field_does_not_warn(
+    client, mock_async_transport, name, kwargs
+):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        await getattr(client.alerting_v2, name)(id="r1", **kwargs)
+    assert len(_api_calls(mock_async_transport)) == 1

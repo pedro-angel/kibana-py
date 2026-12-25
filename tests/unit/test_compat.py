@@ -20,6 +20,7 @@ from kibana._compat import (
     DEPRECATED_9_4_ONLY,
     SUPPORT_DECISIONS,
     SUPPORTED_VERSIONS,
+    TESTED_LINES,
     ServerVersionCache,
     capability_available,
     capability_lines,
@@ -155,7 +156,7 @@ class TestCapabilities:
 
     def test_unknown_capability_is_assumed_present(self):
         assert capability_available("streams.does_not_exist", "9.5.2")
-        assert capability_lines("streams.does_not_exist") == supported_lines()
+        assert capability_lines("streams.does_not_exist") == ("9.5", "9.6")
 
     @pytest.mark.parametrize("value", [None, "", "junk", "8.19.0", "10.1.0"])
     def test_fails_open_when_the_version_proves_nothing(self, value):
@@ -270,6 +271,7 @@ class TestANewerLineJoiningTheSet:
             "kibana._compat.SUPPORTED_VERSIONS",
             (("9.7", "9.7.0"), *SUPPORTED_VERSIONS),
         )
+        monkeypatch.setattr("kibana._compat.TESTED_LINES", (*TESTED_LINES, "9.7"))
 
     def test_an_added_endpoint_is_not_refused_on_the_new_line(self):
         """Open rows cover 9.7 with no edit: before ranges, 9.7 was refused here."""
@@ -286,6 +288,33 @@ class TestANewerLineJoiningTheSet:
 
     def test_alerting_v2_names_both_lines(self):
         assert capability_lines("alerting_v2") == ("9.6", "9.7")
+
+
+class TestTestedLines:
+    """The record of tested lines, which outlives a line's place in the set."""
+
+    def test_the_record_holds_every_supported_line_and_every_row_bound(self):
+        """A line is recorded when it joins, so leaving the set cannot lose it."""
+        bounds = {
+            line for row in CAPABILITIES.values() for line in row if line is not None
+        }
+        assert set(supported_lines()) | bounds <= set(TESTED_LINES)
+
+    def test_the_record_is_ordered_oldest_first_without_repeats(self):
+        versions = [parse_version(f"{line}.0") for line in TESTED_LINES]
+        assert None not in versions
+        assert versions == sorted(set(versions))
+
+    def test_a_dropped_line_that_bounds_no_row_is_still_named(self, monkeypatch):
+        """9.7 joins, then 9.8 and 9.9 push it out. No row starts or ends at 9.7."""
+        monkeypatch.setattr(
+            "kibana._compat.SUPPORTED_VERSIONS", (("9.9", "9.9.0"), ("9.8", "9.8.0"))
+        )
+        monkeypatch.setattr(
+            "kibana._compat.TESTED_LINES", (*TESTED_LINES, "9.7", "9.8", "9.9")
+        )
+        assert capability_lines("alerting_v2") == ("9.6", "9.7", "9.8", "9.9")
+        assert capability_proven("alerting_v2", "9.7.3")
 
 
 class TestOpenRowsBeyondTheSet:

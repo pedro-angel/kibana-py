@@ -192,6 +192,18 @@ class TestRules:
         finally:
             _delete_rule(v2, rule_id)
 
+    def test_an_empty_update_warns_because_kibana_writes_it(self, v2, tag):
+        """Kibana accepts an empty PATCH and bumps the version: why it is deprecated."""
+        rule_id = v2.create_rule(**_rule_args(tag, "empty")).body["id"]
+        try:
+            before = v2.get_rule(id=rule_id).body
+            with pytest.warns(DeprecationWarning, match="update_rule"):
+                after = v2.update_rule(id=rule_id).body
+            assert after["version"] == before["version"] + 1
+            assert after["updated_at"] > before["updated_at"]
+        finally:
+            _delete_rule(v2, rule_id)
+
     def test_put_rule_with_a_chosen_id(self, v2, tag):
         rule_id = f"{tag}-put"
         try:
@@ -297,6 +309,12 @@ class TestActionPolicies:
             assert policy_id in [
                 p["id"] for p in v2.list_action_policies(search=tag).body["items"]
             ]
+
+            # Kibana accepts an empty PATCH and rewrites the policy.
+            before = v2.get_action_policy(id=policy_id).body["updated_at"]
+            with pytest.warns(DeprecationWarning, match="update_action_policy"):
+                after = v2.update_action_policy(id=policy_id).body["updated_at"]
+            assert after > before
 
             cleared = v2.update_action_policy(
                 id=policy_id, clear=["description", "matcher"]

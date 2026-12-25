@@ -110,7 +110,7 @@ flowchart TB
     norm --> declare
     shapefix --> declare
     cap --> declare
-    declare["Update SUPPORTED_VERSIONS + SUPPORT_DECISIONS"] --> gatecheck["make versions — fix every mirror it names"]
+    declare["Update SUPPORTED_VERSIONS + SUPPORT_DECISIONS + TESTED_LINES"] --> gatecheck["make versions — fix every mirror it names"]
     gatecheck --> evidence["Run both pins live; commit the evidence artifact"]
     evidence --> dod["make dod → GO"]
 ```
@@ -128,7 +128,7 @@ Step by step:
    matching mechanism. The design rationale for each is in
    `docs/superpowers/specs/2026-08-21-multi-version-support-design.md`.
 5. **Declare** the new set in `SUPPORTED_VERSIONS`, with a `SUPPORT_DECISIONS` row for
-   every line.
+   every line. When a line joins, append it to `TESTED_LINES`.
 6. **Run `make versions`** and fix each mirror it names. The CI matrixes need no edit.
 7. **Battle-test both pins** and commit the evidence file under `docs/evidence/`.
 8. **`make dod`** must report GO before the change is claimed done.
@@ -232,8 +232,10 @@ while every line from `first` on still does. A removed endpoint has a closed row
    supported line, `test_every_gated_capability_names_real_lines` fails, and the row and
    its `_require_capability()` calls are removed.
 
-`KibanaVersionError.available_on` and `capability_lines()` list the measured lines inside
-the row (the supported lines and every row's bounds), never a line nothing was run against.
+`KibanaVersionError.available_on` and `capability_lines()` list the tested lines inside the
+row, never a line nothing was run against. The tested lines are recorded in `TESTED_LINES`
+in `kibana/_compat.py`: a line is added when it joins the supported set and stays after it
+leaves.
 For the same reason an open row proves nothing about a line newer than the set:
 `capability_proven()` answers no there, and only `capability_available()` lets the call
 through.
