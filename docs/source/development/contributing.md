@@ -12,7 +12,7 @@ This project adopts the [Contributor Covenant v2.1](https://www.contributor-cove
 
 - Python 3.11 or higher
 - Git 2.41 or later, and bash (the pre-commit hooks run `scripts/independent-review.sh` and its tests)
-- `jq` (the unit tests run scripts of the CI workflow that use it, and are skipped without it)
+- `jq` (those hooks need it, and so do the unit tests that run scripts of the CI workflow, which are skipped without it)
 - A running Kibana instance for integration tests (optional but recommended)
 
 ### Finding Issues to Work On

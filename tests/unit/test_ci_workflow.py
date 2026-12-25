@@ -52,9 +52,9 @@ def _steps(job: str) -> list[dict]:
 
 
 def _need_jq() -> None:
-    # `make dod` reports a missing jq as BLOCKED, so it never gives a GO without these
-    # tests. CI cannot pass without them either: its `ci` job itself needs jq. That is
-    # why they may skip, while the `ipv6` test, which `make dod` leaves out, must not.
+    # `make dod` counts a `capability:` skip as BLOCKED, so it never gives a GO without
+    # these tests. That is why they may skip, while the `ipv6` test, which `make dod` leaves
+    # out, must not.
     if shutil.which("jq") is None:
         pytest.skip("capability:jq -- jq is not installed")
 

@@ -19,6 +19,8 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 - **`KibanaVersionError.available_on` keeps naming a Kibana line after the client stops supporting it.** Every line the client has been tested on is now recorded in `TESTED_LINES` in `kibana/_compat.py`. Before, a dropped line was named only while some `CAPABILITIES` row started or ended at it. No answer changes for the lines tested so far.
 
+- **Without `jq`, the unit tests that need it are skipped instead of failing.** These are the tests in `tests/unit/test_ci_workflow.py` that run the scripts of `ci.yml`. `make test` therefore passes on a machine without `jq` and lists the skips, and `make dod` counts them as a missing capability (`capability:jq`), never as a pass. `make check` and `make dod` still fail there, because the hook that tests `scripts/independent-review.sh` needs `jq` too.
+
 ### Deprecated
 
 - **`alerting_v2.update_rule()` and `update_action_policy()` without a field to change or clear.** Such a call now emits a `DeprecationWarning`; it is still sent, and a later release will raise `ValueError` instead. Kibana 9.6.0 answers 200 to an empty update and writes the object anyway: `updated_at` moves, and a rule's `version` goes up by one, with nothing changed. Pass at least one field, or name one in `clear`.
