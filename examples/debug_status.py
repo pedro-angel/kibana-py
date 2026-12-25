@@ -20,6 +20,8 @@ from utils import (
     should_enable_telemetry,
 )
 
+from kibana.observability import span_context
+
 # Set up logger for this example
 logger = logging.getLogger("kibana.examples.debug_status")
 
@@ -331,45 +333,34 @@ def main():
     client = create_kibana_client()
 
     try:
-        # Create a span for the entire status check operation
-        try:
-            from kibana.observability import create_span
-
-            with create_span(
-                "kibana_debug_status_check",
-                attributes={
-                    "operation.type": "debug",
-                    "operation.name": "status_and_stats_check",
-                    "service.component": "debug_example",
+        # Create a span for the entire status check operation. `span_context`
+        # yields None, and the block runs without a span, when telemetry is off.
+        with span_context(
+            "kibana_debug_status_check",
+            attributes={
+                "operation.type": "debug",
+                "operation.name": "status_and_stats_check",
+                "service.component": "debug_example",
+            },
+        ) as span:
+            logger.info(
+                "Starting comprehensive status check within trace span",
+                extra={
+                    "operation": "status_check_start",
+                    "span_active": span is not None,
                 },
-            ) as span:
-                logger.info(
-                    "Starting comprehensive status check within trace span",
-                    extra={
-                        "operation": "status_check_start",
-                        "span_active": span is not None,
-                    },
-                )
-
-                # Display status
-                display_status(client)
-
-                # Display statistics
-                display_stats(client)
-
-                logger.info(
-                    "Completed comprehensive status check",
-                    extra={"operation": "status_check_complete", "status": "success"},
-                )
-        except ImportError:
-            # OpenTelemetry not available, continue without spans
-            logger.info("OpenTelemetry not available, continuing without trace spans")
+            )
 
             # Display status
             display_status(client)
 
             # Display statistics
             display_stats(client)
+
+            logger.info(
+                "Completed comprehensive status check",
+                extra={"operation": "status_check_complete", "status": "success"},
+            )
 
         print("\n" + "=" * 60)
         print("✅ Status and statistics retrieved successfully")

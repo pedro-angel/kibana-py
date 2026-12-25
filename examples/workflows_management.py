@@ -98,13 +98,14 @@ def main():
             time.sleep(1)
         print(f"Execution finished with status: {status}")
 
-        # 4. Read the execution logs. Kibana indexes them in batches, so poll until
-        # the workflow's own message is there.
+        # 4. Read the execution logs. Kibana indexes them in batches, so after a
+        # completed run poll until the workflow's own message is there. A run that
+        # did not complete may never write it, so its log is read once.
         for _ in range(30):
             logs = client.workflows.get_execution_logs(
                 execution_id=execution_id, sort_order="asc"
             ).body
-            if any(
+            if status != "completed" or any(
                 "hello from kibana-py" in entry["message"] for entry in logs["logs"]
             ):
                 break

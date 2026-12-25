@@ -4,7 +4,8 @@ The examples are documentation that executes: when Kibana changes under one, the
 README still points users at it. ``examples/streams_management.py`` failed on a
 fresh stack for a while before anyone noticed, because nothing ran the examples.
 This suite runs each one in its own process with ``--cleanup`` (so it deletes what
-it created) and asserts a zero exit status. An example that cannot run on the
+it created) and asserts a zero exit status and no traceback: some examples catch an
+error, print its traceback and still exit 0. An example that cannot run on the
 connected stack prints why and exits 0 itself, the way it would for a user.
 """
 
@@ -68,7 +69,10 @@ def test_example_runs(script: Path) -> None:
             f"--- stdout (last 3000 chars) ---\n{_text(exc.stdout)[-3000:]}\n"
             f"--- stderr (last 3000 chars) ---\n{_text(exc.stderr)[-3000:]}"
         )
-    assert result.returncode == 0, (
+    failed = result.returncode != 0 or "Traceback (most recent call last)" in (
+        result.stdout + result.stderr
+    )
+    assert not failed, (
         f"{script.name} exited {result.returncode}\n"
         f"--- stdout (last 3000 chars) ---\n{result.stdout[-3000:]}\n"
         f"--- stderr (last 3000 chars) ---\n{result.stderr[-3000:]}"

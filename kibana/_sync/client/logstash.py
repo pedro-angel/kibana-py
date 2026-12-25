@@ -19,7 +19,7 @@ class LogstashClient(NamespaceClient):
     pipeline definitions.
 
     All endpoints in this namespace are in **Technical Preview** in
-    Kibana 9.4 and are not space-scoped.
+    Kibana 9.5 and 9.6 and are not space-scoped.
 
     Required privileges: the ``logstash_admin`` built-in role (or a
     customized Logstash writer role) for write operations, and the

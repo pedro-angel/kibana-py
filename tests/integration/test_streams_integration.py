@@ -1,6 +1,6 @@
 """Integration tests for StreamsClient against a live Kibana instance.
 
-The Streams APIs are a technical preview in Kibana 9.4. These tests enable
+The Streams APIs are a technical preview in Kibana 9.5 and 9.6. These tests enable
 streams (idempotent), work only on ``kbnpy``-prefixed child/query streams,
 clean up everything they create, and restore the original enabled/disabled
 state at the end of the session.
@@ -34,7 +34,7 @@ pytestmark = [
     pytest.mark.filterwarnings(r"ignore:streams\.\S+ is deprecated:DeprecationWarning"),
 ]
 
-# Wired root stream managed by Kibana 9.4 once streams are enabled
+# Wired root stream that Kibana manages once streams are enabled
 ROOT_STREAM = "logs.ecs"
 
 

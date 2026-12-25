@@ -10,6 +10,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 CI_WORKFLOW = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml"
@@ -50,12 +51,55 @@ def _steps(job: str) -> list[dict]:
     return _jobs()[job]["steps"]
 
 
-def test_ci_accepts_a_skip_only_from_the_review_gate_on_push():
-    script = _steps("ci")[0]["run"]
-    assert '.value.result == "success"' in script
-    assert '$event == "push" and .value.result == "skipped"' in script
-    assert '.key == "review-gate"' in script
-    assert "draft" not in script
+def _need_jq() -> None:
+    # The runner has jq. `make dod` reports a missing one as BLOCKED, not as a failure.
+    if shutil.which("jq") is None:
+        pytest.skip("capability:jq -- jq is not installed")
+
+
+def _ci(event: str, **results: str) -> int:
+    """Run the `ci` job's script; every job it needs succeeded except as in *results*."""
+    _need_jq()
+    jobs = _jobs()["ci"]["needs"]
+    changed = {name.replace("_", "-"): result for name, result in results.items()}
+    assert set(changed) <= set(jobs)
+    needs = {
+        job: {"result": changed.get(job, "success"), "outputs": {}} for job in jobs
+    }
+    return subprocess.run(
+        ["bash", "-e", "-c", _steps("ci")[0]["run"]],
+        env={
+            "PATH": os.environ["PATH"],
+            "NEEDS": json.dumps(needs),
+            "EVENT": event,
+        },
+        capture_output=True,
+        text=True,
+    ).returncode
+
+
+@pytest.mark.parametrize("event", ["push", "pull_request"])
+def test_ci_passes_when_every_job_succeeded(event):
+    assert _ci(event) == 0
+
+
+def test_ci_accepts_a_skipped_review_gate_only_on_push():
+    assert _ci("push", review_gate="skipped") == 0
+    assert _ci("pull_request", review_gate="skipped") == 1
+
+
+@pytest.mark.parametrize("event", ["push", "pull_request"])
+@pytest.mark.parametrize("result", ["failure", "cancelled", "skipped"])
+def test_ci_fails_when_another_job_did_not_succeed(event, result):
+    for job in _jobs()["ci"]["needs"]:
+        if job != "review-gate":
+            assert _ci(event, **{job: result}) == 1, job
+
+
+@pytest.mark.parametrize("event", ["push", "pull_request"])
+@pytest.mark.parametrize("result", ["failure", "cancelled"])
+def test_ci_fails_when_the_review_gate_failed_or_was_cancelled(event, result):
+    assert _ci(event, review_gate=result) == 1
 
 
 def test_review_gate_runs_on_every_pull_request_event_that_changes_the_head():
@@ -114,7 +158,7 @@ def _gate(
     involved; otherwise `git show` prints `carried` as main's copy of the review script.
     Each call is logged to git.log.
     """
-    assert shutil.which("jq"), "these tests need jq, which the job's runner has"
+    _need_jq()
     bindir = tmp_path / "bin"
     bindir.mkdir(parents=True)
     for n, page in enumerate(pages, start=1):

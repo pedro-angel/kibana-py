@@ -644,12 +644,18 @@ class TestConfigurationErrorHandling:
         # Should continue without crashing
         test_logger.info("Log with invalid protocol config")
 
-    def test_missing_dependencies_handling(self, test_logger, clean_observability):
-        """Test handling when required dependencies are missing."""
-        # Mock missing OTLP exporters
+    @pytest.mark.parametrize("protocol", ["grpc", "http/protobuf"])
+    def test_missing_dependencies_handling(
+        self, protocol, test_logger, clean_observability, caplog
+    ):
+        """Without the OTLP log exporters, tracing works and no log is forwarded."""
+        import kibana.observability._logging as _logging_mod
+
+        # The exporters read the flags from `_imports`, not from the package.
         with (
-            patch("kibana.observability.GRPC_LOG_EXPORTER_AVAILABLE", False),
-            patch("kibana.observability.HTTP_LOG_EXPORTER_AVAILABLE", False),
+            patch("kibana.observability._imports.GRPC_LOG_EXPORTER_AVAILABLE", False),
+            patch("kibana.observability._imports.HTTP_LOG_EXPORTER_AVAILABLE", False),
+            caplog.at_level(logging.WARNING, logger="kibana.observability"),
         ):
 
             configure_opentelemetry(
@@ -657,7 +663,7 @@ class TestConfigurationErrorHandling:
                 service_name="kibana-py-missing-deps-test",
                 exporter="otlp",
                 endpoint="http://localhost:8200",
-                protocol="grpc",
+                protocol=protocol,
                 logs_enabled=True,
                 logs_level="INFO",
                 logs_loggers=["kibana.test.degradation"],
@@ -665,6 +671,11 @@ class TestConfigurationErrorHandling:
 
             # Should handle missing dependencies gracefully
             test_logger.info("Log with missing dependencies")
+
+        assert "OTLP log exporter not available" in caplog.text
+        assert _logging_mod._created_log_handlers == []
+        assert test_logger.handlers == []
+        assert KibanaInstrumentor.get_instance().is_enabled()
 
     def test_configuration_validation_errors(self):
         """Test configuration validation with various error conditions."""

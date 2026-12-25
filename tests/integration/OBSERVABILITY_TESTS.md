@@ -184,9 +184,10 @@ KIBANA_OTEL_LOGS_LOGGERS=kibana,kibana.observability
 **Example Trace:**
 ```
 kibana.get
-├─ http.method: GET
-├─ http.url: /api/status
-├─ http.status_code: 200
+├─ http.request.method: GET
+├─ url.full: /api/status
+├─ url.path: /api/status
+├─ http.response.status_code: 200
 ├─ duration: 45ms
 └─ trace_id: 1234567890abcdef
 ```
