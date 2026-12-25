@@ -44,6 +44,9 @@ tests/integration/
 
 ### Running Unit Tests
 
+The unit test marked `ipv6` needs IPv6 on the host and fails, rather than skips, without it.
+`make test` leaves it out; with plain `pytest`, add `-m "not ipv6"` on a host without IPv6.
+
 ```bash
 # Run all unit tests
 pytest tests/unit/

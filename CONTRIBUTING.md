@@ -25,7 +25,7 @@ See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for details.
 ### Prerequisites
 
 - Python 3.11 or higher
-- Git
+- Git 2.41 or later, and bash (the hooks and unit tests run `scripts/independent-review.sh`)
 - `jq` (the unit tests run the CI review check's script, which uses it)
 - A running Kibana instance for integration tests (optional but recommended)
 
@@ -119,6 +119,9 @@ pytest tests/unit/test_base_client.py
 pytest --cov=kibana --cov-report=term-missing
 ```
 
+The unit test marked `ipv6` needs IPv6 on the host and fails, rather than skips, without it.
+`make test` leaves it out; with plain `pytest`, add `-m "not ipv6"` on a host without IPv6.
+
 ### 4. Run Required Local Checks
 
 ```bash
@@ -131,7 +134,7 @@ make check
 
 What each target does:
 
-- `make hooks`: required. Runs pre-commit-stage hooks on all files, plus the manual-stage pin check (includes formatting and Ruff fixes/checks).
+- `make hooks`: required. Runs pre-commit-stage hooks on all files, plus the manual-stage pin check (includes formatting and Ruff fixes/checks). Like the other targets that commit, test or push, it also installs the git pre-push hook of `scripts/independent-review.sh` in the clone.
 - `make fix`: optional convenience target. Applies auto-fixes via pinned pre-commit formatter/lint hooks (isort, black, ruff-check --fix).
 - `make lint`: mypy type-check only.
 - `make check`: full local CI gate (hooks + mypy + pip-audit + bandit + unit tests + docs).

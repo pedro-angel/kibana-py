@@ -37,8 +37,8 @@ this file and the rules in `<main>`.
    and `concurrency` and the jobs `review-gate` and `ci`), judge the edit by `main`'s rules, list each rule change in the report, and check that the PR description
    lists it too, so the maintainer sees it. A PR runs its own copy of `ci.yml`, so a change
    there also changes what checks this PR.
-2. Read the PR description, then check that the diff does what it claims and that the
-   description matches the diff.
+2. Read the PR description and the whole diff, then check that the diff does what it claims and
+   that the description matches the diff.
 3. Read every changed file in full in `<head>`, from its first line to its last, in parts if
    it is long, plus the callers and tests of anything whose behaviour changed. Read a deleted
    file in `<main>`. `moved.txt` lists the paths the export removed from `<head>` (symlinks:
@@ -46,6 +46,13 @@ this file and the rules in `<main>`.
    name), and submodules, which have no files there. For a changed submodule, read the commit
    it moves to in the diff, and list it in the report under `Submodules not reviewed:`.
    Compare with `<main>` where the old behaviour matters.
+
+   A script checks the results of your Read calls: they must hold every line of the diff, of
+   `<main>/REVIEW.md` and of each changed file. A search result does not count. Read can stop
+   before the end of a long file without saying so: then read on with `offset` and `limit`, from
+   the first line you have not seen, until the last one. Its errors "exceeds maximum allowed
+   size" and "exceeds maximum allowed tokens" are about that one call, not about your context:
+   read the file in smaller parts the same way, and go on to its end.
 4. Try to prove each candidate finding by reading: trace a concrete event, input or state to
    the wrong result. Drop what you cannot substantiate. Never ask for or try to run anything:
    if a check would need a command, describe the check instead. Do not re-report what CI or `make dod` already prove.
@@ -80,6 +87,12 @@ Verdict: BLOCKING (n 🔴) | CLEAR
 
 List 🔴 first. With no findings, write `Findings: none` and `Verdict: CLEAR`.
 
+Write each finding on its own line in the form shown: `- `, then its marker 🔴, 🟡 or 🟣, then
+the path and line. A script reads the findings: a line on which only spaces, a list number and
+punctuation such as `- ` come before 🔴 blocks the review, and a 🔴 after a letter or digit, as
+in a tag or a path, is not read as a finding. So never put a tag, a path or any other text
+before the marker.
+
 Your report goes privately to the author of the change; none of it is posted on the PR, so
 name every file a finding needs. The author's merge-gate verdict on the PR says what was done
 about each finding, and that verdict is public. So end the line of a finding about a weakness
@@ -90,5 +103,5 @@ Under `Read in full:` list each changed file you read from its first line to its
 line, with its path exactly as in the list of changed files and nothing else on the line. A
 renamed or removed path goes under its original name, and a submodule under its path once you
 read its change in the diff. Leave out a file you read only in part: a script compares this
-list with the changed files, and the review is run again when one is missing. A false
-entry makes a public statement false.
+list with the changed files and with your Read calls, and the review is run again when one is
+missing. A false entry makes a public statement false.

@@ -126,7 +126,7 @@ test-python-matrix: | $(VENV_READY) $(GIT_HOOKS) ## Run unit tests across all su
 		UV_BIN="$$(uv python dir --bin):"; \
 	fi; \
 	if command -v pyenv >/dev/null 2>&1; then \
-		PYENV_VERSIONS="$$(pyenv versions --bare | awk '/^3\.(11|12|13|14)(\.|$$)/ {print $$1}' | paste -sd: -)"; \
+		PYENV_VERSIONS="$$(pyenv versions --bare | awk '/^3\.(11|12|13|14|15)(\.|$$)/ {print $$1}' | paste -sd: -)"; \
 		if [ -n "$$PYENV_VERSIONS" ]; then \
 			PYENV_VERSION="$$PYENV_VERSIONS" \
 			PATH="$$UV_BIN$(VENV_BIN):$$(pyenv root)/bin:$$(pyenv root)/shims:$$PATH" \
