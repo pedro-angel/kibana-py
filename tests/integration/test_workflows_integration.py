@@ -58,15 +58,22 @@ def _wait_for_execution(client, execution_id: str, timeout: float = 120.0) -> di
     return body
 
 
-def _wait_for_logs(client, execution_id: str, timeout: float = 90.0, **kwargs) -> dict:
-    """Poll execution logs until entries are indexed (async ES indexing)."""
+def _wait_for_logs(
+    client, execution_id: str, message: str, timeout: float = 90.0, **kwargs
+) -> dict:
+    """Poll execution logs until an entry contains *message*.
+
+    Kibana indexes the entries of one execution in batches, so the first entries
+    can be readable before the one a test looks for. Returns the last answer when
+    the time runs out, for the caller's assertion to report.
+    """
     deadline = time.monotonic() + timeout
     body = {}
     while time.monotonic() < deadline:
         body = client.workflows.get_execution_logs(
             execution_id=execution_id, **kwargs
         ).body
-        if body.get("total", 0) >= 1:
+        if any(message in entry["message"] for entry in body.get("logs", [])):
             return body
         time.sleep(1)
     return body
@@ -264,10 +271,11 @@ class TestWorkflowsExecutionIntegration:
         assert execution["workflowId"] == workflow
         assert execution["isTestRun"] is False
 
-        # Execution logs (indexed asynchronously — poll until present)
-        logs = _wait_for_logs(kibana_client, execution_id, sort_order="asc")
+        # Execution logs (indexed asynchronously — poll until the message is there)
+        message = "hello from kibana-py"
+        logs = _wait_for_logs(kibana_client, execution_id, message, sort_order="asc")
         assert logs["total"] >= 1
-        assert any("hello from kibana-py" in entry["message"] for entry in logs["logs"])
+        assert any(message in entry["message"] for entry in logs["logs"]), logs
 
         # Child executions (none for this flat workflow)
         children = kibana_client.workflows.get_execution_children(

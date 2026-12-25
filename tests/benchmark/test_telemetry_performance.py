@@ -57,51 +57,39 @@ class TestTelemetryOverhead:
         num_iterations = performance_test_config["num_iterations"] * 5
         warmup_iterations = performance_test_config["warmup_iterations"]
 
-        # Test with telemetry disabled
         instrumentor = KibanaInstrumentor.get_instance()
         instrumentor.disable()
-
-        disabled_times = []
-        client = create_test_kibana_client()
-
-        try:
-            # Warmup
-            for _ in range(warmup_iterations):
-                client.status.get_status()
-
-            # Measure disabled performance
-            for _ in range(num_iterations):
-                start_time = time.perf_counter()
-                client.status.get_status()
-                elapsed = time.perf_counter() - start_time
-                disabled_times.append(elapsed)
-
-        finally:
-            client.close()
-
-        # Test with telemetry enabled
         configure_opentelemetry(
             enabled=True,
             service_name="performance-test",
             exporter="otlp",
             endpoint="http://localhost:8200",
         )
+        assert instrumentor.is_enabled()
+        provider = instrumentor._tracer_provider
 
-        enabled_times = []
+        disabled_times: list[float] = []
+        enabled_times: list[float] = []
         client = create_test_kibana_client()
 
+        # One sample of each per round, on one client, swapping which goes first, so
+        # that a change in the host's load reaches both sides alike (see
+        # test_zero_overhead_when_disabled). The switch is outside the timed part.
+        pair = [(False, disabled_times), (True, enabled_times)]
         try:
-            # Warmup
-            for _ in range(warmup_iterations):
-                client.status.get_status()
-
-            # Measure enabled performance
-            for _ in range(num_iterations):
-                start_time = time.perf_counter()
-                client.status.get_status()
-                elapsed = time.perf_counter() - start_time
-                enabled_times.append(elapsed)
-
+            for iteration in range(warmup_iterations + num_iterations):
+                for enabled, times in pair:
+                    if enabled:
+                        instrumentor.enable(tracer_provider=provider)
+                    else:
+                        instrumentor.disable()
+                    assert instrumentor.is_enabled() is enabled
+                    start_time = time.perf_counter()
+                    client.status.get_status()
+                    elapsed = time.perf_counter() - start_time
+                    if iteration >= warmup_iterations:
+                        times.append(elapsed)
+                pair.reverse()
         finally:
             client.close()
             instrumentor.disable()

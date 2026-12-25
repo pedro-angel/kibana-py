@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **`import kibana` no longer imports OpenTelemetry; it is loaded when telemetry is first enabled.** With the `observability` extra installed, the SDK and its exporters (about 220 modules) were imported whether or not telemetry was used. Leaving telemetry off now costs no import time: a median import went from 315 ms to 226 ms on the machine measured. The public names of `kibana.observability` are unchanged; reading one that comes from OpenTelemetry, such as `OTEL_AVAILABLE`, loads it. Two messages move with it: the warning about a broken OpenTelemetry install appears when telemetry is first used instead of at import, and `configure_opentelemetry()` no longer warns that OpenTelemetry is missing when telemetry is disabled.
+- **`import kibana` no longer imports OpenTelemetry; it is loaded when telemetry is first used.** With the `observability` extra installed, the SDK and its exporters (about 220 modules) were imported whether or not telemetry was used. Leaving telemetry off now costs no import time: a median import went from 315 ms to 226 ms (28% less) on the machine measured. The public names of `kibana.observability` are unchanged; reading one that comes from OpenTelemetry, such as `OTEL_AVAILABLE`, loads it. Two messages move with it: the warning about a broken OpenTelemetry install appears when telemetry is first used instead of at import, and `configure_opentelemetry()` no longer warns that OpenTelemetry is missing when telemetry is disabled.
 
 - **`KibanaVersionError.available_on` keeps naming a Kibana line after the client stops supporting it.** Every line the client has been tested on is now recorded in `TESTED_LINES` in `kibana/_compat.py`. Before, a dropped line was named only while some `CAPABILITIES` row started or ended at it. No answer changes for the lines tested so far.
 
@@ -20,7 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **The benchmark for disabled telemetry no longer fails on a change in host load.** `test_zero_overhead_when_disabled` took all its baseline samples and then all the others, so load that changed in between read as overhead (one run reported 1.32x). It now alternates the two calls on one client. The limits are unchanged.
+- **The benchmark for disabled telemetry no longer fails on a change in host load.** `test_zero_overhead_when_disabled` took all its baseline samples and then all the others, so load that changed in between read as overhead (one run reported 1.32x). It now alternates the two calls on one client, and `test_telemetry_enabled_vs_disabled_overhead` alternates requests with telemetry on and off the same way. The limits are unchanged.
+
+- **The workflows integration test no longer fails when Kibana writes an execution's log in batches.** `test_run_and_read_execution` stopped waiting at the first log entry, which could arrive before the workflow's own message. It now waits for that message. Dev-facing only.
 
 (v0.11.0)=
 ## [0.11.0] - 2026-12-24
