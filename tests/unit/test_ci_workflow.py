@@ -144,6 +144,16 @@ def _gate(
         encoding="utf-8",
     )
     git.chmod(0o755)
+    # The step runs on ubuntu-latest, whose GNU base64 takes -w0; BSD base64 (macOS) does not.
+    b64 = bindir / "base64"
+    b64.write_text(
+        "#!/bin/sh\n"
+        '[ "$1" = -w0 ] || exit 2\n'
+        "exec python3 -c 'import base64, sys; "
+        "sys.stdout.write(base64.b64encode(sys.stdin.buffer.read()).decode())'\n",
+        encoding="utf-8",
+    )
+    b64.chmod(0o755)
     (tmp_path / "runner").mkdir()
     script = tmp_path / "gate.sh"
     script.write_text(_steps("review-gate")[0]["run"], encoding="utf-8")
