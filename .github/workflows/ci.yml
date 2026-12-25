@@ -18,8 +18,7 @@ concurrency:
 
 # One workflow, one required check: the `ci` job at the end needs every other job and
 # passes only when all of them succeeded, so the `main` ruleset can require `ci` alone and
-# a job added here is gated without a ruleset change. The other job names are kept: the DoD
-# gate reads the per-version `Unit/Lint/Type Python <v>` runs. tests/unit/test_ci_workflow.py checks
+# a job added here is gated without a ruleset change. tests/unit/test_ci_workflow.py checks
 # that `ci` needs every job.
 jobs:
   pre-commit:
@@ -149,7 +148,7 @@ jobs:
   # The one check the main ruleset requires from this workflow. Required checks used to
   # name each Python version, so every version bump needed a ruleset edit or every PR
   # stayed blocked. This job's name never changes; it passes only when every matrix leg
-  # passed. The per-version jobs still report, and the DoD gate's CI evidence reads them.
+  # passed. The per-version jobs still report.
   unit-lint-type-all:
     name: Unit/Lint/Type
     if: always()
@@ -165,14 +164,15 @@ jobs:
           echo "Unit/Lint/Type matrix result: $RESULT"
           [ "$RESULT" = "success" ]
 
-  # The independent review of the merge gate (AGENTS.md, "Before you merge", step 4) runs
-  # outside CI. This job checks its result for this run's exact head: it passes only when
-  # the pull request has a comment by pedro-angel, posted through the Claude GitHub App
-  # (app id 1236702), whose last line, before an optional Claude Code footer, is
-  # `<!-- independent-review: CLEAR <head sha> -->`.
-  # It is a review rule: a change to it needs the maintainer's approval. It holds no secret
-  # and checks out no code. After a CLEAR, the review re-runs this run's failed jobs, so
-  # the job and `ci` pass. Any new push is a new head and needs a new review.
+  # The independent review of the merge gate (AGENTS.md, "The independent review") runs
+  # outside CI, before the push. This job checks its result for this run's exact head: it
+  # passes when the pull request has a comment by pedro-angel, posted through the Claude
+  # GitHub App (app id 1236702), whose last line, before an optional Claude Code footer, is
+  # `<!-- independent-review: CLEAR <head sha> -->`, or when `main`'s copy of
+  # scripts/independent-review.sh says the head only merges `main` into such a commit.
+  # It is a review rule: a change to it needs the maintainer's approval. It holds no secret,
+  # checks out no code and runs no code from the pull request. A review that ends after this
+  # job ran re-runs this job alone, which re-runs `ci`.
   # On a push to main there is no pull request: the job is skipped, and `ci` accepts that.
   review-gate:
     name: Independent review

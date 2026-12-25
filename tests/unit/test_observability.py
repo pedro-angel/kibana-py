@@ -1490,13 +1490,19 @@ class TestAPMServerIntegration:
 
         try:
             server = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
-            server.bind(("::1", 0))
         except OSError as e:
             pytest.fail(
-                f"this host has no IPv6 loopback ({e}); the ipv6 tests need one, "
+                f"this host has no IPv6 ({e}); the ipv6 tests need it, "
                 "so run them where IPv6 exists"
             )
         try:
+            try:
+                server.bind(("::1", 0))
+            except OSError as e:
+                pytest.fail(
+                    f"this host has no IPv6 loopback ({e}); the ipv6 tests need one, "
+                    "so run them where IPv6 exists"
+                )
             server.listen(1)
             port = server.getsockname()[1]
 

@@ -36,7 +36,7 @@ def test_ci_check_name_is_ci():
     assert _jobs()["ci"].get("name", "ci") == "ci"
 
 
-# `review-gate` is a review rule (AGENTS.md, "Before you merge", step 4). These tests pin
+# `review-gate` is a review rule (AGENTS.md, "The independent review"). These tests pin
 # what it accepts as proof of the independent review, and that it holds no secret.
 
 _HEAD = "0123456789abcdef0123456789abcdef01234567"

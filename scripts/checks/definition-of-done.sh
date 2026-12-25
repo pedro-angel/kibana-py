@@ -103,10 +103,9 @@ run() {
 #
 # BLOCKED is the third outcome: the criterion could not be certified on THIS host
 # because a capability it needs is missing, not because the code failed. It is
-# never a GO -- the verdict is BLOCKED (exit 3) unless something certifies the
-# criterion elsewhere -- but it is not a NO-GO either, so a sandbox that lacks a
-# capability (cloud sessions have no IPv6 at all) still gets a usable verdict
-# instead of one everybody learns to ignore. Three things block:
+# never a GO -- the verdict is BLOCKED (exit 3), and nothing certifies the criterion
+# from elsewhere -- but it is not a NO-GO either, so a host that lacks a capability
+# still gets a usable verdict instead of one everybody learns to ignore. Three things block:
 #   - every skip in a no-skip suite is a declared capability skip: its reason
 #     starts "capability:<name>" (`make test` runs pytest -rs, so reasons are in
 #     the log). Any other skip still means an incomplete env and stays NO-GO.
@@ -219,11 +218,14 @@ if [ "$nogo" -ne 0 ]; then
   exit 1
 fi
 if [ "$blocked" -eq 0 ] && [ "$cfg" = dod.config ]; then
-  if scripts/independent-review.sh record-quick-go "$dod_head"; then
-    echo "  QUICK GO recorded for $dod_head: it can be handed over to the review now"
-  else
-    echo "  (no quick GO recorded for $dod_head)"
-  fi
+  # Refused when HEAD moved or the tree changed since the run started; the GO at the end
+  # would be refused for the same reason, so the stack suites would run for nothing.
+  scripts/independent-review.sh record-quick-go "$dod_head" || {
+    echo "VERDICT: NO-GO (the fast checks passed, but no quick GO could be recorded for $dod_head;"
+    echo "  the stack suites did not run)"
+    exit 1
+  }
+  echo "  QUICK GO recorded for $dod_head: it can be handed over to the review now"
 fi
 
 # --- the suites that need a live stack (docker) -----------------------------
