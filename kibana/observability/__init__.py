@@ -97,13 +97,46 @@ _LAZY_EXPORTS = frozenset(
 )
 
 
+# Lists the lazy names too, so `from kibana.observability import *` still binds them
+# (and therefore loads the SDK).
+__all__ = [
+    "GRPC_EXPORTER_AVAILABLE",
+    "GRPC_LOG_EXPORTER_AVAILABLE",
+    "HTTP_EXPORTER_AVAILABLE",
+    "HTTP_LOG_EXPORTER_AVAILABLE",
+    "OTEL_AVAILABLE",
+    "OTEL_LOGS_AVAILABLE",
+    "BatchLogRecordProcessor",
+    "KibanaInstrumentor",
+    "LoggerProvider",
+    "OTelLogHandler",
+    "SeverityNumber",
+    "configure_opentelemetry",
+    "create_span",
+    "get_log_forwarding_status",
+    "safe_span_operation",
+    "set_logger_provider",
+    "set_span_error",
+    "span_context",
+    "validate_apm_server_availability",
+    "validate_log_forwarding_configuration",
+    "validate_log_forwarding_connectivity",
+]
+
+
 def __getattr__(name: str) -> Any:
-    """Resolve :data:`_LAZY_EXPORTS` on first access (PEP 562)."""
+    """Resolve :data:`_LAZY_EXPORTS` on first access (PEP 562).
+
+    The value is stored in the module, so later reads, which happen on every request
+    while telemetry is on, are plain attribute lookups.
+    """
     if name not in _LAZY_EXPORTS:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    from kibana.observability import _imports
+    from kibana.observability import _sdk
 
-    return getattr(_imports, name)
+    value = getattr(_sdk, name)
+    globals()[name] = value
+    return value
 
 
 def __dir__() -> list[str]:

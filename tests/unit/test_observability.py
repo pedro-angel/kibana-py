@@ -3343,12 +3343,16 @@ class TestObservabilityWithoutOpenTelemetry:
 
     @patch("kibana.observability.OTEL_AVAILABLE", False)
     def test_create_span_without_otel_returns_none(self):
-        """Test that create_span returns None when OpenTelemetry not available."""
-        from kibana.observability import create_span
+        """create_span returns None when OpenTelemetry is not available, even with
+        a tracer set: without one it returns before reading OTEL_AVAILABLE."""
+        from kibana.observability import KibanaInstrumentor, create_span
 
-        span = create_span("test.span")
+        tracer = MagicMock()
+        with patch.object(KibanaInstrumentor, "get_tracer", return_value=tracer):
+            span = create_span("test.span")
 
         assert span is None
+        tracer.start_span.assert_not_called()
 
     @patch("kibana.observability.OTEL_AVAILABLE", False)
     def test_set_span_error_without_otel_does_nothing(self):
@@ -3915,8 +3919,8 @@ class TestOpenTelemetryIsLoadedOnFirstUse:
         import sys
 
         def loaded():
-            roots = ("opentelemetry.sdk", "opentelemetry.exporter", "grpc")
-            return sorted(m for m in sys.modules if m.startswith(roots))
+            roots = {"opentelemetry", "grpc", "google"}
+            return sorted(m for m in sys.modules if m.partition(".")[0] in roots)
 
         import kibana
         import kibana.observability as obs
@@ -3980,6 +3984,31 @@ class TestOpenTelemetryIsLoadedOnFirstUse:
             assert OTEL_AVAILABLE is True
             assert LoggerProvider is not None
             assert loaded()
+            """)
+
+    def test_a_star_import_binds_every_public_name(self):
+        self._run("""
+            names = {}
+            exec("from kibana.observability import *", names)
+            assert obs._LAZY_EXPORTS <= names.keys()
+            public = {
+                name
+                for name, value in vars(obs).items()
+                if not name.startswith("_")
+                and str(getattr(value, "__module__", "")).startswith("kibana.")
+            }
+            assert "configure_opentelemetry" in public
+            assert public <= names.keys(), public - names.keys()
+            assert "TYPE_CHECKING" not in names
+            """)
+
+    def test_a_loaded_name_is_stored_so_later_reads_are_plain_lookups(self):
+        self._run("""
+            from kibana.observability import _imports
+            for module in (obs, _imports):
+                assert "OTEL_AVAILABLE" not in vars(module)
+                assert module.OTEL_AVAILABLE is True
+                assert vars(module)["OTEL_AVAILABLE"] is True
             """)
 
     def test_probing_for_a_missing_name_raises_and_loads_nothing(self):

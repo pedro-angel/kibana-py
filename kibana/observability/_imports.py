@@ -97,13 +97,16 @@ def __getattr__(name: str) -> Any:
 
     The import system runs ``_sdk`` once, under its own lock, so concurrent first
     accesses are safe. Dunder names are refused before the import: tools probe modules
-    for them, and a probe must not load the SDK.
+    for them, and a probe must not load the SDK. The value is stored in the module, so
+    later reads are plain attribute lookups.
     """
     if name.startswith("__"):
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     from kibana.observability import _sdk
 
     try:
-        return getattr(_sdk, name)
+        value = getattr(_sdk, name)
     except AttributeError:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}") from None
+    globals()[name] = value
+    return value
