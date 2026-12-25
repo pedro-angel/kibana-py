@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Every check before the push (the rules are in AGENTS.md): the independent review of a commit,
 # and the push that needs its CLEAR. It is a review rule. It has nothing specific to one
-# repository, so others can copy it with its test.
+# repository, so others can copy it with its test. It runs on Linux and on macOS as it comes:
+# bash 3.2, the BSD tools, and no other tool than git (2.41), gh, jq and claude.
 #
-# The author, in the clone that holds the commit, after `make dod` said GO for it:
+# The author, in the clone that holds the commit, after `make dod` said GO for it (for
+# `hand-over`, a quick GO is enough):
 #   hand-over <folder> [<title> <body file>]
 #                       write HEAD as a git bundle into the new <folder>, for the review; the
 #                       title and description are for a pull request that is not open yet
@@ -32,6 +34,9 @@
 # Called by others:
 #   record-go <commit>  `make dod` said GO for this commit, HEAD when its checks started; refused
 #                       when HEAD is another commit by now, or the tree has uncommitted files
+#   record-quick-go <commit>
+#                       the same after the fast checks, while the slow ones still have to run;
+#                       only `hand-over` accepts it
 #   install-hook        install the git pre-push hook (the make targets call it); does nothing
 #                       in a clone of a fork, where the hook would only be in the way
 #   pre-push <remote> <url>   the hook; a push to another owner's repository is not checked
@@ -65,9 +70,24 @@ JQ_TEXT='
     | select(. != "" and (test("^(🤖 Generated with |https://claude\\.ai/code/session_)") | not))];'
 
 die() { echo "independent-review: $1" >&2; exit "${2:-1}"; }
-usage() { sed -n '2,/^set -euo/{/^#/s/^# \{0,1\}//p}' "$0" >&2; exit 2; }
+usage() { sed -n -e '1d' -e '/^#/!q' -e 's/^# \{0,1\}//p' "$0" >&2; exit 2; }
 
-git() { command git -c core.quotePath=off "$@"; }
+# By its path, not with `command git`: in bash 3.2, `set -e` ends the script when `command` fails,
+# also before `||` or in an `if`.
+GIT=$(type -P git) || die "git is not installed"
+git() { "$GIT" -c core.quotePath=off "$@"; }
+
+# `git --attr-source` came with git 2.41.
+need_git() {
+  local version
+  version=$(git version)
+  [[ $version =~ ([0-9]+)\.([0-9]+) ]] \
+    && [ $((BASH_REMATCH[1] * 1000 + BASH_REMATCH[2])) -ge 2041 ] \
+    || die "this needs git 2.41 or later, and here is $version"
+}
+
+# In the order of the bytes: another locale can take two names for the same.
+sorted() { LC_ALL=C sort -u "$@"; }
 
 # owner/name in the URL of a remote, https or ssh; fails when it has none.
 name_in() {
@@ -80,8 +100,7 @@ name_in() {
 # The repository as owner/name, from the origin remote.
 repo() { name_in "$(git remote get-url origin)" || die "cannot read owner/name from origin"; }
 
-# GitHub ignores the case of names. `tr`, because `${name,,}` ends the script in the bash of
-# macOS (3.2).
+# GitHub ignores the case of names. `tr`, because bash 3.2 has no `${name,,}`.
 lower() { tr '[:upper:]' '[:lower:]' <<<"$1"; }
 
 is_commit() { [[ $1 =~ ^[0-9a-f]{40}$ ]]; }
@@ -123,7 +142,8 @@ markers() {
 revoked=()
 has_clear() {
   local found
-  [[ " ${revoked[*]} " != *" $2 "* ]] || return 1
+  # `[*]-`: in bash 3.2, an empty array is an unbound variable.
+  [[ " ${revoked[*]-} " != *" $2 "* ]] || return 1
   found=$(markers "$1") || die "cannot read the comments of #$1"
   # Not `grep -q`: it stops at the first match, and the pipe would then report a failure.
   sed 's/^[0-9]* //' <<<"$found" | grep -xF -- "$(marker "$2")" > /dev/null
@@ -207,15 +227,17 @@ carried() {
 # ---- before the push -------------------------------------------------------------------------
 
 # Records about a commit, shared by every worktree of the clone.
-go_file() { echo "$(git rev-parse --path-format=absolute --git-common-dir)/dod-go/$1"; }
-blocked_file() { echo "$(git rev-parse --path-format=absolute --git-common-dir)/review-blocked/$1"; }
+record_file() { echo "$(git rev-parse --path-format=absolute --git-common-dir)/$1/$2"; }
+go_file() { record_file dod-go "$1"; }
+quick_go_file() { record_file dod-quick-go "$1"; }
+blocked_file() { record_file review-blocked "$1"; }
 
+# record_go <commit> <file>
 record_go() {
-  local file changes
+  local file=$2 changes
   [ "$(git rev-parse HEAD)" = "$1" ] || die "HEAD is no longer $1; no GO is recorded"
   changes=$(git status --porcelain --untracked-files=normal) || die "cannot read the state of the working tree"
   [ -z "$changes" ] || die "there are uncommitted files (git status); no GO is recorded"
-  file=$(go_file "$1")
   mkdir -p "$(dirname "$file")"
   date -u +%Y-%m-%dT%H:%MZ > "$file"
 }
@@ -247,6 +269,7 @@ pre_push() {
   local commit ref pr
   repo=$(repo)
   if other_owner "$1"; then return 0; fi
+  need_git
   while read -r _ commit ref _ <&3; do
     [[ $ref == refs/heads/* && ! $commit =~ ^0+$ ]] || continue
     pr=$(open_pr "${ref#refs/heads/}") || die "cannot ask GitHub whether ${ref#refs/heads/} has an open pull request"
@@ -300,7 +323,8 @@ hand_over() {
   local folder=$1
   [ ! -e "$folder" ] || die "$folder already exists; every hand-over is a new folder" 2
   here
-  need_go "$head"
+  # The slow checks may still run: `push` and `open` ask for their GO.
+  [ -f "$(quick_go_file "$head")" ] || need_go "$head"
   if [ -n "$pr" ]; then
     [ $# = 1 ] || die "$branch has the open PR $pr, which holds the title and description" 2
   else
@@ -380,7 +404,7 @@ moved() { if [ -s "$dir/change/moved.txt" ]; then sed 's/^/  /' "$dir/change/mov
 # commit's own .gitattributes could hide files from it (export-ignore) or change their bytes
 # (working-tree-encoding), so attributes are read from an empty tree. Symlinks are left out.
 export_tree() {
-  local empty index
+  local empty index path target
   empty=$(git hash-object -t tree /dev/null)
   index="$dir/state/index"
   rm -f "$index"
@@ -388,23 +412,28 @@ export_tree() {
   mkdir -p "$2"
   GIT_INDEX_FILE="$index" git --attr-source="$empty" checkout-index -a --prefix="$2/"
   rm -f "$index"
-  (cd "$2" && find . -type l -printf 'removed symlink: %P -> %l\n' -delete)
+  (cd "$2" && find . -type l -print0) | while IFS= read -r -d '' path; do
+    target=$(readlink "$2/$path") && rm "$2/$path" || exit 1
+    echo "removed symlink: ${path#./} -> $target"
+  done || die "cannot remove the symlinks from $2"
 }
 
-# Rename the head's Claude configuration, so nothing in the export configures a session.
+# Rename the head's Claude configuration, so nothing in the export configures a session. In any
+# case, because the disk of a Mac takes claude.md for CLAUDE.md.
 rename_config() {
-  local path to
+  local path to list="$dir/state/config"
   # Deepest first, and listed in full before the first rename.
-  local -a found=()
-  mapfile -d '' found < <(cd "$1" && find . -depth \( -name .claude -o -name .claude.json \
-    -o -name .mcp.json -o -name CLAUDE.md -o -name CLAUDE.local.md \) -printf '%P\0')
-  for path in "${found[@]}"; do
-    to="$(dirname "$path")/pr-head$(basename "$path")"
-    to=${to#./}
+  (cd "$1" && find . -depth \( -iname .claude -o -iname .claude.json \
+    -o -iname .mcp.json -o -iname CLAUDE.md -o -iname CLAUDE.local.md \) -print0) > "$list" \
+    || die "cannot list the Claude configuration of $1"
+  while IFS= read -r -d '' path; do
+    path=${path#./}
+    if [[ $path == */* ]]; then to="${path%/*}/pr-head${path##*/}"; else to="pr-head$path"; fi
     [ ! -e "$1/$to" ] || die "the head already has a file named $to"
-    mv -T "$1/$path" "$1/$to"
+    mv "$1/$path" "$1/$to" || die "cannot rename $path"
     echo "renamed: $path -> $to"
-  done
+  done < "$list"
+  rm "$list"
 }
 
 prepare() {
@@ -429,7 +458,7 @@ prepare() {
     pr=
     if [ -f "$from/pr" ]; then pr=$(<"$from/pr"); fi
     [[ $pr =~ ^[0-9]*$ ]] || die "$from/pr is not a number"
-    git fetch --quiet --no-tags "$(realpath "$from/head.bundle")" "+$ref:$ref" \
+    git fetch --quiet --no-tags "$(cd "$from" && pwd)/head.bundle" "+$ref:$ref" \
       || die "the bundle does not hold $commit"
   fi
   head=$(git rev-parse "$ref^{commit}")
@@ -467,21 +496,22 @@ prepare() {
   export_tree "$head" "$dir/head" > "$dir/change/moved.txt"
   rename_config "$dir/head" >> "$dir/change/moved.txt"
   # A submodule has no files here; list it, so it is not missed.
-  git ls-tree -r "$head" | sed -n 's/^160000 commit \([0-9a-f]*\)\t/submodule, not exported: \1 /p' \
+  git ls-tree -r "$head" \
+    | awk -F '\t' '/^160000 / {split($1, of, " "); print "submodule, not exported: " of[3] " " $2}' \
     >> "$dir/change/moved.txt"
 
   # The change since the merge base. A rename counts as one file removed and one added.
   git --attr-source="$(empty_tree)" diff --no-ext-diff --no-textconv --no-renames "$main...$head" \
     > "$dir/change/diff.patch"
   git diff --no-renames --name-status "$main...$head" > "$dir/change/files.txt"
-  git diff --no-renames --name-only "$main...$head" | sort > "$dir/state/files"
+  git diff --no-renames --name-only "$main...$head" | sorted > "$dir/state/files"
   [ -s "$dir/state/files" ] || die "$head changes no file"
   git log --no-decorate "$main..$head" > "$dir/change/commits.txt"
   { echo "Branch: $branch"; echo "Title: $(<"$dir/state/title")"; echo; cat "$dir/state/body.md"; } \
     > "$dir/change/pull-request.md"
 
   echo "$(place) at $head, main at $main"
-  echo "$(wc -l < "$dir/state/files") changed files; removed or renamed in the export:"
+  echo "$(grep -c '' "$dir/state/files") changed files; removed or renamed in the export:"
   moved
 }
 
@@ -534,7 +564,7 @@ read_in_full() {
     on && /^- / {print substr($0, 3); none = 0; next}
     on && none && /^[[:space:]]*$/ {next}
     {on = 0}' \
-    "$dir/report.md" | sed -e 's/[[:space:]]*$//' -e 's/^`\(.*\)`$/\1/' | sort -u
+    "$dir/report.md" | sed -e 's/[[:space:]]*$//' -e 's/^`\(.*\)`$/\1/' | sorted
 }
 
 # Prints the verdict of the report. BLOCKING when the review thread recorded one with `block`,
@@ -548,7 +578,7 @@ verdict_of() {
     echo BLOCKING
     return 1
   fi
-  if ! read_in_full | cmp -s - <(sort -u "$dir/state/files") \
+  if ! read_in_full | cmp -s - "$dir/state/files" \
     || ! grep -qE '^Review-rule changes:' "$dir/report.md"; then
     echo INCOMPLETE
     return 3
@@ -562,7 +592,7 @@ verdict() {
   verdict_of || code=$?
   if [ "$code" = 3 ]; then
     echo "Files read in full (>) against files changed (<):"
-    diff <(sort -u "$dir/state/files") <(read_in_full) | grep '^[<>]' || true
+    read_in_full | diff "$dir/state/files" - | grep '^[<>]' || true
     grep -qE '^Review-rule changes:' "$dir/report.md" || echo "The report has no 'Review-rule changes:' section."
   fi
   return "$code"
@@ -577,9 +607,12 @@ block() {
   mkdir -p "$(dirname "$blocked")"
   echo "- $2" >> "$blocked"
   # The verdict in the record's head, not a line of the report.
-  sed -i '0,/^- Verdict: /s/^- Verdict: .*/- Verdict: BLOCKING/' "$dir/record.md"
-  sed -i '/^## BLOCKING by the review thread$/,$d' "$dir/record.md"
-  blocked_section >> "$dir/record.md"
+  awk '
+    /^## BLOCKING by the review thread$/ {exit}
+    !done && /^- Verdict: / {$0 = "- Verdict: BLOCKING"; done = 1}
+    {print}' "$dir/record.md" > "$dir/state/record.md"
+  blocked_section >> "$dir/state/record.md"
+  mv "$dir/state/record.md" "$dir/record.md"
   echo "Recorded in $dir/record.md. \`revoke\` deletes an earlier CLEAR of this commit."
 }
 
@@ -588,7 +621,10 @@ find_pr() { if [ -z "$pr" ]; then pr=$(open_pr "$branch"); fi; }
 
 # The Checked line as main's AGENTS.md quotes it, over one or more lines that start with `>`.
 quoted_line() {
-  sed -n '/^ *> Checked:/,/^ *[^ >]\|^ *$/s/^ *> //p' "$dir/main/AGENTS.md" | tr '\n' ' ' | sed 's/ $//'
+  awk '
+    /^ *> Checked:/ {on = 1}
+    on && !/^ *>/ {exit}
+    on {sub(/^ *> ?/, ""); printf "%s%s", gap, $0; gap = " "}' "$dir/main/AGENTS.md"
 }
 
 post() {
@@ -711,6 +747,11 @@ revoke() {
   [ -z "$failed" ] || exit 1
 }
 
+# The others do without: `make dod` and the make targets call them in every clone.
+case "${1:-}" in
+  hand-over | push | open | prepare | run | verdict | block | post | rerun | revoke | carried) need_git ;;
+esac
+
 case "${1:-}:$#" in
   hand-over:2 | hand-over:4) shift; hand_over "$@" ;;
   push:1) push ;;
@@ -721,7 +762,10 @@ case "${1:-}:$#" in
   block:3) block "$2" "$3" ;;
   record-go:2)
     is_commit "$2" || usage
-    record_go "$2" ;;
+    record_go "$2" "$(go_file "$2")" ;;
+  record-quick-go:2)
+    is_commit "$2" || usage
+    record_go "$2" "$(quick_go_file "$2")" ;;
   install-hook:1) install_hook ;;
   pre-push:3) pre_push "$3" ;;
   carried:3)

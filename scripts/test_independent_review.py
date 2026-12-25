@@ -143,7 +143,7 @@ class Review(unittest.TestCase):
         self.env = {
             "PATH": f"{self.stub}:{os.environ['PATH']}", "HOME": str(self.tmp), "STUB": str(self.stub),
             "ORIGIN": str(self.origin),
-            "LC_ALL": "C.UTF-8", "GIT_CONFIG_NOSYSTEM": "1", "CLAUDE_CODE_SESSION_ID": "the-session",
+            "LC_ALL": "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8", "GIT_CONFIG_NOSYSTEM": "1", "CLAUDE_CODE_SESSION_ID": "the-session",
             **{f"GIT_{who}_{what}": f"t{at}" for who in ("AUTHOR", "COMMITTER")
                for what, at in (("NAME", ""), ("EMAIL", "@example.com"))},
         }
@@ -317,6 +317,15 @@ class HandOver(Review):
         self.assertIn("no recorded GO", self.script("hand-over", self.handed, want=1))
         self.assertFalse(self.handed.exists())
 
+    def test_a_quick_go_is_enough(self):
+        self.change()
+        self.open_pr()
+        self.script("record-quick-go", self.head)
+        self.script("hand-over", self.handed)
+        self.write("kept.txt", "later\n")
+        self.commit("later")
+        self.assertIn("no recorded GO", self.script("hand-over", self.tmp / "other", want=1))
+
     def test_asks_for_a_title_only_when_no_pull_request_is_open(self):
         self.change()
         self.go()
@@ -336,13 +345,27 @@ class RecordGo(Review):
         super().setUp()
         self.change()
 
-    def recorded(self):
-        folder = self.work / ".git/dod-go"
+    def recorded(self, name="dod-go"):
+        folder = self.work / ".git" / name
         return os.listdir(folder) if folder.exists() else []
 
     def test_records_the_commit(self):
         self.go()
-        self.assertEqual(self.recorded(), [self.head])
+        self.assertEqual((self.recorded(), self.recorded("dod-quick-go")), ([self.head], []))
+
+    def test_a_quick_go_has_a_folder_of_its_own(self):
+        self.script("record-quick-go", self.head)
+        self.assertEqual((self.recorded(), self.recorded("dod-quick-go")), ([], [self.head]))
+
+    def test_a_quick_go_is_refused_like_a_go(self):
+        self.write("new.txt", "not committed\n")
+        self.assertIn("uncommitted files", self.script("record-quick-go", self.head, want=1))
+        (self.work / "new.txt").unlink()
+        self.git("commit", "-q", "--no-verify", "--allow-empty", "-m", "during the checks")
+        self.assertIn("HEAD is no longer", self.script("record-quick-go", self.head, want=1))
+        for args in ((), ("HEAD",)):
+            self.script("record-quick-go", *args, want=2)
+        self.assertEqual(self.recorded("dod-quick-go"), [])
 
     def test_refuses_uncommitted_files(self):
         for path in ("new.txt", "edited.txt"):
@@ -494,6 +517,12 @@ class Prepare(Review):
         self.assertIn(f"+Subproject commit {commit}", self.read("change/diff.patch"))
         self.reviewed(self.report(files=["sub"], rules="Review-rule changes: none\n\nSubmodules not reviewed: one\n"
                                   f"- sub: none -> {commit}, contents not reviewed"))
+
+    def test_renames_claude_configuration_in_any_case(self):
+        out = self.prepare(lambda: (self.write("claude.md", "a\n"), self.write("app/.Claude/settings.json", "{}\n")))
+        self.assertIn("renamed: claude.md -> pr-headclaude.md", out)
+        self.assertIn("renamed: app/.Claude -> app/pr-head.Claude", out)
+        self.assertEqual((self.dir / "head/pr-headclaude.md").read_text(), "a\n")
 
     def test_refuses_a_name_the_rename_would_overwrite(self):
         self.change(lambda: (self.write("CLAUDE.md", "a\n"), self.write("pr-headCLAUDE.md", "b\n")))
@@ -898,6 +927,16 @@ class Push(Review):
         self.script("push")
         self.assertEqual(self.pushed(), self.head)
 
+    def test_a_quick_go_is_not_enough_to_push(self):
+        self.script("record-quick-go", self.head)
+        self.issue()
+        self.assertIn("no recorded GO", self.script("open", "A title", self.body, want=1))
+        self.open_pr()
+        self.clear(self.head)
+        self.assertIn("no recorded GO", self.script("push", want=1))
+        self.assertIn("no recorded GO", self.git_push().stderr)
+        self.assertNotEqual(self.pushed(), self.head)
+
     def test_the_hook_checks_every_branch_of_a_push(self):
         self.open_pr()
         self.git("branch", "other", "main")
@@ -1209,6 +1248,48 @@ class Recorded(Review):
                     [self.stub / "gh", "api", "-X", "POST", f"repos/pedro-angel/r/{path}", "-F", f"body=@{self.body}"],
                     env=self.env, capture_output=True, text=True, check=True)
                 self.assertEqual(json.loads(done.stdout)["body"], self.STORED)
+
+
+class Portable(Review):
+    """What a Mac has: bash 3.2, the BSD tools, and often an older git."""
+
+    def test_names_nothing_that_macos_lacks(self):
+        code = "\n".join(line for line in SCRIPT.read_text(encoding="utf-8").splitlines()
+                         if not line.lstrip().startswith("#"))
+        for lacking in (r"\bmapfile\b", r"\breadarray\b", r"\b(local|declare) -[a-z]*[An]", r"\$\{\w+(,|\^)",
+                        r"-printf\b", r"\bsed -[a-zE]*i", r"\bmv -T", r"\brealpath\b", r"\bgrep -[a-zA-Z]*P",
+                        r"\breadlink -", r"\btimeout\b", r"\bsort -[a-zA-Z]*V", r"\\\|", r"\bcommand git\b"):
+            self.assertIsNone(re.search(lacking, code), lacking)
+
+    def git_says(self, version):
+        real = shutil.which("git", path=self.env["PATH"].split(":", 1)[1])
+        (self.stub / "git").write_text(f"""#!/bin/sh
+for arg do if [ "$arg" = version ]; then echo "git version {version}"; exit; fi; done
+exec {real} "$@"
+""")
+        (self.stub / "git").chmod(0o755)
+
+    def test_stops_early_on_an_old_git(self):
+        self.change()
+        self.open_pr()
+        for version in ("2.40.1", "2.39.5 (Apple Git-154)", "1.99.0"):
+            self.git_says(version)
+            for args in (("hand-over", self.handed), ("push",), ("open", "A title", self.body),
+                         ("prepare", self.handed, self.head, self.dir), ("run", self.dir), ("post", self.dir),
+                         ("carried", 7, self.head)):
+                self.assertEqual(self.script(*args, want=1), "independent-review: this needs git 2.41 or later, "
+                                 f"and here is git version {version}\n")
+            # What the make targets call in every clone.
+            self.go()
+            self.script("record-quick-go", self.head)
+            self.script("install-hook")
+            for url, code in (("https://github.com/someone/r", 0), ("https://github.com/pedro-angel/r", 1)):
+                done = subprocess.run(["scripts/independent-review.sh", "pre-push", "any", url], cwd=self.work,
+                                      env=self.env, input="", capture_output=True, text=True)
+                self.assertEqual(done.returncode, code, done.stderr)
+        for version in ("2.41.0", "2.54.0 (Apple Git-160)", "3.0.0"):
+            self.git_says(version)
+            self.script("push", want=3)
 
 
 class Agreement(unittest.TestCase):

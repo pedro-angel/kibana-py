@@ -5,7 +5,11 @@
 # Verdicts: GO (exit 0), NO-GO (1), BLOCKED (3: nothing failed, but something could
 # not be certified on this host -- see run_suite). Only GO certifies. A GO is recorded
 # for the commit the checks started at (scripts/independent-review.sh record-go), which
-# the push of that commit to an open PR requires.
+# the push of that commit to an open PR requires. The fast checks (every criterion that
+# needs no live service) run first; when one fails the run stops before the stack suites,
+# and when all pass a quick GO is recorded (record-quick-go), which is enough to hand the
+# commit over to the independent review while the stack suites run. Both are recorded
+# only for a run of the full dod.config, never for a subset.
 #
 # Each criterion delegates to its make leaf, so the command strings live exactly
 # once, in the Makefile recipes (this repo's leaves use $(VENV_BIN) variables, which
@@ -34,10 +38,9 @@ cd "$(git rev-parse --show-toplevel)" || exit 2
 # record-go refuses when HEAD moved or the tree changed during the run.
 dod_head=$(git rev-parse HEAD) || exit 2
 
-# --fail-fast stops at the first failing criterion. It is opt-in, and deliberately
-# NOT the default: a release claim wants the whole picture, and "the first thing that
-# broke" hides the rest. It is for the loop before that -- a formatting slip should
-# not cost the suites' runtime to discover.
+# --fail-fast stops at the first failing criterion. It is opt-in: without it every fast
+# criterion still runs, so one report lists all their failures, and the stack suites
+# run only when they all passed.
 fail_fast=no
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -178,11 +181,9 @@ echo "Definition-of-Done gate ($cfg) at $dod_head"
 echo "  (the unit tests marked ipv6 are not part of this GO: CI runs them on every PR,"
 echo "  and the release steps on a machine with IPv6)"
 
-# Criteria run cheapest first. The verdict is the same either way -- every required
-# criterion runs unless --fail-fast cuts the run short -- but the ORDER decides how
-# long you wait to learn something is broken: a formatting slip used to surface only
-# after the integration suite had run. Suites that need Docker come last, so a
-# machine with no daemon still gets a full static report before it hits them.
+# Criteria run cheapest first. Every fast criterion runs unless --fail-fast cuts the
+# run short, so the report covers them all; a failure among them then stops the run
+# before the suites that need Docker, which come last.
 
 # --- seconds: no subprocess, or one short local one -------------------------
 if req changelog_entry; then
@@ -209,6 +210,22 @@ if req docs_strict;            then run docs_strict            make docs; fi
 if req unit_green;             then run_suite unit_green        no  make test; fi
 if req matrix_green;           then run_suite matrix_green      yes make test-python-matrix; fi
 
+# --- end of the fast checks -------------------------------------------------
+# A failure so far stops the run: the stack suites take most of the gate's time, and
+# the fix is a new commit that needs the gate again anyway.
+if [ "$nogo" -ne 0 ]; then
+  echo "VERDICT: NO-GO (a fast check failed, so the stack suites did not run; fix it, or mark"
+  echo "  it n/a in $cfg as a visible decision)"
+  exit 1
+fi
+if [ "$blocked" -eq 0 ] && [ "$cfg" = dod.config ]; then
+  if scripts/independent-review.sh record-quick-go "$dod_head"; then
+    echo "  QUICK GO recorded for $dod_head: it can be handed over to the review now"
+  else
+    echo "  (no quick GO recorded for $dod_head)"
+  fi
+fi
+
 # --- the suites that need a live stack (docker) -----------------------------
 # benchmark before integration: 14 tests against 772. Both start the stack through
 # stack-start, so neither depends on the other having left one running.
@@ -225,8 +242,11 @@ elif [ "$blocked" -ne 0 ]; then
   echo "  host -- not a GO: run the gate where the capability exists)"
   exit 3
 fi
-scripts/independent-review.sh record-go "$dod_head" || {
-  echo "VERDICT: NO-GO (every criterion passed, but the GO could not be recorded for $dod_head)"
-  exit 1
-}
+# A run of a subset of the criteria is no GO for the commit.
+if [ "$cfg" = dod.config ]; then
+  scripts/independent-review.sh record-go "$dod_head" || {
+    echo "VERDICT: NO-GO (every criterion passed, but the GO could not be recorded for $dod_head)"
+    exit 1
+  }
+fi
 echo "VERDICT: GO"

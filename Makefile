@@ -202,9 +202,9 @@ fix: ## Apply auto-fixes via pinned pre-commit hooks (isort, black, ruff-check -
 
 .PHONY: dod
 dod: | $(VENV_READY) $(GIT_HOOKS) ## Run the Definition-of-Done gate (GO/NO-GO/BLOCKED over dod.config); FAIL_FAST=1 stops at the first NO-GO
-	@# Criteria run cheapest first, so a formatting slip surfaces in seconds rather
-	@# than after the suites. FAIL_FAST=1 is for the loop before a release claim; the
-	@# claim itself wants the full picture, so it is opt-in. Only the value 1 enables it.
+	@# Criteria run cheapest first, and a failing fast check stops the run before the
+	@# stack suites. FAIL_FAST=1 stops at the first failing criterion instead of listing
+	@# every fast one. Only the value 1 enables it.
 	@# Docker first: in a cloud VM the daemon is not running until something starts it,
 	@# and the gate reports the stack suites BLOCKED rather than starting it itself.
 	$(DOCKER_UP)

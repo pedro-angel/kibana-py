@@ -38,7 +38,14 @@ each new head of a PR, in this order:
 
 1. **The Definition-of-Done gate says GO** on a clean checkout of the commit: `make dod`
    (criteria in `dod.config`, script in `scripts/checks/definition-of-done.sh`). A GO is
-   recorded for the commit in the clone's `.git`, for every worktree of that clone.
+   recorded for the commit in the clone's `.git`, for every worktree of that clone, only for
+   a run of the full `dod.config`.
+   - The fast checks run first: every criterion that needs no live service (static checks,
+     hooks, audit, docs, the unit suite and the Python matrix, about 7 minutes). If one fails,
+     the gate stops with NO-GO before the stack suites. When they all pass it records a
+     quick GO for the commit (`record-quick-go`) and goes on with the benchmark and
+     integration suites. The quick GO is enough for the hand-over of step 2, so the review
+     runs while the stack suites do; the push of step 3 still needs the full GO.
    - Verdicts are `GO`, `NO-GO` and `BLOCKED` (exit 3). `BLOCKED` means the host cannot run
      a criterion (a missing Python interpreter, or no Docker for the stack suites); it is
      never a pass, and nothing certifies it from elsewhere: run the gate where the capability
@@ -57,7 +64,8 @@ each new head of a PR, in this order:
    `scripts/independent-review.sh hand-over <new folder>` with a folder in the project's files,
    and gives the main chat the folder and the full commit id. For a PR that is not open yet,
    add its title and the file with its description:
-   `hand-over <new folder> "<title>" <body file>`.
+   `hand-over <new folder> "<title>" <body file>`. `hand-over` accepts the quick GO of
+   step 1. If the stack suites then fail, the fix is a new commit and needs a new review.
 3. **Push**, once the review has posted its comment:
    - an open PR: `scripts/independent-review.sh push`;
    - a new PR: `scripts/independent-review.sh open "<title>" <body file>`, with the same title
@@ -65,7 +73,8 @@ each new head of a PR, in this order:
      CLEAR comment, so CI's first run finds it. If the PR will not be opened, close that issue
      with `withdraw <commit>`.
 
-   Both exit 3 while there is no CLEAR yet: wait for the review's message, do not poll.
+   Both need the recorded GO (only a clean merge of `main`, below, does not), and both exit 3
+   while there is no CLEAR yet: wait for the review's message, do not poll.
 4. **CI is green** on the PR head. `.github/workflows/ci.yml` holds every CI job, and its `ci`
    job runs whatever another job did and passes only when every other job in it succeeded,
    `review-gate` included. The `main` ruleset requires `ci` alone, and requires the branch to
@@ -89,13 +98,14 @@ before it) the hook fetches `main` and runs its copy. Never push with `--no-veri
 
 Two cases differ:
 
-- **A head that only merges `main`** into a CLEAR head, without a conflict, keeps that CLEAR and
-  needs no new review ("Update branch", or a local merge you push with `push`). `review-gate`
-  checks it: the merge's second parent is in `main`'s history on GitHub, the tree is exactly
-  what `git merge-tree` makes of the two parents, and repeated merges are walked back to the
-  commit with the marker. A merge that resolved a conflict, or that brings in a change to the
-  review rules from `main`, needs a new review. The reviewer has not seen how the PR fits the
-  new `main`; CI's tests check that.
+- **A head that only merges `main`** into a CLEAR head, without a conflict, keeps that CLEAR
+  and needs no new review and, to be pushed, no GO ("Update branch", or a local merge you push
+  with `push`). `review-gate` checks it: the merge's second parent is in `main`'s history on
+  GitHub, the tree is exactly what `git merge-tree` makes of the two parents, and repeated
+  merges are walked back to the commit with the marker. A merge that resolved a conflict, or
+  that brings in a change to the review rules from `main`, needs a new review. The reviewer has
+  not seen how the PR fits the new `main`; CI's tests check that. The final head of a PR still
+  needs a GO before the merge: run `make dod` on it and post the verdict (step 5).
 - **Dependabot** pushes its own heads, so they reach the PR first. The review takes the PR number
   instead of a folder, and `rerun <dir>` re-runs `review-gate` after its CLEAR.
 
