@@ -52,7 +52,9 @@ def _steps(job: str) -> list[dict]:
 
 
 def _need_jq() -> None:
-    # The runner has jq. `make dod` reports a missing one as BLOCKED, not as a failure.
+    # `make dod` reports a missing jq as BLOCKED, so it never gives a GO without these
+    # tests. CI cannot pass without them either: its `ci` job itself needs jq. That is
+    # why they may skip, while the `ipv6` test, which `make dod` leaves out, must not.
     if shutil.which("jq") is None:
         pytest.skip("capability:jq -- jq is not installed")
 
@@ -86,6 +88,8 @@ def test_ci_passes_when_every_job_succeeded(event):
 def test_ci_accepts_a_skipped_review_gate_only_on_push():
     assert _ci("push", review_gate="skipped") == 0
     assert _ci("pull_request", review_gate="skipped") == 1
+    # The rule knows no other case, such as a draft pull request.
+    assert "draft" not in _steps("ci")[0]["run"]
 
 
 @pytest.mark.parametrize("event", ["push", "pull_request"])

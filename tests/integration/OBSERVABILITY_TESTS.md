@@ -206,8 +206,8 @@ kibana.get
   "trace_id": "1234567890abcdef",
   "span_id": "abcdef123456",
   "service.name": "kibana-py-integration-tests",
-  "http.method": "GET",
-  "http.status_code": 200
+  "log.logger": "kibana",
+  "log.level": "INFO"
 }
 ```
 

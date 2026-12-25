@@ -79,6 +79,23 @@ def _wait_for_logs(
     return body
 
 
+def _wait_until_counted_as_running(
+    client, workflow_id: str, timeout: float = 30.0
+) -> None:
+    """Poll until Kibana lists an active execution of *workflow_id*.
+
+    Kibana lists a new execution up to about a second after ``run()`` returns, and
+    accepts a force-delete until then.
+    """
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        body = client.workflows.get_executions(workflow_id=workflow_id).body
+        if any(run["status"] not in TERMINAL_STATUSES for run in body["results"]):
+            return
+        time.sleep(0.2)
+    pytest.fail(f"no active execution of {workflow_id} listed within {timeout} s")
+
+
 @pytest.fixture
 def kibana_client():
     """Create a Kibana client for testing."""
@@ -376,11 +393,12 @@ steps:
   - name: wait_step
     type: wait
     with:
-      duration: "10s"
+      duration: "15s"
 """,
         )
         run = kibana_client.workflows.run(id=workflow, inputs={}).body
         execution_id = run["workflowExecutionId"]
+        _wait_until_counted_as_running(kibana_client, workflow)
 
         with pytest.raises(ConflictError, match="running executions"):
             kibana_client.workflows.delete(id=workflow, force=True)
