@@ -20,7 +20,7 @@ import time
 from utils import get_kibana_config, print_kept, resource_prefix, should_cleanup
 
 from kibana import Kibana
-from kibana.exceptions import NotFoundError
+from kibana.exceptions import ConflictError, NotFoundError
 
 PREFIX = resource_prefix(__file__)  # "kbnpy-workflows"
 WORKFLOW_ID = f"{PREFIX}-workflow"
@@ -40,6 +40,20 @@ steps:
 """
 
 
+def delete_workflow(client, workflow_id):
+    """Delete a workflow for good, waiting while Kibana still counts a run as active.
+
+    Kibana refuses (409) to force-delete a workflow with running executions, and can
+    do so for about a second after an execution reports "completed".
+    """
+    for _ in range(30):
+        try:
+            return client.workflows.delete(id=workflow_id, force=True)
+        except ConflictError:
+            time.sleep(1)
+    return client.workflows.delete(id=workflow_id, force=True)
+
+
 def main():
     # Automatic configuration (env vars or elastic-start-local stack)
     kibana_url, basic_auth, api_key = get_kibana_config()
@@ -53,7 +67,7 @@ def main():
     try:
         # Idempotent start: clear only THIS example's own prior workflow
         try:
-            client.workflows.delete(id=WORKFLOW_ID, force=True)
+            delete_workflow(client, WORKFLOW_ID)
         except NotFoundError:
             pass
 
@@ -84,12 +98,15 @@ def main():
             time.sleep(1)
         print(f"Execution finished with status: {status}")
 
-        # 4. Read the execution logs (indexed asynchronously — poll briefly)
+        # 4. Read the execution logs. Kibana indexes them in batches, so poll until
+        # the workflow's own message is there.
         for _ in range(30):
             logs = client.workflows.get_execution_logs(
                 execution_id=execution_id, sort_order="asc"
             ).body
-            if logs["total"] >= 1:
+            if any(
+                "hello from kibana-py" in entry["message"] for entry in logs["logs"]
+            ):
                 break
             time.sleep(1)
         for entry in logs["logs"]:
@@ -99,7 +116,7 @@ def main():
         # 5. Clean up
         if workflow_created:
             if should_cleanup():
-                client.workflows.delete(id=WORKFLOW_ID, force=True)
+                delete_workflow(client, WORKFLOW_ID)
                 print(f"Deleted workflow {WORKFLOW_ID}")
             else:
                 print_kept(created)

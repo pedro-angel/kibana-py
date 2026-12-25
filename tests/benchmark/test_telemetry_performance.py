@@ -65,7 +65,10 @@ class TestTelemetryOverhead:
             exporter="otlp",
             endpoint="http://localhost:8200",
         )
-        assert instrumentor.is_enabled()
+        assert instrumentor.is_enabled(), (
+            "Telemetry did not turn on: this test needs the APM server of the local "
+            "stack at http://localhost:8200"
+        )
         provider = instrumentor._tracer_provider
 
         disabled_times: list[float] = []

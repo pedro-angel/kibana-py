@@ -245,8 +245,9 @@ class AsyncWorkflowsClient(AsyncNamespaceClient):
 
         Args:
             id: The workflow ID.
-            force: If True, force deletion even when the workflow has
-                running executions (default: False).
+            force: If True, delete the workflow permanently and free its ID for
+                reuse; otherwise Kibana soft-deletes it (default: False). It does
+                not override running executions: see ``ConflictError`` below.
             space_id: Optional space ID the workflow lives in.
             validate_spaces: Override space validation setting for this
                 operation.
@@ -255,6 +256,9 @@ class AsyncWorkflowsClient(AsyncNamespaceClient):
             ObjectApiResponse with an empty body on success.
 
         Raises:
+            ConflictError: If ``force`` is True and the workflow has running
+                executions. Kibana can still answer this for about a second
+                after :meth:`get_execution` reports the last one finished.
             NotFoundError: If the workflow does not exist.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
@@ -504,8 +508,9 @@ class AsyncWorkflowsClient(AsyncNamespaceClient):
 
         Args:
             ids: List of workflow IDs to delete.
-            force: If True, force deletion even when workflows have running
-                executions (default: False).
+            force: If True, delete the workflows permanently and free their IDs
+                for reuse; otherwise Kibana soft-deletes them (default: False). It
+                does not override running executions: see ``ConflictError`` below.
             space_id: Optional space ID the workflows live in.
             validate_spaces: Override space validation setting for this
                 operation.
@@ -515,6 +520,8 @@ class AsyncWorkflowsClient(AsyncNamespaceClient):
             ``failures``.
 
         Raises:
+            ConflictError: If ``force`` is True and one of the workflows has
+                running executions, as for :meth:`delete`.
             AuthenticationException: If authentication fails.
             AuthorizationException: If insufficient privileges.
             SpaceNotFoundError: If the space doesn't exist and validation is
