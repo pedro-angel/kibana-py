@@ -5,23 +5,19 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
-from kibana.observability._imports import (
-    _HTTP_OTLP_PROTOCOLS,
-    GRPC_EXPORTER_AVAILABLE,
-    GRPC_LOG_EXPORTER_AVAILABLE,
-    HTTP_EXPORTER_AVAILABLE,
-    HTTP_LOG_EXPORTER_AVAILABLE,
-    HTTPOTLPLogExporter,
-    HTTPOTLPSpanExporter,
-    OTLPLogExporter,
-    OTLPSpanExporter,
-    logger,
-)
+from kibana.observability._imports import _HTTP_OTLP_PROTOCOLS, logger
 from kibana.observability._validation import _handle_telemetry_error
 
 
 def _create_otlp_exporter(endpoint: str, headers: dict[str, str], protocol: str) -> Any:
     """Create the appropriate OTLP exporter based on protocol."""
+    from kibana.observability._imports import (
+        GRPC_EXPORTER_AVAILABLE,
+        HTTP_EXPORTER_AVAILABLE,
+        HTTPOTLPSpanExporter,
+        OTLPSpanExporter,
+    )
+
     exporter_kwargs: dict[str, Any] = {"endpoint": endpoint}
 
     if headers:
@@ -75,6 +71,13 @@ def _create_otlp_log_exporter(
     endpoint: str, headers: dict[str, str], protocol: str
 ) -> Any:
     """Create the appropriate OTLP log exporter based on protocol."""
+    from kibana.observability._imports import (
+        GRPC_LOG_EXPORTER_AVAILABLE,
+        HTTP_LOG_EXPORTER_AVAILABLE,
+        HTTPOTLPLogExporter,
+        OTLPLogExporter,
+    )
+
     exporter_kwargs: dict[str, Any] = {"endpoint": endpoint}
 
     if headers:

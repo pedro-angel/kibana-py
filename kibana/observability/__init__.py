@@ -15,6 +15,8 @@ through its defining module (``kibana.observability._logging``) only.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING, Any
+
 # Re-export configuration
 from kibana.observability._config import (  # noqa: F401
     _parse_otlp_headers,
@@ -29,20 +31,6 @@ from kibana.observability._exporters import (  # noqa: F401
     _create_otlp_log_exporter_with_error_handling,
     _get_log_endpoint,
     _get_trace_endpoint,
-)
-
-# Re-export availability flags and SDK classes
-from kibana.observability._imports import (  # noqa: F401
-    GRPC_EXPORTER_AVAILABLE,
-    GRPC_LOG_EXPORTER_AVAILABLE,
-    HTTP_EXPORTER_AVAILABLE,
-    HTTP_LOG_EXPORTER_AVAILABLE,
-    OTEL_AVAILABLE,
-    OTEL_LOGS_AVAILABLE,
-    BatchLogRecordProcessor,
-    LoggerProvider,
-    SeverityNumber,
-    set_logger_provider,
 )
 
 # Re-export logging
@@ -76,3 +64,80 @@ from kibana.observability._validation import (  # noqa: F401
     _validate_apm_connectivity,
     validate_apm_server_availability,
 )
+
+if TYPE_CHECKING:
+    from kibana.observability._imports import (  # noqa: F401
+        GRPC_EXPORTER_AVAILABLE,
+        GRPC_LOG_EXPORTER_AVAILABLE,
+        HTTP_EXPORTER_AVAILABLE,
+        HTTP_LOG_EXPORTER_AVAILABLE,
+        OTEL_AVAILABLE,
+        OTEL_LOGS_AVAILABLE,
+        BatchLogRecordProcessor,
+        LoggerProvider,
+        SeverityNumber,
+        set_logger_provider,
+    )
+
+# Availability flags and SDK classes, re-exported on first access: reading one loads
+# the OpenTelemetry SDK and its exporters, which `import kibana` must not do.
+_LAZY_EXPORTS = frozenset(
+    {
+        "GRPC_EXPORTER_AVAILABLE",
+        "GRPC_LOG_EXPORTER_AVAILABLE",
+        "HTTP_EXPORTER_AVAILABLE",
+        "HTTP_LOG_EXPORTER_AVAILABLE",
+        "OTEL_AVAILABLE",
+        "OTEL_LOGS_AVAILABLE",
+        "BatchLogRecordProcessor",
+        "LoggerProvider",
+        "SeverityNumber",
+        "set_logger_provider",
+    }
+)
+
+
+# Lists the lazy names too, so `from kibana.observability import *` still binds them
+# (and therefore loads the SDK).
+__all__ = [
+    "GRPC_EXPORTER_AVAILABLE",
+    "GRPC_LOG_EXPORTER_AVAILABLE",
+    "HTTP_EXPORTER_AVAILABLE",
+    "HTTP_LOG_EXPORTER_AVAILABLE",
+    "OTEL_AVAILABLE",
+    "OTEL_LOGS_AVAILABLE",
+    "BatchLogRecordProcessor",
+    "KibanaInstrumentor",
+    "LoggerProvider",
+    "OTelLogHandler",
+    "SeverityNumber",
+    "configure_opentelemetry",
+    "create_span",
+    "get_log_forwarding_status",
+    "safe_span_operation",
+    "set_logger_provider",
+    "set_span_error",
+    "span_context",
+    "validate_apm_server_availability",
+    "validate_log_forwarding_configuration",
+    "validate_log_forwarding_connectivity",
+]
+
+
+def __getattr__(name: str) -> Any:
+    """Resolve :data:`_LAZY_EXPORTS` on first access (PEP 562).
+
+    The value is stored in the module, so later reads, which happen on every request
+    while telemetry is on, are plain attribute lookups.
+    """
+    if name not in _LAZY_EXPORTS:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    from kibana.observability import _sdk
+
+    value = getattr(_sdk, name)
+    globals()[name] = value
+    return value
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | _LAZY_EXPORTS)

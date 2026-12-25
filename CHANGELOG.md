@@ -11,6 +11,8 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 ### Changed
 
+- **`import kibana` no longer imports OpenTelemetry; it is loaded when telemetry is first enabled.** With the `observability` extra installed, the SDK and its exporters (about 220 modules) were imported whether or not telemetry was used. Leaving telemetry off now costs no import time: a median import went from 315 ms to 226 ms on the machine measured. The public names of `kibana.observability` are unchanged; reading one that comes from OpenTelemetry, such as `OTEL_AVAILABLE`, loads it. Two messages move with it: the warning about a broken OpenTelemetry install appears when telemetry is first used instead of at import, and `configure_opentelemetry()` no longer warns that OpenTelemetry is missing when telemetry is disabled.
+
 - **`KibanaVersionError.available_on` keeps naming a Kibana line after the client stops supporting it.** Every line the client has been tested on is now recorded in `TESTED_LINES` in `kibana/_compat.py`. Before, a dropped line was named only while some `CAPABILITIES` row started or ended at it. No answer changes for the lines tested so far.
 
 ### Deprecated

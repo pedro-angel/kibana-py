@@ -493,7 +493,9 @@ configure_opentelemetry(
 ```
 
 With `logs_enabled=False` no log handler is attached, so logging pays nothing for
-forwarding. With `enabled=False` no spans are created either. Importing `kibana` with the `observability` extra installed still loads the OpenTelemetry SDK and its OTLP exporters, gRPC included, whether or not telemetry is enabled: about 200 extra modules and roughly a third of the import time (65 to 130 ms on the machines measured in December 2026). Install the extra only where you use it.
+forwarding. With `enabled=False` no spans are created either. Importing `kibana` does not import OpenTelemetry
+either: the SDK and its OTLP exporters are loaded when telemetry is first enabled, so the
+`observability` extra adds no import time to a process that leaves telemetry off.
 
 ### Error Handling and Graceful Degradation
 

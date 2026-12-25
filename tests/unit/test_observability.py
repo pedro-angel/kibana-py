@@ -623,7 +623,7 @@ class TestConfigureOpenTelemetryIdempotency:
         assert exporter.exported == ["normalized-exporter"]
 
     @patch.dict("os.environ", {}, clear=True)
-    @patch("kibana.observability._config.TracerProvider")
+    @patch("kibana.observability._imports.TracerProvider")
     @patch("kibana.observability._validate_apm_connectivity")
     def test_abandoned_configure_builds_no_tracer_provider(
         self, mock_validate, mock_provider_class
@@ -1173,8 +1173,8 @@ class TestAPMServerIntegration:
         )
         assert exporter is not None
 
-    @patch("kibana.observability._exporters.OTLPSpanExporter", None)
-    @patch("kibana.observability._exporters.GRPC_EXPORTER_AVAILABLE", False)
+    @patch("kibana.observability._imports.OTLPSpanExporter", None)
+    @patch("kibana.observability._imports.GRPC_EXPORTER_AVAILABLE", False)
     def test_create_otlp_exporter_grpc_protocol_raises_clear_error_when_absent(self):
         """When the gRPC OTLP exporter package isn't installed, creating a
         grpc-protocol exporter must raise a clear ImportError — mirroring the
@@ -3343,12 +3343,16 @@ class TestObservabilityWithoutOpenTelemetry:
 
     @patch("kibana.observability.OTEL_AVAILABLE", False)
     def test_create_span_without_otel_returns_none(self):
-        """Test that create_span returns None when OpenTelemetry not available."""
-        from kibana.observability import create_span
+        """create_span returns None when OpenTelemetry is not available, even with
+        a tracer set: without one it returns before reading OTEL_AVAILABLE."""
+        from kibana.observability import KibanaInstrumentor, create_span
 
-        span = create_span("test.span")
+        tracer = MagicMock()
+        with patch.object(KibanaInstrumentor, "get_tracer", return_value=tracer):
+            span = create_span("test.span")
 
         assert span is None
+        tracer.start_span.assert_not_called()
 
     @patch("kibana.observability.OTEL_AVAILABLE", False)
     def test_set_span_error_without_otel_does_nothing(self):
@@ -3422,8 +3426,8 @@ def _run_with_blocked_imports(
     raises when it reaches for a symbol its own dependency no longer exports).
 
     A real subprocess is required rather than monkeypatching ``sys.modules``
-    in-process: ``kibana.observability._imports`` resolves its try/except
-    degradation exactly once, on first import, and the result is cached in
+    in-process: ``kibana.observability._sdk`` resolves its try/except
+    degradation exactly once, on first use, and the result is cached in
     ``sys.modules`` for the life of the interpreter. An in-process trick can't
     "un-import" it for a later test — only a fresh interpreter can.
     """
@@ -3475,7 +3479,7 @@ def _run_with_blocked_imports(
 @pytest.mark.skipif(not OTEL_AVAILABLE, reason="OpenTelemetry not installed")
 class TestImportGuardMatrix:
     """Real subprocess-isolated coverage for the conditional-import
-    degradation in ``kibana/observability/_imports.py`` (issues #68, #70).
+    degradation in ``kibana/observability/_sdk.py`` (issues #68, #70).
 
     Each case blocks a real OTEL distribution's import path via a meta path
     finder, then asserts that ``import kibana`` still succeeds and that every
@@ -3700,7 +3704,7 @@ class TestImportGuardMatrix:
     def test_import_kibana_under_corrupted_install(self, blocked, expected, error):
         """A *corrupted* OTEL install must degrade, not kill ``import kibana``.
 
-        The guards in ``_imports.py`` originally caught ``ImportError`` only,
+        The guards in ``_sdk.py`` originally caught ``ImportError`` only,
         which covers a cleanly *missing* distribution. A corrupted or
         version-mismatched one fails differently: its module body executes and
         raises whatever it raises — classically ``AttributeError`` against a
@@ -3900,3 +3904,118 @@ class TestGrpcForkNoiseFilter:
             "the benign gRPC fork diagnostic must not surface as a package "
             f"warning:\n{result.stderr}"
         )
+
+
+@pytest.mark.skipif(not OTEL_AVAILABLE, reason="OpenTelemetry not installed")
+class TestOpenTelemetryIsLoadedOnFirstUse:
+    """``import kibana`` with telemetry off must not import the OpenTelemetry SDK.
+
+    The SDK and its exporters are about 200 modules and a quarter to a third of the
+    import time. Each case needs a fresh interpreter: in this one other tests have
+    already loaded them.
+    """
+
+    PRELUDE = textwrap.dedent("""
+        import sys
+
+        def loaded():
+            roots = {"opentelemetry", "grpc", "google"}
+            return sorted(m for m in sys.modules if m.partition(".")[0] in roots)
+
+        import kibana
+        import kibana.observability as obs
+        """)
+
+    def _run(self, body: str) -> None:
+        result = _run_with_blocked_imports((), self.PRELUDE + textwrap.dedent(body))
+        assert result.returncode == 0, result.stderr
+
+    def test_import_and_disabled_use_load_nothing(self):
+        self._run("""
+            assert loaded() == [], loaded()[:5]
+            obs.configure_opentelemetry(enabled=False)
+            with obs.span_context("kibana.get", attributes={"a": 1}) as span:
+                assert span is None
+            try:
+                with obs.span_context("kibana.get"):
+                    raise RuntimeError("request failed")
+            except RuntimeError:
+                pass
+            instrumentor = obs.KibanaInstrumentor.get_instance()
+            assert not instrumentor.is_enabled()
+            instrumentor.disable()
+            assert loaded() == [], loaded()[:5]
+            """)
+
+    def test_a_disabled_client_request_loads_nothing(self):
+        self._run("""
+            from unittest.mock import MagicMock
+            from elastic_transport import ApiResponseMeta, HttpHeaders, NodeConfig
+
+            transport = MagicMock()
+            transport.perform_request.return_value = MagicMock(
+                meta=ApiResponseMeta(
+                    status=200,
+                    http_version="1.1",
+                    headers=HttpHeaders({"content-type": "application/json"}),
+                    duration=0.0,
+                    node=NodeConfig("http", "localhost", 5601),
+                ),
+                body={},
+            )
+            kibana.Kibana(_transport=transport).status.get_status()
+            assert transport.perform_request.called
+            assert loaded() == [], loaded()[:5]
+            """)
+
+    def test_enabling_loads_it_and_creates_spans(self):
+        self._run("""
+            obs.configure_opentelemetry(enabled=True, exporter="console")
+            assert loaded()
+            with obs.span_context("kibana.get") as span:
+                assert span is not None
+            """)
+
+    def test_a_reexported_name_loads_it_on_first_read(self):
+        self._run("""
+            assert "LoggerProvider" in dir(obs)
+            assert loaded() == [], loaded()[:5]
+            from kibana.observability import OTEL_AVAILABLE, LoggerProvider
+            assert OTEL_AVAILABLE is True
+            assert LoggerProvider is not None
+            assert loaded()
+            """)
+
+    def test_a_star_import_binds_every_public_name(self):
+        self._run("""
+            names = {}
+            exec("from kibana.observability import *", names)
+            assert obs._LAZY_EXPORTS <= names.keys()
+            public = {
+                name
+                for name, value in vars(obs).items()
+                if not name.startswith("_")
+                and str(getattr(value, "__module__", "")).startswith("kibana.")
+            }
+            assert "configure_opentelemetry" in public
+            assert public <= names.keys(), public - names.keys()
+            assert "TYPE_CHECKING" not in names
+            """)
+
+    def test_a_loaded_name_is_stored_so_later_reads_are_plain_lookups(self):
+        self._run("""
+            from kibana.observability import _imports
+            for module in (obs, _imports):
+                assert "OTEL_AVAILABLE" not in vars(module)
+                assert module.OTEL_AVAILABLE is True
+                assert vars(module)["OTEL_AVAILABLE"] is True
+            """)
+
+    def test_probing_for_a_missing_name_raises_and_loads_nothing(self):
+        self._run("""
+            from kibana.observability import _imports
+            assert not hasattr(obs, "no_such_name")
+            assert not hasattr(_imports, "__wrapped__")
+            assert loaded() == [], loaded()[:5]
+            assert not hasattr(_imports, "no_such_name")
+            """)
