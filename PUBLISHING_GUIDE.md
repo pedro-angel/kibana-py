@@ -83,6 +83,10 @@ make check
 # Required before release: run unit tests across all supported Python versions
 make test-python-matrix
 
+# Required before release, on a machine with IPv6: the whole unit suite, the `ipv6` tests
+# included (`make test`, the matrix and `make dod` leave them out); 0 failed, 0 skipped
+.venv/bin/pytest tests/unit/
+
 # Build and validate release artifacts
 make build
 ```
