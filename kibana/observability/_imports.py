@@ -2,9 +2,10 @@
 
 ``OTEL_AVAILABLE``, ``trace``, ``TracerProvider`` and the other names of
 :mod:`kibana.observability._sdk` can be read from this module, but importing the
-OpenTelemetry SDK and its exporters costs about as much time as a third of
-``import kibana``. So this module imports them when one of those names is first read,
-which is when telemetry is configured, and never for a client that leaves it off.
+OpenTelemetry SDK and its exporters (about 220 modules) took 28% of the time of
+``import kibana`` where it was measured (315 ms with them, 226 ms without). So this
+module imports them when one of those names is first read, which is when telemetry is
+configured, and never for a client that leaves it off.
 
 Submodules must therefore import these names **inside the function that uses them**: a
 module-level ``from ._imports import TracerProvider`` loads the SDK at import time.

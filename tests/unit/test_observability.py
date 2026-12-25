@@ -3341,6 +3341,21 @@ class TestObservabilityWithoutOpenTelemetry:
 
         assert "OpenTelemetry not available" in caplog.text
 
+    @pytest.mark.parametrize("enabled", [False, None])
+    @patch("kibana.observability.OTEL_AVAILABLE", False)
+    def test_configure_disabled_without_otel_does_not_warn(
+        self, enabled, caplog, monkeypatch
+    ):
+        """A missing package is no problem for a caller who left telemetry off."""
+        from kibana.observability import configure_opentelemetry
+
+        monkeypatch.delenv("KIBANA_OTEL_ENABLED", raising=False)
+        with caplog.at_level("DEBUG", logger="kibana.observability"):
+            configure_opentelemetry(enabled=enabled)
+
+        assert "instrumentation disabled" in caplog.text
+        assert "not available" not in caplog.text
+
     @patch("kibana.observability.OTEL_AVAILABLE", False)
     def test_create_span_without_otel_returns_none(self):
         """create_span returns None when OpenTelemetry is not available, even with
@@ -3910,8 +3925,8 @@ class TestGrpcForkNoiseFilter:
 class TestOpenTelemetryIsLoadedOnFirstUse:
     """``import kibana`` with telemetry off must not import the OpenTelemetry SDK.
 
-    The SDK and its exporters are about 200 modules and a quarter to a third of the
-    import time. Each case needs a fresh interpreter: in this one other tests have
+    The SDK and its exporters are about 220 modules, and took 28% of the import time
+    where it was measured (315 ms with them, 226 ms without). Each case needs a fresh interpreter: in this one other tests have
     already loaded them.
     """
 

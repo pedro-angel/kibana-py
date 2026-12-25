@@ -191,7 +191,7 @@ export KIBANA_OTEL_LOGS_ENABLED=false
 
 With telemetry disabled, a request creates no span and forwards no log record; the
 tracing wrapper is a context manager that does nothing. Importing `kibana` does not import OpenTelemetry
-either: the SDK and its OTLP exporters are loaded when telemetry is first enabled, so the
+either: the SDK and its OTLP exporters are loaded when telemetry is first used, so the
 `observability` extra adds no import time to a process that leaves telemetry off.
 
 ## Troubleshooting

@@ -76,7 +76,7 @@ The architecture supports the full Kibana REST API:
 ### 4. Performance and Efficiency
 
 - Unused features add no per-request work (telemetry off creates no spans), and
-  OpenTelemetry is imported only when telemetry is first enabled
+  OpenTelemetry is imported only when telemetry is first used
 - Lazy initialization of client properties
 - Efficient caching with configurable TTL
 - Minimal API calls through intelligent validation
