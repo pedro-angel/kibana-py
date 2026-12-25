@@ -79,6 +79,23 @@ def _wait_for_logs(
     return body
 
 
+def _wait_until_counted_as_running(
+    client, workflow_id: str, timeout: float = 30.0
+) -> None:
+    """Poll until Kibana lists an active execution of *workflow_id*.
+
+    Kibana lists a new execution up to about a second after ``run()`` returns, and
+    accepts a force-delete until then.
+    """
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        body = client.workflows.get_executions(workflow_id=workflow_id).body
+        if any(run["status"] not in TERMINAL_STATUSES for run in body["results"]):
+            return
+        time.sleep(0.2)
+    pytest.fail(f"no active execution of {workflow_id} listed within {timeout} s")
+
+
 @pytest.fixture
 def kibana_client():
     """Create a Kibana client for testing."""
@@ -362,7 +379,10 @@ class TestWorkflowsExecutionIntegration:
         assert response.meta.status == 200
 
     def test_force_delete_refused_while_running(self, kibana_client, workflow):
-        """``force`` makes a deletion permanent; it does not override a running one."""
+        """``force`` makes a deletion permanent; it does not override a running one.
+
+        Without ``force`` the same deletion is accepted while the execution runs.
+        """
         kibana_client.workflows.update(
             id=workflow,
             yaml=f"""name: {workflow}
@@ -373,15 +393,26 @@ steps:
   - name: wait_step
     type: wait
     with:
-      duration: "10s"
+      duration: "15s"
 """,
         )
-        kibana_client.workflows.run(id=workflow, inputs={})
+        run = kibana_client.workflows.run(id=workflow, inputs={}).body
+        execution_id = run["workflowExecutionId"]
+        _wait_until_counted_as_running(kibana_client, workflow)
 
         with pytest.raises(ConflictError, match="running executions"):
             kibana_client.workflows.delete(id=workflow, force=True)
         with pytest.raises(ConflictError, match="running executions"):
             kibana_client.workflows.bulk_delete(ids=[workflow], force=True)
+
+        kibana_client.workflows.delete(id=workflow)
+        # The execution was still running when Kibana accepted the deletion.
+        execution = kibana_client.workflows.get_execution(
+            execution_id=execution_id
+        ).body
+        assert execution["status"] not in TERMINAL_STATUSES
+        with pytest.raises(NotFoundError):
+            kibana_client.workflows.get(id=workflow)
 
     def test_resume_completed_execution_conflicts(self, kibana_client, workflow):
         """Resuming an execution that is not waiting_for_input raises 409."""

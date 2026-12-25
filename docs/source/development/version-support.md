@@ -128,7 +128,9 @@ Step by step:
    matching mechanism. The design rationale for each is in
    `docs/superpowers/specs/2026-08-21-multi-version-support-design.md`.
 5. **Declare** the new set in `SUPPORTED_VERSIONS`, with a `SUPPORT_DECISIONS` row for
-   every line. When a line joins, append it to `TESTED_LINES`.
+   every line. When a line joins, append it to `TESTED_LINES`; `make versions` does not
+   check that, the unit test
+   `test_the_record_holds_every_supported_line_and_every_row_bound` does.
 6. **Run `make versions`** and fix each mirror it names. The CI matrixes need no edit.
 7. **Battle-test both pins** and commit the evidence file under `docs/evidence/`.
 8. **`make dod`** must report GO before the change is claimed done.

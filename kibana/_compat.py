@@ -6,7 +6,7 @@ carries the pure functions that make one client contract hold across that set.
 Two kinds of thing live here, and they are deliberately in the same file:
 
 - **The declared set** (:data:`SUPPORTED_VERSIONS`, :data:`SUPPORT_DECISIONS`,
-  :data:`CAPABILITIES`). Every other statement of the supported versions in this
+  :data:`TESTED_LINES`, :data:`CAPABILITIES`). Every other statement of the supported versions in this
   repository -- the CI matrixes, the release gate, the stack template, the README
   table, the cloud-environment page -- is a *mirror*, checked against this file by
   ``scripts/checks/supported-versions.py`` (``make versions``). Editing a mirror

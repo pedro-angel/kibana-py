@@ -25,8 +25,8 @@ See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for details.
 ### Prerequisites
 
 - Python 3.11 or higher
-- Git 2.41 or later, and bash (the hooks and unit tests run `scripts/independent-review.sh`)
-- `jq` (the unit tests run the CI review check's script, which uses it)
+- Git 2.41 or later, and bash (the pre-commit hooks run `scripts/independent-review.sh` and its tests)
+- `jq` (those hooks need it, and so do the unit tests that run scripts of the CI workflow, which are skipped without it)
 - A running Kibana instance for integration tests (optional but recommended)
 
 ### Finding Issues to Work On
@@ -182,6 +182,8 @@ git push origin feature/your-feature-name
 
 Then create a pull request on GitHub.
 
+Every pull request also needs an independent review by the maintainers' reviewer before it merges. The `Independent review` check stays red until that review is CLEAR for the latest commit, and each new push needs a new review; you don't need to do anything to start it. If the review finds something to change, the maintainer follows up on the pull request with what can be shared.
+
 ## Testing
 
 ### Unit Tests
@@ -269,7 +271,7 @@ class TestActionsClient:
 
 ### Test Coverage
 
-- CI enforces a **≥75% code coverage** floor; aim for **��90%**
+- CI enforces a **90% code coverage** floor
 - Critical paths should have **100% coverage**
 - Run coverage report: `pytest --cov=kibana --cov-report=html`
 - View HTML report: `open htmlcov/index.html`
@@ -678,19 +680,14 @@ Before creating a release tag:
 
 The `main` ruleset requires the `ci` check of the CI workflow (`.github/workflows/ci.yml`), which passes only when every other job in it passed; see [AGENTS.md](AGENTS.md#before-you-merge).
 
-Every pull request also needs an independent review by the maintainers' reviewer before it merges. The `Independent review` check stays red until that review is CLEAR for the latest commit, and each new push needs a new review; you don't need to do anything to start it. If the review finds something to change, the maintainer follows up on the pull request with what can be shared.
-
 Releases are managed by project maintainers. The process is:
 
 1. Update version in `kibana/_version.py`
 2. Update CHANGELOG.md with release notes
-3. Create a git tag: `git tag v0.1.0`
-4. Push tag: `git push upstream v0.1.0`
-5. Build and publish to PyPI:
-   ```bash
-   python -m build
-   twine upload dist/*
-   ```
+3. Merge both to `main` through a pull request
+4. Push an annotated tag, `vX.Y.Z`, on that merge commit
+
+Pushing the tag runs the release workflow, which builds the package and publishes it to PyPI and GitHub; nobody uploads it by hand. See the [release process](docs/source/development/release-process.md) for every step.
 
 ## Getting Help
 

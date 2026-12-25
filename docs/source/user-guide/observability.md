@@ -587,11 +587,11 @@ Each Kibana API request creates a span with the following attributes:
 
 | Attribute | Description | Example |
 |-----------|-------------|---------|
-| `http.method` | HTTP method | `GET`, `POST`, `PUT`, `DELETE` |
-| `http.url` | Full URL with query params | `/api/status?format=json` |
-| `http.status_code` | Response status code | `200`, `404`, `500` |
-| `kibana.api.path` | API endpoint path | `/api/status` |
-| `kibana.api.params` | Query parameters | `{"type": "dashboard"}` |
+| `http.request.method` | HTTP method | `GET`, `POST`, `PUT`, `DELETE` |
+| `url.full` | Path with the query string, without the host | `/api/saved_objects/_find?type=dashboard` |
+| `url.path` | API endpoint path | `/api/saved_objects/_find` |
+| `url.query` | Query parameters, only when the request has any | `{'type': 'dashboard'}` |
+| `http.response.status_code` | Response status code, only when a response arrived | `200`, `404`, `500` |
 
 ## Log Attributes
 

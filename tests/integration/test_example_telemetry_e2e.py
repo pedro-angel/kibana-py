@@ -159,6 +159,8 @@ class TestExampleTelemetryEnabled:
         # Check telemetry output
         assert "Telemetry Configuration" in result.stdout
         assert "Enabled: True" in result.stdout
+        # The script prints an error and still exits 0, so check that it finished.
+        assert "Status and statistics retrieved successfully" in result.stdout
 
     def test_simple_space_with_telemetry(self, examples_dir):
         """Test simple_space.py with telemetry enabled."""
@@ -242,6 +244,8 @@ class TestExampleTelemetryDisabled:
 
         # Check that telemetry is disabled
         assert "Enabled: False" in result.stdout
+        # The script prints an error and still exits 0, so check that it finished.
+        assert "Status and statistics retrieved successfully" in result.stdout
 
     def test_async_example_without_telemetry(self, examples_dir):
         """Test async example with telemetry disabled."""

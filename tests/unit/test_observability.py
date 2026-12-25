@@ -2926,17 +2926,16 @@ class TestLogForwardingSetup:
         autouse fixture makes only *this exact* test's position-1 scheduling
         matter), its `@patch("logging.getLogger")` -- closest to ``def`` --
         started before any of the six `@patch("kibana.observability.*")`
-        decorators above resolved their own targets. One of *those* six is
-        what actually triggers the real, one-time `import
-        kibana.observability` (confirmed via a traceback probe: `unittest.
-        mock`'s own target-resolution call chain, through
-        `kibana/__init__.py`, imports it) -- not the `from kibana.observability
-        import _setup_log_forwarding` line below, which by the time it runs
-        is always a cache hit (confirmed via a `sys.modules` probe at the
-        first line of this function body, both pre- and post-fix). Either
-        way, every OTel/grpc submodule `_imports.py` conditionally pulls in
-        binds its own module-level `logger = logging.getLogger(__name__)`
-        during that one-time import; if it happens while `logging.getLogger`
+        decorators above resolved their own targets. Resolving *those* six is
+        what triggers two one-time imports: `kibana.observability` itself, and
+        then, when a decorator reads the first name that comes from
+        OpenTelemetry (such as `LoggerProvider`), `_sdk.py` with the
+        OpenTelemetry SDK, through the package's `__getattr__`. The `from
+        kibana.observability import _setup_log_forwarding` line below is a
+        cache hit by the time it runs. `kibana.observability` and every
+        OTel/grpc submodule `_sdk.py` conditionally pulls in
+        bind their own module-level `logger = logging.getLogger(__name__)`
+        during those imports; if one happens while `logging.getLogger`
         is mocked, every one of those loggers -- including kibana-py's own
         `kibana.observability` logger -- binds permanently to the mock's
         `Mock()` return value. Python never re-runs a cached module's
@@ -3489,7 +3488,7 @@ def _run_with_blocked_imports(
 
         # `kibana/__init__.py` attaches a NullHandler to the "kibana" logger,
         # so logging's lastResort fallback never fires and anything the
-        # import-time guards report would be invisible here. Configure the
+        # import guards report would be invisible here. Configure the
         # root handler *before* importing kibana so the probe can see what a
         # user with default logging would see. WARNING level on purpose: the
         # "package is simply not installed" path is debug and must stay quiet.
@@ -3534,10 +3533,13 @@ class TestImportGuardMatrix:
     degradation in ``kibana/observability/_sdk.py`` (issues #68, #70).
 
     Each case blocks a real OTEL distribution's import path via a meta path
-    finder, then asserts that ``import kibana`` still succeeds and that every
-    exporter/availability name lands in the state the rest of the package
-    expects: never left unbound for ``_exporters.py`` to fail importing (#68),
-    and never wrongly clobbered by an unrelated except-branch (#70).
+    finder, then asserts that ``import kibana`` and the first read of an
+    OpenTelemetry name both succeed, and that every exporter/availability name
+    lands in the state the rest of the package expects: never left unbound for
+    ``_exporters.py`` to fail importing when it creates an exporter (#68), and
+    never wrongly clobbered by an unrelated except-branch (#70). The guards run
+    on that first read, which in ``PROBE`` is its first ``getattr``, not on
+    ``import kibana``.
     """
 
     PROBE = textwrap.dedent("""
@@ -3558,8 +3560,8 @@ class TestImportGuardMatrix:
         print("OTEL_LOGS_AVAILABLE=" + flag("OTEL_LOGS_AVAILABLE"))
         # ConsoleLogRecordExporter belongs to the logs try/except and must be *bound*
         # (to None) by the except-branch too -- an unbound name is the same
-        # crash-on-import class as #68/#70, just one import away
-        # (_logging.py imports it inside _setup_log_forwarding).
+        # defect class as #68/#70: _logging.py imports it inside
+        # _setup_log_forwarding, which would fail there.
         print("ConsoleLogRecordExporter_present=" + repr(hasattr(m, "ConsoleLogRecordExporter")))
         print(
             "ConsoleLogRecordExporter_bound="
@@ -3792,6 +3794,30 @@ class TestImportGuardMatrix:
         )
         assert error in result.stderr
 
+    def test_corrupted_install_is_reported_on_first_use_not_on_import(self):
+        """``import kibana`` alone says nothing about a corrupted install.
+
+        ``PROBE`` imports kibana and reads the names in one go, so the cases above
+        cannot tell which of the two printed the warning. This one marks the
+        moment between them on stderr.
+        """
+        probe = """
+            import kibana
+            import kibana.observability as obs
+
+            obs.configure_opentelemetry(enabled=False)
+            print("--- first use ---", file=sys.stderr, flush=True)
+            assert obs.OTEL_AVAILABLE is False
+            """
+        result = _run_with_blocked_imports(("opentelemetry",), probe, error="TypeError")
+
+        assert result.returncode == 0, result.stderr
+        on_import, marker, on_first_use = result.stderr.partition("--- first use ---\n")
+        assert marker, result.stderr
+        assert on_import == ""
+        assert "is installed but failed to import" in on_first_use
+        assert "RuntimeWarning" in on_first_use
+
     def test_corrupted_install_survives_warnings_as_errors(self):
         """Reporting a broken install must not become a second way to break.
 
@@ -3999,23 +4025,41 @@ class TestOpenTelemetryIsLoadedOnFirstUse:
             assert loaded() == [], loaded()[:5]
             """)
 
-    def test_a_disabled_client_request_loads_nothing(self):
-        self._run("""
-            from unittest.mock import MagicMock
+    @pytest.mark.parametrize(
+        ("transport_class", "request_line"),
+        [
+            pytest.param(
+                "MagicMock",
+                "kibana.Kibana(_transport=transport).status.get_status()",
+                id="sync",
+            ),
+            pytest.param(
+                "AsyncMock",
+                "asyncio.run(kibana.AsyncKibana(_transport=transport).status.get_status())",
+                id="async",
+            ),
+        ],
+    )
+    def test_a_disabled_client_request_loads_nothing(
+        self, transport_class, request_line
+    ):
+        self._run(f"""
+            import asyncio
+            from unittest.mock import AsyncMock, MagicMock
             from elastic_transport import ApiResponseMeta, HttpHeaders, NodeConfig
 
-            transport = MagicMock()
+            transport = {transport_class}()
             transport.perform_request.return_value = MagicMock(
                 meta=ApiResponseMeta(
                     status=200,
                     http_version="1.1",
-                    headers=HttpHeaders({"content-type": "application/json"}),
+                    headers=HttpHeaders({{"content-type": "application/json"}}),
                     duration=0.0,
                     node=NodeConfig("http", "localhost", 5601),
                 ),
-                body={},
+                body={{}},
             )
-            kibana.Kibana(_transport=transport).status.get_status()
+            {request_line}
             assert transport.perform_request.called
             assert loaded() == [], loaded()[:5]
             """)

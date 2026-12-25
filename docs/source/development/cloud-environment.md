@@ -312,7 +312,7 @@ you ask for.
 
 ```bash
 ./scripts/ci-stack-up.sh                      # the version pinned in .env.example
-ES_LOCAL_VERSION=9.5.1 ./scripts/ci-stack-up.sh   # any other cached version
+ES_LOCAL_VERSION=<version> ./scripts/ci-stack-up.sh   # another version from KIBANA_PY_STACK_VERSIONS
 ```
 
 This is the same script the `integration-probe` workflow and the release integration gate call,
@@ -411,12 +411,13 @@ its response envelope in 9.5" — a measured difference rather than a reading of
 Run this in the first session of a new environment, and again whenever the setup script or the
 allowed-domain list changes — both rebuild the cache. Each step produces an observation, not an
 assurance, and the run is captured as an evidence file under `docs/evidence/` like any other
-live validation in this repository.
+live validation in this repository. `<version>` is one of the pins in
+`KIBANA_PY_STACK_VERSIONS`.
 
 1. `cat /var/log/kibana-py-cloud-setup.log` — the setup script's own transcript, carried in the
    snapshot: which images it cached, what the deadline clipped, and how long it took. This is the
    only place the budget claim can be checked; the script's stdout is gone by session time.
-2. `docker pull docker.elastic.co/apm/apm-server:9.5.1` — the authoritative registry probe, and
+2. `docker pull docker.elastic.co/apm/apm-server:<version>` — the authoritative registry probe, and
    the smallest image at about 80 MB. Nothing weaker will do: a `curl` against
    `https://docker.elastic.co/v2/` returns a healthy `401` even when pulls are impossible,
    because the failure happens one host later at the token service. Only a real pull exercises
@@ -428,7 +429,7 @@ live validation in this repository.
 4. `curl -sS -o /dev/null -w '%{http_code}\n' https://example.com` — expected to **fail**. A
    success means the environment is on Full network access, not the Custom list, and the
    allowlist proved nothing.
-5. `ES_LOCAL_VERSION=9.5.1 ./scripts/ci-stack-up.sh` — exits zero, reports `kibana=available`.
+5. `ES_LOCAL_VERSION=<version> ./scripts/ci-stack-up.sh` — exits zero, reports `kibana=available`.
 6. `curl -s localhost:5601/api/status | jq -r '.status.overall.level'` — prints `available`.
 7. `free -h && df -h /` — headroom under a running stack, against the ~15 GiB RAM and ~21 GiB
    writable-disk figures above. Sample it while the suite runs; idle numbers prove nothing.

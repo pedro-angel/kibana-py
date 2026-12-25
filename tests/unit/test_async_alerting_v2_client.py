@@ -162,7 +162,8 @@ CASES = [
             "time_field": "v",
         },
         None,
-        {"id": "id 1/x"},
+        # An update without a field is deprecated, so the smallest call names one.
+        {"id": "id 1/x", "metadata": {"k": "v"}},
         "alerting_v2",
     ),
     (
@@ -440,7 +441,7 @@ CASES = [
             "throttle": {"k": "v"},
         },
         None,
-        {"id": "id 1/x"},
+        {"id": "id 1/x", "name": "v"},
         "alerting_v2",
     ),
     (

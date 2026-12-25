@@ -475,7 +475,7 @@ def test_space_validation_performance(kibana_client, benchmark):
 
 Tests run automatically on:
 - Pushes to `main`
-- Pull requests (opened, synchronize, reopened)
+- Pull requests (opened, synchronize, reopened, ready_for_review)
 
 ### CI Configuration
 
@@ -494,6 +494,10 @@ version it runs one `Unit/Lint/Type Python <version>` job that:
    ignores in `scripts/checks/pip-audit-ignore.toml`;
 5. scans with `bandit -r kibana/ -ll -q`;
 6. runs `pytest tests/unit/` with a coverage floor of 90%.
+
+On a pull request, the `Independent review` job passes only when the maintainers' reviewer has
+cleared the latest commit, or when that commit only merges `main` into a cleared one. Until
+then it is red, and so is `ci`; see {doc}`contributing`.
 
 A fan-in job named `Unit/Lint/Type` passes only when every version passed, and the `ci` job
 passes only when every job of the workflow passed. The `main` ruleset requires `ci` alone, so
