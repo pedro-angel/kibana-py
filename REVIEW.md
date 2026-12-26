@@ -85,6 +85,7 @@ review that names such a rule in a finding with another mark.
   cover several changes, if its words say each of them. A change that the entry only implies is
   not covered. This holds for what someone meets who uses the package, or a `make` target, as
   the docs describe; a rarer effect, such as a race between threads, needs no words of its own.
+  For a script that is run directly, and for the release steps, a general entry is enough.
   The gate's `changelog_entry` criterion does not cover this: it checks only that `CHANGELOG.md`
   has an *Unreleased* or version heading. A breach is 🔴.
 - **Secrets and supply chain.** No credentials, hostnames or internal names in the diff. GitHub
