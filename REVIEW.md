@@ -117,6 +117,13 @@ review that names such a rule in a finding with another mark.
 - **Workflows.** A change to `.github/workflows/` keeps the required check name stable (the
   `main` ruleset requires `ci` by name), keeps `cancel-in-progress` off on `main`, and gives jobs
   the narrowest `permissions`. A breach is 🔴.
+- **Shared review script.** `scripts/independent-review.sh` and
+  `scripts/test_independent_review.py` are a shared version that is corrected outside this
+  repository. When the description says that both files are that version, unchanged, a fault in
+  either of them breaks this rule and no other, and is 🟡, with three exceptions, which break the
+  rule above that fits: it can let a change pass that must not, it is a security weakness or
+  reveals something private, or it keeps the review from working in this repository. The
+  description is taken at its word here; the files are compared before the merge.
 
 ## Skip
 
