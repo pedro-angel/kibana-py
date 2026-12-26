@@ -413,48 +413,58 @@ def _shutdown_replaced_log_providers(handlers: list[logging.Handler]) -> None:
 
 
 def get_log_forwarding_status() -> dict[str, Any]:
-    """Get the current status of log forwarding configuration."""
+    """Get the current status of log forwarding configuration.
+
+    While log forwarding is active, ``configuration`` holds the settings in
+    effect, whether they came from arguments or from the environment. Otherwise
+    its level and loggers are those the environment asks for.
+    """
     import kibana.observability as _obs
 
-    status: dict[str, Any] = {
+    # The root logger is not in `loggerDict`; `logs_loggers=[""]` attaches to it.
+    # The names are a snapshot, because any thread can add one meanwhile.
+    loggers = [logging.getLogger()]
+    loggers += [logging.getLogger(n) for n in list(logging.Logger.manager.loggerDict)]
+    active_loggers = [
+        {
+            "name": logger_obj.name,
+            "level": logging.getLevelName(handler.level),
+            "effective_level": logging.getLevelName(logger_obj.getEffectiveLevel()),
+        }
+        for handler in _created_log_handlers
+        for logger_obj in loggers
+        if handler in logger_obj.handlers
+    ]
+
+    if active_loggers:
+        logs_enabled = "true"
+        logs_level = active_loggers[0]["level"]  # one level for all handlers
+        logs_loggers = ",".join(entry["name"] for entry in active_loggers)
+    else:
+        logs_enabled = os.getenv("KIBANA_OTEL_LOGS_ENABLED", "false")
+        if _obs.KibanaInstrumentor.get_instance().is_enabled():
+            # Configured, and no handler was attached: nothing is forwarded.
+            logs_enabled = "false"
+        logs_level = os.getenv("KIBANA_OTEL_LOGS_LEVEL", "WARNING")
+        logs_loggers = os.getenv("KIBANA_OTEL_LOGS_LOGGERS", "kibana")
+
+    return {
         "logs_available": _obs.OTEL_LOGS_AVAILABLE,
         "grpc_exporter_available": _obs.GRPC_LOG_EXPORTER_AVAILABLE,
         "http_exporter_available": _obs.HTTP_LOG_EXPORTER_AVAILABLE,
         "handlers_configured": len(_created_log_handlers),
-        "active_loggers": [],
-        "configuration": {},
+        "active_loggers": active_loggers,
+        "configuration": {
+            "logs_enabled": logs_enabled,
+            "logs_level": logs_level,
+            "logs_loggers": logs_loggers,
+            # Always the traces' endpoint and protocol:
+            # OTEL_EXPORTER_OTLP_LOGS_ENDPOINT and OTEL_EXPORTER_OTLP_LOGS_PROTOCOL
+            # have no effect, so they are not read.
+            "logs_endpoint": "derived from traces",
+            "logs_protocol": "derived from traces",
+        },
     }
-
-    instrumentor = _obs.KibanaInstrumentor.get_instance()
-    logs_enabled_actual = (
-        "true" if instrumentor.is_enabled() and _created_log_handlers else "false"
-    )
-
-    status["configuration"] = {
-        "logs_enabled": os.getenv("KIBANA_OTEL_LOGS_ENABLED", logs_enabled_actual),
-        "logs_level": os.getenv("KIBANA_OTEL_LOGS_LEVEL", "WARNING"),
-        "logs_loggers": os.getenv("KIBANA_OTEL_LOGS_LOGGERS", "kibana"),
-        # Always the traces' endpoint and protocol: OTEL_EXPORTER_OTLP_LOGS_ENDPOINT
-        # and OTEL_EXPORTER_OTLP_LOGS_PROTOCOL have no effect, so they are not read.
-        "logs_endpoint": "derived from traces",
-        "logs_protocol": "derived from traces",
-    }
-
-    for handler in _created_log_handlers:
-        for logger_name in logging.Logger.manager.loggerDict:
-            logger_obj = logging.getLogger(logger_name)
-            if handler in logger_obj.handlers:
-                status["active_loggers"].append(
-                    {
-                        "name": logger_name,
-                        "level": logging.getLevelName(handler.level),
-                        "effective_level": logging.getLevelName(
-                            logger_obj.getEffectiveLevel()
-                        ),
-                    }
-                )
-
-    return status
 
 
 def validate_log_forwarding_configuration(

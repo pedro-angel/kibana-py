@@ -291,6 +291,9 @@ finally:
 Enable log forwarding with environment variables:
 
 ```bash
+# Telemetry must be on: without it, no logs are forwarded either
+export KIBANA_OTEL_ENABLED=true
+
 # Enable log forwarding
 export KIBANA_OTEL_LOGS_ENABLED=true
 
@@ -339,12 +342,14 @@ Control which log levels are forwarded to reduce noise and costs:
 ```python
 # Only forward ERROR and CRITICAL logs
 configure_opentelemetry(
+    enabled=True,
     logs_enabled=True,
     logs_level="ERROR"
 )
 
 # Forward all logs including DEBUG (not recommended for production)
 configure_opentelemetry(
+    enabled=True,
     logs_enabled=True,
     logs_level="DEBUG"
 )
@@ -362,12 +367,14 @@ Specify which loggers should forward logs to APM:
 ```python
 # Forward logs from specific modules
 configure_opentelemetry(
+    enabled=True,
     logs_enabled=True,
     logs_loggers=["kibana", "my-app", "my-module"]
 )
 
 # Forward logs from all loggers (not recommended)
 configure_opentelemetry(
+    enabled=True,
     logs_enabled=True,
     logs_loggers=[""]  # Empty string matches all loggers
 )
@@ -574,6 +581,7 @@ Output example:
    ```python
    # Reduce log volume
    configure_opentelemetry(
+       enabled=True,
        logs_enabled=True,
        logs_level="ERROR"  # Only errors and critical
    )
@@ -592,6 +600,7 @@ logging.getLogger("kibana.observability").setLevel(logging.DEBUG)
 
 # This will show detailed log forwarding information
 configure_opentelemetry(
+    enabled=True,
     logs_enabled=True,
     console_export=True  # Also see logs in console
 )

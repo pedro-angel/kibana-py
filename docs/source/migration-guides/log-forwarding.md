@@ -76,13 +76,16 @@ configure_opentelemetry(
 
 **Result**: Both traces and logs forwarded to APM with correlation.
 
-### Scenario 3: Log Forwarding Only (No Traces)
+### Scenario 3: Log Forwarding Without Exporting Traces
 
-**New configuration.** Enable logs without traces:
+**New configuration.** Log forwarding is part of the telemetry that `enabled` (or
+`KIBANA_OTEL_ENABLED`) turns on: with `enabled=False`, `configure_opentelemetry()` sets up
+nothing, whatever `logs_enabled` says. To forward logs without traces, turn both on and set
+OpenTelemetry's own sampler to drop every trace:
 
 ```bash
-# Disable traces, enable logs
-KIBANA_OTEL_ENABLED=false
+KIBANA_OTEL_ENABLED=true
+OTEL_TRACES_SAMPLER=always_off   # Drop every trace
 KIBANA_OTEL_LOGS_ENABLED=true
 KIBANA_OTEL_LOGS_LEVEL=ERROR
 KIBANA_OTEL_LOGS_LOGGERS=my-app
@@ -92,8 +95,9 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8200
 ```python
 from kibana import configure_opentelemetry
 
+# With OTEL_TRACES_SAMPLER=always_off in the environment
 configure_opentelemetry(
-    enabled=False,           # No traces
+    enabled=True,            # Required for log forwarding too
     logs_enabled=True,       # Enable log forwarding
     logs_level="ERROR",      # Only errors
     logs_loggers=["my-app"]
@@ -540,6 +544,7 @@ logging.getLogger("kibana.observability").setLevel(logging.DEBUG)
 from kibana import configure_opentelemetry
 
 configure_opentelemetry(
+    enabled=True,
     logs_enabled=True,
     console_export=True  # See logs in console too
 )
