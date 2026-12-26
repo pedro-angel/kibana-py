@@ -31,6 +31,9 @@ A finding names the file and line, says what goes wrong and when, and, where it 
 proposes the fix. "Consider", "might" or "could be cleaner" without a concrete failure is a 🟡 at
 most. If nothing survives verification, say so plainly: an empty review is a valid result.
 
+When what the change does is established but it is unclear whether a 🔴 rule covers it, the
+finding is 🔴 and says what is unclear, for example which reading of the rule makes it apply.
+
 ## Check in every PR
 
 - **Public API.** Anything exported from `kibana/__init__.py` or reachable from `Kibana` /
@@ -63,7 +66,13 @@ most. If nothing survives verification, say so plainly: an empty review is a val
   A change to one without the others is 🔴.
 - **Docs and changelog.** User-visible changes update the docs under `docs/source/` and get a
   `CHANGELOG.md` entry mirrored in `docs/source/changelog.md`, following the Changelog Policy in
-  `CONTRIBUTING.md`. A missing entry the policy requires is 🔴.
+  `CONTRIBUTING.md`. A missing entry the policy requires is 🔴. An entry in the section of an
+  earlier release does not count. The report has a `Changelog` part that names, for each change
+  in behaviour that a caller of the package, a contributor or a releaser can observe, the line
+  of its entry under *Unreleased* (in a release PR, the section of the version it releases) or
+  the policy clause that exempts it; a change with neither is a 🔴 finding. The gate's
+  `changelog_entry` criterion does not cover this: it checks only that `CHANGELOG.md` has an
+  *Unreleased* or version heading.
 - **Secrets and supply chain.** No credentials, hostnames or internal names in the diff. GitHub
   Actions stay pinned to a full commit SHA. New dependencies are justified and bounded.
 - **Secrets and pull-request code.** A job that holds a secret and runs code from the pull
