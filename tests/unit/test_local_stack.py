@@ -63,8 +63,21 @@ def test_start_warns_when_env_holds_another_version(start):
         )
 
 
-@pytest.mark.parametrize("env_version", ["9.6.0", None])
+@pytest.mark.parametrize("env_version", ["9.6.0", '"9.6.0"', "'9.6.0'", None])
 def test_start_does_not_warn_on_the_pinned_version(start, env_version):
     result = start(env_version)
+    assert "APM server started" in result.stdout
+    assert WARNING not in result.stderr
+
+
+def test_start_names_a_quoted_version_without_its_quotes(start):
+    result = start('"9.5.9"')
+    assert f"{WARNING} 9.5.9; this checkout pins 9.6.0." in result.stderr
+
+
+def test_start_goes_on_without_the_template(start, tmp_path):
+    stack = tmp_path / "elastic-start-local"
+    (stack / ".env.example").rename(stack / ".env")
+    result = start(None)
     assert "APM server started" in result.stdout
     assert WARNING not in result.stderr

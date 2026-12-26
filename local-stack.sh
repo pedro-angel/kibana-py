@@ -114,12 +114,18 @@ seed_env() {
   fi
 }
 
+# The version an env file sets, without the quotes a shell and Compose also drop.
+version_in() {
+  sed -n "/^ES_LOCAL_VERSION=/{s///;s/[\"']//g;p;}" "$1"
+}
+
 # Say when .env names another version than the template: .env is written once and kept,
 # also by 'destroy', so it can hold an older version than the one this checkout pins.
-# It may be deliberate, so this only warns.
+# It may be deliberate, so this only warns, and a start goes on without the template.
 warn_version() {
-  env_version=$(sed -n 's/^ES_LOCAL_VERSION=//p' ./.env)
-  pinned_version=$(sed -n 's/^ES_LOCAL_VERSION=//p' ./.env.example)
+  [ -r ./.env.example ] || return 0
+  env_version=$(version_in ./.env)
+  pinned_version=$(version_in ./.env.example)
   if [ "$env_version" != "$pinned_version" ]; then
     echo "WARNING: elastic-start-local/.env sets the stack to ${env_version:-no version};" \
       "this checkout pins ${pinned_version}." >&2

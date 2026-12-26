@@ -3261,6 +3261,22 @@ class TestLogForwardingStatus:
         assert config["logs_level"] == "ERROR"
         assert config["logs_loggers"] == "kibana,test"
 
+    def test_status_does_not_report_logs_variables_that_have_no_effect(self):
+        """Logs use the endpoint and protocol of the traces, whatever these say."""
+        from kibana.observability import get_log_forwarding_status
+
+        with patch.dict(
+            "os.environ",
+            {
+                "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT": "http://logs.example:4318",
+                "OTEL_EXPORTER_OTLP_LOGS_PROTOCOL": "http/protobuf",
+            },
+        ):
+            config = get_log_forwarding_status()["configuration"]
+
+        assert config["logs_endpoint"] == "derived from traces"
+        assert config["logs_protocol"] == "derived from traces"
+
     def test_validate_log_forwarding_configuration_valid(self):
         """Test validate_log_forwarding_configuration with valid config."""
         from kibana.observability import validate_log_forwarding_configuration

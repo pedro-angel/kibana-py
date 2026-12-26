@@ -23,7 +23,7 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 - **Without `jq`, the unit tests that need it are skipped instead of failing.** These are the tests in `tests/unit/test_ci_workflow.py` that run the scripts of `ci.yml`. `make test` therefore passes on a machine without `jq` and lists the skips, and `make dod` counts them as a missing capability (`capability:jq`), never as a pass. `make check` and `make dod` still fail there, because the hook that tests `scripts/independent-review.sh` needs `jq` too. On GitHub Actions these tests fail without `jq`.
 
-- **`make stack-start` warns when the local stack is not on the pinned version.** `elastic-start-local/.env` is written once and kept, also by `make stack-destroy`, so after a version bump the stack stayed on the version it was created with. The start now names both versions, before the containers start and at the end, and says how to change. It does not change `.env`.
+- **`make stack-start` warns when the local stack is not on the pinned version.** `elastic-start-local/.env` is written once and kept, also by `make stack-destroy`, so after a version bump the stack stayed on the version it was created with. The start now names both versions, before the containers start and at the end, and says how to change. It does not change `.env`. Quotes around the version make no difference, and without `.env.example` the start goes on with no warning.
 
 ### Deprecated
 
@@ -44,6 +44,8 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 - **The examples send telemetry when `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` or `OTEL_EXPORTER_OTLP_LOGS_PROTOCOL` is set.** They passed both to `configure_opentelemetry()`, which has no such parameters, so the call failed and telemetry stayed off. The examples now leave the two variables out, and logs use the endpoint and protocol of the traces.
 
 - **The observability guide gives the defaults of `configure_opentelemetry()`.** Its table listed those of the examples: the service name is `kibana-py`, the endpoint `http://localhost:4317` (`4318` for `http/protobuf`) and the forwarded logger `kibana`. The guide and the log forwarding migration guide also no longer list `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_LOGS_EXPORTER`, `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` and `OTEL_EXPORTER_OTLP_LOGS_PROTOCOL` as settings, because the library does not use them, and say that only the examples read `.env` files and that their telemetry is off until `KIBANA_OTEL_ENABLED=true`. `.env.otel.example` no longer sets variables that have no effect.
+
+- **`get_log_forwarding_status()` no longer reports log settings that have no effect.** Its `logs_endpoint` and `logs_protocol` showed the values of `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` and `OTEL_EXPORTER_OTLP_LOGS_PROTOCOL`, which the library does not use: logs go to the endpoint of the traces, with their protocol. Both now always say `derived from traces`.
 
 - **`examples/spaces_management.py` works with a blank `ES_LOCAL_API_KEY`.** It sent the empty key instead of the user name and password, and got a 401. It now creates its client like the other examples.
 
