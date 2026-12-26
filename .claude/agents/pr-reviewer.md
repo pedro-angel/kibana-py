@@ -112,8 +112,12 @@ Verdict: BLOCKING (n 🔴) | CLEAR
 List 🔴 first. With no findings, write `Findings: none` and `Verdict: CLEAR`. The line above the
 findings is exactly `Findings`, and only findings stand between it and `Review-rule changes:`,
 each on one line that starts with its marker. A remark that is not a finding goes under
-`Checked:`. Write a rule's name in brackets only in its own finding. A script reads this form,
-and the review runs again when it differs.
+`Checked:`. Start no other line of the report with the word "Finding" or "Findings", also not
+after a dash, a number or another sign: a script takes it for a second heading, and the review
+runs again. Two exceptions: a line that is only the name of a changed file, and, under
+`Review-rule changes:`, a bullet that starts with "Findings" and goes on as a sentence. Write a
+rule's name in brackets only in its own finding. A script reads this form, and the review runs
+again when it differs.
 
 Under `Changelog:` write `none` only when step 5 finds no such change. A change with neither an
 entry nor a clause that exempts it is also a 🔴 finding under `Findings`; the line here does not

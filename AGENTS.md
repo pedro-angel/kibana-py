@@ -167,7 +167,10 @@ its own work. The project's main chat starts it. No Claude token is stored in Gi
   `Read in full:` list is not exactly the changed files; when it has no `Review-rule changes:`
   section; when its findings are not in the form that the reviewer agent file gives, each with a
   rule of `REVIEW.md` or `[none]` (it needs one line `Findings: none`, or one line `Findings` with
-  only findings under it), or another line names a rule that blocks as `[<Name>]`; when the
+  only findings under it, and no other line that starts with the word "Finding" or "Findings",
+  except one that is only the name of a changed file, or a bullet under `Review-rule changes:` that
+  starts with "Findings" and goes on as a sentence), or another line names a rule that blocks as
+  `[<Name>]`; when the
   reviewer did not read everything; or when its log names another model than `REVIEWER_MODEL`,
   because Claude Code can move a request to another one by itself, and then there is no resume
   either: run the reviewer again, and post nothing. Otherwise CLEAR.
