@@ -181,8 +181,14 @@ run_stack_suite() {
 # Only a run that can record a GO, below, removes the one of an earlier run.
 changes=
 if [ "$cfg" = dod.config ]; then
-  changes=$(git status --porcelain --untracked-files=normal) || exit 2
-  [ -n "$changes" ] || scripts/independent-review.sh drop-go "$dod_head" || exit 2
+  changes=$(git status --porcelain --untracked-files=normal) || {
+    echo "FAIL: cannot read the state of the working tree (git status); no check ran"
+    exit 2
+  }
+  [ -n "$changes" ] || scripts/independent-review.sh drop-go "$dod_head" || {
+    echo "FAIL: cannot remove the record of an earlier run on $dod_head; no check ran"
+    exit 2
+  }
 fi
 
 echo "Definition-of-Done gate ($cfg) at $dod_head"
@@ -248,8 +254,9 @@ fi
 if req benchmark_green;        then run_stack_suite benchmark_green   yes make test-benchmark; fi
 if req integration_green;      then run_stack_suite integration_green yes make test-integration; fi
 
-# Exit codes: 0 GO, 1 NO-GO, 2 usage/config error, 3 BLOCKED. NO-GO outranks BLOCKED:
-# a real failure is reported as one whatever else could not run.
+# Exit codes: 0 GO, 1 NO-GO, 3 BLOCKED, and 2 when no check ran: a usage or config error, git
+# cannot read HEAD or the working tree, or the record of an earlier run cannot be removed.
+# NO-GO outranks BLOCKED: a real failure is reported as one whatever else could not run.
 if [ "$nogo" -ne 0 ]; then
   echo "VERDICT: NO-GO (fix the criteria above, or mark them n/a in $cfg as a visible decision)"
   exit 1

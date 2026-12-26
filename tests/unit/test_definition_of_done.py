@@ -234,6 +234,9 @@ def test_a_run_starts_only_once_the_earlier_go_is_removed(gate):
     # Before the first check, so a run that fails or is killed leaves no earlier GO.
     done, make, review = gate(record_fails=["drop-go"])
     assert done.returncode == 2
+    assert f"FAIL: cannot remove the record of an earlier run on {gate.head}" in (
+        done.stdout
+    )
     assert "VERDICT" not in done.stdout
     assert make == []
     assert review == [f"drop-go {gate.head}"]
@@ -254,5 +257,6 @@ def test_a_run_that_cannot_read_the_state_of_the_tree_does_not_start(gate):
     (gate.repo / ".git" / "index").write_bytes(b"not an index")
     done, make, review = gate()
     assert done.returncode == 2
+    assert "FAIL: cannot read the state of the working tree" in done.stdout
     assert make == []
     assert review == []

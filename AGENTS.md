@@ -164,17 +164,18 @@ its own work. The project's main chat starts it. No Claude token is stored in Gi
 - **Verdict.** BLOCKING when the report has a 🔴 finding, a finding graded too low, or no single
   `Verdict: CLEAR` line. A finding is graded too low when it names a rule of `main`'s `REVIEW.md`
   that ends with "A breach is 🔴." and is not 🔴.
-  INCOMPLETE when the report says so or has no verdict, and nothing in it blocks; when its
-  `Read in full:` list is not exactly the changed files; when it has no `Review-rule changes:`
-  section; when its findings are not in the form that the reviewer agent file gives, each with a
-  rule of `REVIEW.md` or `[none]` (it needs one line `Findings: none`, or one line `Findings` with
-  only findings under it, and no other line that starts with the word "Finding" or "Findings",
-  except one that is only the name of a changed file, or a bullet under `Review-rule changes:` that
-  starts with "Findings" and goes on as a sentence), or another line names a rule that blocks as
-  `[<Name>]`; when the
-  reviewer did not read everything; or when its log names another model than `REVIEWER_MODEL`,
-  because Claude Code can move a request to another one by itself, and then there is no resume
-  either: run the reviewer again, and post nothing. Otherwise CLEAR.
+  INCOMPLETE instead when only that line is missing: the report has no 🔴 anywhere and no other
+  line about the verdict, and it says `Verdict: INCOMPLETE`, or has no verdict line and does not
+  call itself blocking. INCOMPLETE also when its `Read in full:` list is not exactly the changed
+  files; when it has no `Review-rule changes:` section; when its findings are not in the form
+  that the reviewer agent file gives, each with a rule of `REVIEW.md` or `[none]` (it needs one
+  line `Findings: none`, or one line `Findings` with only findings under it, and no other line
+  that starts with the word "Finding" or "Findings", except one that is only the name of a
+  changed file, or a bullet under `Review-rule changes:` that starts with "Findings" and goes on
+  as a sentence), or another line names a rule that blocks as `[<Name>]`; when the reviewer did
+  not read everything; or when its log names another model than `REVIEWER_MODEL`, because Claude
+  Code can move a request to another one by itself, and then there is no resume either: run the
+  reviewer again, and post nothing. Otherwise CLEAR.
   The script checks a grade against the rule that the finding names; the review thread checks that
   it names the right one. So before `post`, the review thread reads the whole report, and every
   finding that says `[none]` in every round of `record.md`, and uses `block` (below) when one
