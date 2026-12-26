@@ -388,9 +388,10 @@ def configure_example_telemetry(
 
         # Prepare log forwarding parameters. Logs go to the trace endpoint, with the
         # trace protocol: configure_opentelemetry() has no separate setting for them.
-        logs_config = {}
+        # logs_enabled is always passed: without it, configure_opentelemetry() would
+        # read KIBANA_OTEL_LOGS_ENABLED and ignore an override made here.
+        logs_config = {"logs_enabled": config["logs_enabled"]}
         if config["logs_enabled"]:
-            logs_config["logs_enabled"] = True
             logs_config["logs_level"] = config["logs_level"]
             logs_config["logs_loggers"] = config["logs_loggers"]
 

@@ -77,6 +77,7 @@ def clean_observability():
     if handlers:
         _cleanup_log_handlers(handlers)
         _logging_mod._created_log_handlers = []
+    _logging_mod._applied_log_settings = None
 
     yield
 
@@ -86,6 +87,7 @@ def clean_observability():
     if handlers:
         _cleanup_log_handlers(handlers)
         _logging_mod._created_log_handlers = []
+    _logging_mod._applied_log_settings = None
 
 
 @pytest.fixture(scope="function")

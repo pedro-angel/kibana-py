@@ -439,14 +439,14 @@ client = Kibana(hosts=["http://localhost:5601"])
 
 # The request and the log share the trace of this span
 with span_context("list-connectors"):
-    response = client.actions.get_all()
+    response = client.connectors.get_all()
     logger.info("Retrieved %d connectors", len(response.body))
 
 client.close()
 ```
 
 In APM, you'll see:
-- A trace with the `list-connectors` span and, under it, the span of `client.actions.get_all()`
+- A trace with the `list-connectors` span and, under it, the span of `client.connectors.get_all()`
 - The log message, with the `trace_id` and `span_id` of the `list-connectors` span
 - Ability to navigate between traces and logs
 

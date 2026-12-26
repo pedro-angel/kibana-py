@@ -364,8 +364,8 @@ configure_opentelemetry(
 
    # The request and the log share the trace of this span
    with span_context("list-connectors"):
-       response = client.actions.get_all()
-       logger.warning(f"Retrieved {len(response.body)} connectors")
+       response = client.connectors.get_all()
+       logger.warning(f"Retrieved {len(response.body)} connectors")  # Not forwarded if the level is ERROR
    ```
 
 ## Testing Your Migration
@@ -408,11 +408,11 @@ from examples.utils import configure_example_telemetry, print_telemetry_info
 # Enable log forwarding
 os.environ['KIBANA_OTEL_ENABLED'] = 'true'
 os.environ['KIBANA_OTEL_LOGS_ENABLED'] = 'true'
+os.environ['KIBANA_OTEL_LOGS_LOGGERS'] = 'kibana'
 traces_enabled, logs_enabled = configure_example_telemetry()
 print_telemetry_info()
 
 if logs_enabled:
-    # The examples forward the "kibana" loggers by default
     logger = logging.getLogger("kibana.test-app")
     logger.error("Test error message", extra={"test_id": "migration-test"})
     print("✅ Log forwarding test completed - check APM for logs")
@@ -432,10 +432,11 @@ import os
 from examples.utils import configure_example_telemetry
 
 os.environ['KIBANA_OTEL_ENABLED'] = 'true'
+os.environ['KIBANA_OTEL_LOGS_LOGGERS'] = 'kibana'
+os.environ['KIBANA_OTEL_LOGS_LEVEL'] = 'WARNING'
 
 def performance_test(logs_enabled=False):
     configure_example_telemetry(logs_enabled=logs_enabled)
-    # The examples forward the "kibana" loggers by default
     logger = logging.getLogger("kibana.perf-test")
 
     start_time = time.time()

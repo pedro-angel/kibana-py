@@ -404,8 +404,8 @@ The examples that support telemetry display its status at startup. Look for this
 
    # The request and the log share the trace of this span
    with span_context("list-connectors"):
-       response = client.actions.get_all()
-       logger.warning(f"Retrieved {len(response.body)} connectors")
+       response = client.connectors.get_all()
+       logger.warning(f"Retrieved {len(response.body)} connectors")  # Not forwarded if the level is ERROR
 
    client.close()
    ```
@@ -514,6 +514,7 @@ from examples.utils import configure_example_telemetry, print_telemetry_info
 
 os.environ['KIBANA_OTEL_ENABLED'] = 'true'
 os.environ['KIBANA_OTEL_LOGS_ENABLED'] = 'true'
+os.environ['KIBANA_OTEL_LOGS_LOGGERS'] = 'kibana'
 
 def test_log_forwarding():
     print("🧪 Testing Log Forwarding")
@@ -528,7 +529,6 @@ def test_log_forwarding():
         return False
 
     # Create test logger
-    # The examples forward the "kibana" loggers by default
     logger = logging.getLogger("kibana.test-app")
 
     # Test different log levels
@@ -622,6 +622,8 @@ from examples.utils import configure_example_telemetry
 
 os.environ['KIBANA_OTEL_ENABLED'] = 'true'
 os.environ['KIBANA_OTEL_LOGS_ENABLED'] = 'true'
+os.environ['KIBANA_OTEL_LOGS_LOGGERS'] = 'kibana'
+os.environ['KIBANA_OTEL_LOGS_LEVEL'] = 'WARNING'
 
 def performance_test():
     # Configure telemetry
@@ -631,7 +633,6 @@ def performance_test():
         print("❌ Log forwarding not enabled")
         return
 
-    # The examples forward the "kibana" loggers by default
     logger = logging.getLogger("kibana.perf-test")
 
     # Test log forwarding performance
