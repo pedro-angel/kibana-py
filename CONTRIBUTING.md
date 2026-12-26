@@ -646,8 +646,10 @@ not who authored it or how much work it was:
 - **Log it** — anything that changes behavior a caller of the package can observe
   (a bug fix, a new/changed public API, a documented exception, a performance change),
   *or* a dev-facing tool a contributor runs locally (a `make` target's behavior, a
-  script under `scripts/`, a DoD criterion). These get an entry even when the package
-  itself (`kibana/`) is untouched — e.g. the `make audit` self-heal fix
+  script under `scripts/`, a DoD criterion). That includes a change to what a `make`
+  target passes, fails, skips or needs on a contributor's machine, such as a new
+  prerequisite. These get an entry even when the package itself (`kibana/`) is
+  untouched — e.g. the `make audit` self-heal fix
   ([#80](https://github.com/pedro-angel/kibana-py/issues/80)) changed no shipped code
   but changed what a contributor's local gate does.
 - **Don't log it** — plumbing that only CI touches and no contributor invokes directly:
@@ -655,6 +657,10 @@ not who authored it or how much work it was:
   with no local entry point. These land as plain commits (e.g. the shared pip+setuptools
   upgrade script wired into `test.yml` — no `CHANGELOG.md` entry, since it changed no
   command a contributor runs).
+- **Don't log it** — a fix inside a test: a corrected assertion, a longer wait, a
+  stricter mock. That a test no longer fails by mistake is not a change to its `make`
+  target. Log it only when it changes what the target does: which tests it runs, what
+  it needs, or when it skips.
 - **Carve-out — log it anyway:** a change to **release-pipeline *behavior*** — job
   ordering, gating semantics, anything that changes what a *failed* release leaves
   behind — is dev-facing even though the only file touched is a workflow. The test is
