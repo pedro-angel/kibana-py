@@ -211,7 +211,7 @@ The examples that support telemetry display its status:
 ### Common Issues
 
 1. **Traces not appearing**: Check `KIBANA_OTEL_ENABLED=true`
-2. **Logs not appearing**: Check `KIBANA_OTEL_LOGS_ENABLED=true`
+2. **Logs not appearing**: Check `KIBANA_OTEL_ENABLED=true` and `KIBANA_OTEL_LOGS_ENABLED=true`
 3. **Authentication errors**: Verify APM token
 
 ## Next Steps

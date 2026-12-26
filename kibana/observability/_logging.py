@@ -238,6 +238,10 @@ class OTelLogHandler(logging.Handler):
 # Global variable to track created log handlers for cleanup
 _created_log_handlers: list[logging.Handler] = []
 
+# The log settings of the last `configure_opentelemetry` call that took effect,
+# for `get_log_forwarding_status()`; None before the first one.
+_applied_log_settings: dict[str, str] | None = None
+
 
 def _setup_log_forwarding(
     *,
@@ -415,9 +419,10 @@ def _shutdown_replaced_log_providers(handlers: list[logging.Handler]) -> None:
 def get_log_forwarding_status() -> dict[str, Any]:
     """Get the current status of log forwarding configuration.
 
-    While log forwarding is active, ``configuration`` holds the settings in
-    effect, whether they came from arguments or from the environment. Otherwise
-    its level and loggers are those the environment asks for.
+    ``configuration`` holds the log settings that the last call of
+    ``configure_opentelemetry()`` applied, whether they came from arguments or
+    from the environment. Before the first such call, it holds what the
+    environment asks for.
     """
     import kibana.observability as _obs
 
@@ -436,17 +441,11 @@ def get_log_forwarding_status() -> dict[str, Any]:
         if handler in logger_obj.handlers
     ]
 
-    if active_loggers:
-        logs_enabled = "true"
-        logs_level = active_loggers[0]["level"]  # one level for all handlers
-        logs_loggers = ",".join(entry["name"] for entry in active_loggers)
-    else:
-        logs_enabled = os.getenv("KIBANA_OTEL_LOGS_ENABLED", "false")
-        if _obs.KibanaInstrumentor.get_instance().is_enabled():
-            # Configured, and no handler was attached: nothing is forwarded.
-            logs_enabled = "false"
-        logs_level = os.getenv("KIBANA_OTEL_LOGS_LEVEL", "WARNING")
-        logs_loggers = os.getenv("KIBANA_OTEL_LOGS_LOGGERS", "kibana")
+    settings = _applied_log_settings or {
+        "logs_enabled": os.getenv("KIBANA_OTEL_LOGS_ENABLED", "false"),
+        "logs_level": os.getenv("KIBANA_OTEL_LOGS_LEVEL", "WARNING"),
+        "logs_loggers": os.getenv("KIBANA_OTEL_LOGS_LOGGERS", "kibana"),
+    }
 
     return {
         "logs_available": _obs.OTEL_LOGS_AVAILABLE,
@@ -455,9 +454,7 @@ def get_log_forwarding_status() -> dict[str, Any]:
         "handlers_configured": len(_created_log_handlers),
         "active_loggers": active_loggers,
         "configuration": {
-            "logs_enabled": logs_enabled,
-            "logs_level": logs_level,
-            "logs_loggers": logs_loggers,
+            **settings,
             # Always the traces' endpoint and protocol:
             # OTEL_EXPORTER_OTLP_LOGS_ENDPOINT and OTEL_EXPORTER_OTLP_LOGS_PROTOCOL
             # have no effect, so they are not read.

@@ -138,6 +138,7 @@ Add log forwarding configuration gradually:
 
 1. **Enable log forwarding**:
    ```bash
+   export KIBANA_OTEL_ENABLED=true
    export KIBANA_OTEL_LOGS_ENABLED=true
    ```
 
@@ -220,7 +221,7 @@ logger.error(
 #### Existing (Unchanged)
 
 ```bash
-KIBANA_OTEL_ENABLED=true                    # Enable/disable traces
+KIBANA_OTEL_ENABLED=true                    # Enable/disable telemetry: traces, and logs if enabled below
 OTEL_SERVICE_NAME=my-app                    # Service name
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8200  # APM endpoint
 OTEL_EXPORTER_OTLP_HEADERS=authorization=Bearer token  # Auth headers
@@ -343,7 +344,7 @@ configure_opentelemetry(
 
 1. **Enable both traces and logs**:
    ```bash
-   export KIBANA_OTEL_ENABLED=true      # Traces
+   export KIBANA_OTEL_ENABLED=true      # Telemetry, required for logs too
    export KIBANA_OTEL_LOGS_ENABLED=true # Logs
    ```
 
@@ -404,7 +405,7 @@ import logging
 from examples.utils import configure_example_telemetry, print_telemetry_info
 
 # Enable log forwarding
-traces_enabled, logs_enabled = configure_example_telemetry(logs_enabled=True)
+traces_enabled, logs_enabled = configure_example_telemetry(enabled=True, logs_enabled=True)
 print_telemetry_info()
 
 if logs_enabled:
@@ -426,7 +427,7 @@ import logging
 from examples.utils import configure_example_telemetry
 
 def performance_test(logs_enabled=False):
-    configure_example_telemetry(logs_enabled=logs_enabled)
+    configure_example_telemetry(enabled=True, logs_enabled=logs_enabled)
     logger = logging.getLogger("perf-test")
 
     start_time = time.time()
@@ -453,6 +454,7 @@ print(f"Overhead: {((time_with_logs - time_without_logs) / time_without_logs * 1
 
 **Development**:
 ```bash
+KIBANA_OTEL_ENABLED=true
 KIBANA_OTEL_LOGS_ENABLED=true
 KIBANA_OTEL_LOGS_LEVEL=DEBUG    # See everything
 KIBANA_OTEL_LOGS_LOGGERS=my-app,debug
@@ -460,6 +462,7 @@ KIBANA_OTEL_LOGS_LOGGERS=my-app,debug
 
 **Staging**:
 ```bash
+KIBANA_OTEL_ENABLED=true
 KIBANA_OTEL_LOGS_ENABLED=true
 KIBANA_OTEL_LOGS_LEVEL=WARNING  # Important events
 KIBANA_OTEL_LOGS_LOGGERS=my-app
@@ -467,6 +470,7 @@ KIBANA_OTEL_LOGS_LOGGERS=my-app
 
 **Production**:
 ```bash
+KIBANA_OTEL_ENABLED=true
 KIBANA_OTEL_LOGS_ENABLED=true
 KIBANA_OTEL_LOGS_LEVEL=ERROR    # Errors only
 KIBANA_OTEL_LOGS_LOGGERS=my-app,critical

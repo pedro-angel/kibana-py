@@ -559,7 +559,8 @@ Output example:
 
 1. **Logs not appearing in APM**:
    ```bash
-   # Check if log forwarding is enabled
+   # Check if telemetry and log forwarding are enabled
+   export KIBANA_OTEL_ENABLED=true
    export KIBANA_OTEL_LOGS_ENABLED=true
 
    # Verify log level is appropriate
@@ -1004,7 +1005,7 @@ client.close()
    - Export the variables: only the examples read a `.env` file
 
 5. **"Log forwarding disabled"**:
-   - Set KIBANA_OTEL_LOGS_ENABLED=true
+   - Set KIBANA_OTEL_ENABLED=true and KIBANA_OTEL_LOGS_ENABLED=true
    - Check log level configuration (KIBANA_OTEL_LOGS_LEVEL)
    - Verify logger names (KIBANA_OTEL_LOGS_LOGGERS)
    - Ensure OpenTelemetry logs dependencies are installed

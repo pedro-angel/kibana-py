@@ -83,5 +83,6 @@ def _reset_otel_state():
         if _logging_mod._created_log_handlers:
             _logging_mod._cleanup_log_handlers(_logging_mod._created_log_handlers)
             _logging_mod._created_log_handlers = []
+        _logging_mod._applied_log_settings = None
     except ImportError:
         pass
