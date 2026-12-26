@@ -37,7 +37,11 @@ def _criteria() -> list[str]:
 
 @pytest.fixture
 def gate(tmp_path):
-    """Return run(config=..., fail=..., skip=..., record_fails=...) -> (done, make, review)."""
+    """Return run(config=..., fail=..., skip=..., record_fails=..., change=..., clean_at=...).
+
+    It returns (done, make, review). `change` adds an uncommitted file before the run, and
+    `clean_at` names the make target that removes it again.
+    """
     if not shutil.which("git"):
         pytest.skip("needs git")
     repo = tmp_path / "repo"
@@ -63,6 +67,7 @@ def gate(tmp_path):
     make.write_text(
         "#!/bin/sh\n"
         'echo "$1" >> "$STUBS/make.log"\n'
+        '[ "$1" != "$CLEAN_AT" ] || rm new.txt\n'
         'case " $FAIL " in *" $1 "*) echo "1 failed"; exit 1 ;; esac\n'
         'case "$1" in\n'
         "  test)\n"
@@ -97,7 +102,16 @@ def gate(tmp_path):
         text=True,
     ).stdout.strip()
 
-    def run(config="dod.config", fail=(), skip="", record_fails=()):
+    def run(
+        config="dod.config",
+        fail=(),
+        skip="",
+        record_fails=(),
+        change=False,
+        clean_at="",
+    ):
+        if change:
+            (repo / "new.txt").write_text("new\n", encoding="utf-8")
         for log in ("make.log", "review.log"):
             (tmp_path / log).unlink(missing_ok=True)
         env = {
@@ -107,6 +121,7 @@ def gate(tmp_path):
             "FAIL": " ".join(fail),
             "SKIP": skip,
             "RECORD_FAILS": " ".join(record_fails),
+            "CLEAN_AT": clean_at,
             "GIT_CONFIG_GLOBAL": os.devnull,
         }
         done = subprocess.run(
@@ -124,6 +139,7 @@ def gate(tmp_path):
         return done, lines("make.log"), lines("review.log")
 
     run.head = head
+    run.repo = repo
     return run
 
 
@@ -149,7 +165,11 @@ def test_a_go_records_the_quick_go_after_the_fast_checks_and_the_go_at_the_end(g
     assert done.returncode == 0, done.stdout
     assert done.stdout.rstrip().endswith("VERDICT: GO")
     assert make == _FAST + _SLOW
-    assert review == [f"record-quick-go {gate.head}", f"record-go {gate.head}"]
+    assert review == [
+        f"drop-go {gate.head}",
+        f"record-quick-go {gate.head}",
+        f"record-go {gate.head}",
+    ]
     quick = done.stdout.index("QUICK GO recorded")
     assert done.stdout.index("GO    matrix_green") < quick
     assert quick < done.stdout.index("benchmark_green")
@@ -162,7 +182,7 @@ def test_a_failing_fast_check_stops_before_the_stack_suites(gate):
     assert "the stack suites did not run" in done.stdout
     # Every fast check still runs, so the report lists all their failures.
     assert make == _FAST
-    assert review == []
+    assert review == [f"drop-go {gate.head}"]
 
 
 def test_a_blocked_fast_check_records_no_quick_go_and_no_go(gate):
@@ -171,7 +191,7 @@ def test_a_blocked_fast_check_records_no_quick_go_and_no_go(gate):
     assert "BLOCKED unit_green" in done.stdout
     assert "VERDICT: BLOCKED" in done.stdout
     assert make == _FAST + _SLOW
-    assert review == []
+    assert review == [f"drop-go {gate.head}"]
 
 
 def test_a_subset_of_the_criteria_records_nothing(gate):
@@ -187,7 +207,7 @@ def test_a_refused_quick_go_stops_before_the_stack_suites(gate):
     assert done.returncode == 1
     assert "no quick GO could be recorded" in done.stdout
     assert make == _FAST
-    assert review == [f"record-quick-go {gate.head}"]
+    assert review == [f"drop-go {gate.head}", f"record-quick-go {gate.head}"]
 
 
 def test_a_refused_go_is_a_no_go(gate):
@@ -196,11 +216,47 @@ def test_a_refused_go_is_a_no_go(gate):
     assert "the GO could not be recorded" in done.stdout
     assert "VERDICT: GO" not in done.stdout
     assert make == _FAST + _SLOW
-    assert review == [f"record-quick-go {gate.head}", f"record-go {gate.head}"]
+    assert review == [
+        f"drop-go {gate.head}",
+        f"record-quick-go {gate.head}",
+        f"record-go {gate.head}",
+    ]
 
 
 def test_a_failing_stack_suite_is_a_no_go_after_the_quick_go(gate):
     done, make, review = gate(fail=["test-integration"])
     assert done.returncode == 1
     assert "NO-GO integration_green" in done.stdout
-    assert review == [f"record-quick-go {gate.head}"]
+    assert review == [f"drop-go {gate.head}", f"record-quick-go {gate.head}"]
+
+
+def test_a_run_starts_only_once_the_earlier_go_is_removed(gate):
+    # Before the first check, so a run that fails or is killed leaves no earlier GO.
+    done, make, review = gate(record_fails=["drop-go"])
+    assert done.returncode == 2
+    assert f"FAIL: cannot remove the record of an earlier run on {gate.head}" in (
+        done.stdout
+    )
+    assert "VERDICT" not in done.stdout
+    assert make == []
+    assert review == [f"drop-go {gate.head}"]
+
+
+@pytest.mark.parametrize("clean_at", ["", "lint"])
+def test_a_run_that_starts_with_uncommitted_files_changes_no_record(gate, clean_at):
+    # Also when the files are gone again before the end.
+    done, make, review = gate(change=True, clean_at=clean_at)
+    assert done.returncode == 1
+    assert "VERDICT: NO-GO" in done.stdout
+    assert "uncommitted files when the run" in done.stdout
+    assert make == _FAST
+    assert review == []
+
+
+def test_a_run_that_cannot_read_the_state_of_the_tree_does_not_start(gate):
+    (gate.repo / ".git" / "index").write_bytes(b"not an index")
+    done, make, review = gate()
+    assert done.returncode == 2
+    assert "FAIL: cannot read the state of the working tree" in done.stdout
+    assert make == []
+    assert review == []

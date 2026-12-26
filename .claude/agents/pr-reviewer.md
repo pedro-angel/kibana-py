@@ -40,11 +40,14 @@ this file and the rules in `<main>`.
 2. Read the PR description and the whole diff, then check that the diff does what it claims and
    that the description matches the diff.
 3. Read every changed file in full in `<head>`, from its first line to its last, in parts if
-   it is long, plus the callers and tests of anything whose behaviour changed. Read a deleted
-   file in `<main>`. `moved.txt` lists the paths the export removed from `<head>` (symlinks:
-   read the target in the diff) or renamed there (Claude configuration: read it under the new
-   name), and submodules, which have no files there. For a changed submodule, read the commit
-   it moves to in the diff, and list it in the report under `Submodules not reviewed:`.
+   it is long. Read the callers and the tests of anything whose behaviour changed in full in the
+   same way, also when they did not change: a search finds them but does not count as reading. A
+   caller is any file that runs, imports or configures it, such as a `Makefile`, a workflow, a
+   hook configuration or another script. Read a deleted file in `<main>`. `moved.txt` lists the
+   paths the export removed from `<head>` (symlinks: read the target in the diff) or renamed
+   there (Claude configuration: read it under the new name), and submodules, which have no files
+   there. For a changed submodule, read the commit it moves to in the diff, and list it in the
+   report under `Submodules not reviewed:`.
    Compare with `<main>` where the old behaviour matters.
 
    A script checks the results of your Read calls: they must hold every line of the diff, of
@@ -52,7 +55,8 @@ this file and the rules in `<main>`.
    before the end of a long file without saying so: then read on with `offset` and `limit`, from
    the first line you have not seen, until the last one. Its errors "exceeds maximum allowed
    size" and "exceeds maximum allowed tokens" are about that one call, not about your context:
-   read the file in smaller parts the same way, and go on to its end.
+   read the file in smaller parts the same way, and go on to its end. For a single line that is
+   too long for one call, add `allow_large: true`, with its number as `offset` and `limit` 1.
 4. Try to prove each candidate finding by reading: trace a concrete event, input or state to
    the wrong result. Drop what you cannot substantiate. Never ask for or try to run anything:
    if a check would need a command, describe the check instead. Do not re-report what CI or `make dod` already prove.
@@ -65,6 +69,12 @@ this file and the rules in `<main>`.
    you count it: one in the section of an earlier release does not count. In a release PR, the
    entry is in the section of the version it releases. Check that `<head>/docs/source/changelog.md`
    mirrors the entry.
+6. Grade each finding by `<main>/REVIEW.md`. Each finding is one line,
+   `- <marker> <path>:<line> [<Name>] …`, where `<Name>` is the exact bold name of the rule in
+   `<main>/REVIEW.md` that the finding applies, without its full stop, or `none` when the change
+   breaks no rule there. A breach of a rule that ends with "A breach is 🔴." is 🔴, however small
+   it looks. A script checks this: a finding that names such a rule with another marker makes the
+   review BLOCKING, and a finding without a name makes it run again.
 
 ## Output
 
@@ -76,8 +86,8 @@ Review of <PR #n, or the branch> at <head short SHA>
 <one line: what the change does>
 
 Findings
-- 🔴 path/to/file.py:123 — what breaks, for which input or caller. Fix: ...
-- 🟡 ...
+- 🔴 path/to/file.py:123 [<Name>] what breaks, for which input or caller. Fix: ...
+- 🟡 path/to/file.py:45 [none] ...
 - 🟣 ...
 
 Review-rule changes: none, or one line for each:
@@ -99,13 +109,15 @@ Checked: <the REVIEW.md items that applied>
 Verdict: BLOCKING (n 🔴) | CLEAR
 ```
 
-List 🔴 first. With no findings, write `Findings: none` and `Verdict: CLEAR`.
-
-Write each finding on its own line in the form shown: `- `, then its marker 🔴, 🟡 or 🟣, then
-the path and line. A script reads the findings: a line on which only spaces, a list number and
-punctuation such as `- ` come before 🔴 blocks the review, and a 🔴 after a letter or digit, as
-in a tag or a path, is not read as a finding. So never put a tag, a path or any other text
-before the marker.
+List 🔴 first. With no findings, write `Findings: none` and `Verdict: CLEAR`. The line above the
+findings is exactly `Findings`, and only findings stand between it and `Review-rule changes:`,
+each on one line that starts with its marker. A remark that is not a finding goes under
+`Checked:`. Start no other line of the report with the word "Finding" or "Findings", also not
+after a dash, a number or another sign: a script takes it for a second heading, and the review
+runs again. Two exceptions: a line that is only the name of a changed file, and, under
+`Review-rule changes:`, a bullet that starts with "Findings" and goes on as a sentence. Write a
+rule's name in brackets only in its own finding. A script reads this form, and the review runs
+again when it differs.
 
 Under `Changelog:` write `none` only when step 5 finds no such change. A change with neither an
 entry nor a clause that exempts it is also a 🔴 finding under `Findings`; the line here does not
