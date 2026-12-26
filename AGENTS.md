@@ -94,6 +94,10 @@ each new head of a PR, in this order:
    did about each of the review's findings (step 2), and anything unusual (a rerun, and why).
    Follow "Public text" below: a finding about an open weakness, which the report marks
    `(not public)`, stays out of it entirely.
+6. **The shared review script is the shared version.** If the pull request changes the shared
+   review script or its test (`scripts/independent-review.sh`,
+   `scripts/test_independent_review.py`), the maintainers compare both files byte for byte with
+   their shared version. If a file differs, the pull request is not merged.
 
 A branch with no open PR runs no CI, so you may push work there at any time. The git pre-push
 hook refuses a push to a branch with an open PR unless the commit has a recorded GO and a CLEAR
@@ -222,9 +226,10 @@ its own work. The project's main chat starts it. No Claude token is stored in Gi
   head commit and the session ids) and `stream.jsonl` in the project's files and sends the
   author every finding, also one that a later round dropped. A report on a PR that was written
   outside the project, such as Dependabot's, goes to the thread that takes that PR through this
-  gate. Fix every 🔴, except in the shared review script and its test, which are corrected in their
-  shared version; fix or answer each 🟡; report each 🟣 to the main chat for the backlog. Put what
-  you did about them in the verdict comment (step 5).
+  gate. Fix every 🔴. A 🔴 in an unchanged copy of the shared review script or its test is corrected
+  in the shared version, and the pull request waits for the new copy. Fix or answer each 🟡; report
+  each 🟣 to the main chat for the backlog. Put what you did about the findings in the verdict
+  comment (step 5).
 - **The gate.** The `review-gate` job of `ci.yml` passes only when a PR comment by
   `pedro-angel`, posted through the Claude GitHub App, has that marker for the exact head commit
   alone on its last line, or when the head only merges `main` into such a commit. It removes

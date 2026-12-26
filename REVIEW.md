@@ -121,9 +121,10 @@ review that names such a rule in a finding with another mark.
   `scripts/test_independent_review.py` are a shared version that is corrected outside this
   repository. When the description says that both files are that version, unchanged, a fault in
   either of them breaks this rule and no other, and is 🟡, with three exceptions, which break the
-  rule above that fits: it can let a change pass that must not, it is a security weakness or
-  reveals something private, or it keeps the review from working in this repository. The
-  description is taken at its word here; the files are compared before the merge.
+  rule above that fits: the fault can let a change pass that must not, the fault is a security
+  weakness or reveals something private, or the fault keeps the review from working in this
+  repository. The description is taken at its word here; the merge gate in `AGENTS.md` compares
+  the files before the merge.
 
 ## Skip
 
