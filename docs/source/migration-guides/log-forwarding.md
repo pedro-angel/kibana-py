@@ -356,16 +356,16 @@ configure_opentelemetry(
 3. **Log within trace context**:
    ```python
    from kibana import Kibana
+   from kibana.observability import span_context
    import logging
 
    logger = logging.getLogger("my-app")
    client = Kibana("http://localhost:5601")
 
-   # This creates a trace
-   response = client.actions.list()
-
-   # Log immediately (within trace context)
-   logger.info(f"Retrieved {len(response.body)} connectors")
+   # The request and the log share the trace of this span
+   with span_context("list-connectors"):
+       response = client.actions.get_all()
+       logger.warning(f"Retrieved {len(response.body)} connectors")
    ```
 
 ## Testing Your Migration
@@ -402,14 +402,18 @@ print(f"Backward compatibility: {'✅ PASS' if result else '❌ FAIL'}")
 """Test log forwarding functionality."""
 
 import logging
+import os
 from examples.utils import configure_example_telemetry, print_telemetry_info
 
 # Enable log forwarding
-traces_enabled, logs_enabled = configure_example_telemetry(enabled=True, logs_enabled=True)
+os.environ['KIBANA_OTEL_ENABLED'] = 'true'
+os.environ['KIBANA_OTEL_LOGS_ENABLED'] = 'true'
+traces_enabled, logs_enabled = configure_example_telemetry()
 print_telemetry_info()
 
 if logs_enabled:
-    logger = logging.getLogger("test-app")
+    # The examples forward the "kibana" loggers by default
+    logger = logging.getLogger("kibana.test-app")
     logger.error("Test error message", extra={"test_id": "migration-test"})
     print("✅ Log forwarding test completed - check APM for logs")
 else:
@@ -424,11 +428,15 @@ else:
 
 import time
 import logging
+import os
 from examples.utils import configure_example_telemetry
 
+os.environ['KIBANA_OTEL_ENABLED'] = 'true'
+
 def performance_test(logs_enabled=False):
-    configure_example_telemetry(enabled=True, logs_enabled=logs_enabled)
-    logger = logging.getLogger("perf-test")
+    configure_example_telemetry(logs_enabled=logs_enabled)
+    # The examples forward the "kibana" loggers by default
+    logger = logging.getLogger("kibana.perf-test")
 
     start_time = time.time()
     for i in range(100):

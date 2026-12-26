@@ -396,16 +396,16 @@ The examples that support telemetry display its status at startup. Look for this
 3. Log within trace context:
    ```python
    from kibana import Kibana
+   from kibana.observability import span_context
    import logging
 
    logger = logging.getLogger("my-app")
    client = Kibana("http://localhost:5601")
 
-   # This creates a trace
-   response = client.actions.list()
-
-   # Log immediately after API call (within trace context)
-   logger.info(f"Retrieved {len(response.body)} connectors")
+   # The request and the log share the trace of this span
+   with span_context("list-connectors"):
+       response = client.actions.get_all()
+       logger.warning(f"Retrieved {len(response.body)} connectors")
 
    client.close()
    ```
@@ -508,15 +508,19 @@ logging.basicConfig(
 """Test log forwarding functionality."""
 
 import logging
+import os
 import time
 from examples.utils import configure_example_telemetry, print_telemetry_info
+
+os.environ['KIBANA_OTEL_ENABLED'] = 'true'
+os.environ['KIBANA_OTEL_LOGS_ENABLED'] = 'true'
 
 def test_log_forwarding():
     print("🧪 Testing Log Forwarding")
     print("=" * 40)
 
     # Configure telemetry
-    traces_enabled, logs_enabled = configure_example_telemetry(enabled=True, logs_enabled=True)
+    traces_enabled, logs_enabled = configure_example_telemetry()
     print_telemetry_info()
 
     if not logs_enabled:
@@ -524,7 +528,8 @@ def test_log_forwarding():
         return False
 
     # Create test logger
-    logger = logging.getLogger("test-app")
+    # The examples forward the "kibana" loggers by default
+    logger = logging.getLogger("kibana.test-app")
 
     # Test different log levels
     print("\n📝 Sending test logs...")
@@ -611,18 +616,23 @@ echo "✅ All APM server checks passed"
 """Monitor log forwarding performance."""
 
 import logging
+import os
 import time
 from examples.utils import configure_example_telemetry
 
+os.environ['KIBANA_OTEL_ENABLED'] = 'true'
+os.environ['KIBANA_OTEL_LOGS_ENABLED'] = 'true'
+
 def performance_test():
     # Configure telemetry
-    traces_enabled, logs_enabled = configure_example_telemetry(enabled=True, logs_enabled=True)
+    traces_enabled, logs_enabled = configure_example_telemetry()
 
     if not logs_enabled:
         print("❌ Log forwarding not enabled")
         return
 
-    logger = logging.getLogger("perf-test")
+    # The examples forward the "kibana" loggers by default
+    logger = logging.getLogger("kibana.perf-test")
 
     # Test log forwarding performance
     num_logs = 100

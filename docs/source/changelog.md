@@ -50,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The log forwarding guides say that it needs `enabled=True`.** Several snippets passed only `logs_enabled=True`, and the migration guide's "no traces" scenario passed `enabled=False`; both forward nothing. The scenario now uses `OTEL_TRACES_SAMPLER=always_off`. To forward every logger, the troubleshooting guide now sets `KIBANA_OTEL_LOGS_LOGGERS=root`; an empty value forwards none.
 
+- **The guides' log forwarding scripts forward the logs they write.** Several logged to a logger that is not forwarded by default, and the correlation snippets logged after the request's span had ended, so their records carried no trace id. They also called `client.actions.list()`, which does not exist; it is `get_all()`.
+
 - **`examples/spaces_management.py` works with a blank `ES_LOCAL_API_KEY`.** It sent the empty key instead of the user name and password, and got a 401. It now creates its client like the other examples.
 
 (v0.11.0)=

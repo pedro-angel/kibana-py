@@ -266,7 +266,8 @@ configure_opentelemetry(
     endpoint="http://localhost:8200",
     headers={"authorization": "Bearer your_apm_token"},
     logs_enabled=True,
-    logs_level="WARNING"
+    logs_level="INFO",
+    logs_loggers=["kibana", "my-app"]
 )
 
 # Create a logger
@@ -415,34 +416,38 @@ logger.warning(
 
 ### Log-Trace Correlation
 
-When both traces and logs are enabled, logs automatically include trace correlation:
+When both traces and logs are enabled, a log record written inside a span carries the ids of
+that span. Each request has its own span, which ends with the request, so open a span around
+the request and your own logs to correlate them:
 
 ```python
 from kibana import Kibana, configure_opentelemetry
+from kibana.observability import span_context
 import logging
 
 # Enable both traces and logs
 configure_opentelemetry(
     enabled=True,
     logs_enabled=True,
+    logs_level="INFO",
+    logs_loggers=["kibana", "my-app"],
     service_name="my-app"
 )
 
 logger = logging.getLogger("my-app")
 client = Kibana(hosts=["http://localhost:5601"])
 
-# This creates a trace
-response = client.actions.list()
-
-# This log will be correlated with the trace
-logger.info("Retrieved %d connectors", len(response.body))
+# The request and the log share the trace of this span
+with span_context("list-connectors"):
+    response = client.actions.get_all()
+    logger.info("Retrieved %d connectors", len(response.body))
 
 client.close()
 ```
 
 In APM, you'll see:
-- The trace for `client.actions.list()`
-- The log message with the same `trace_id` and `span_id`
+- A trace with the `list-connectors` span and, under it, the span of `client.actions.get_all()`
+- The log message, with the `trace_id` and `span_id` of the `list-connectors` span
 - Ability to navigate between traces and logs
 
 ### Log Attributes
