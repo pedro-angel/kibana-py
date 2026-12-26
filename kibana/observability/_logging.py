@@ -354,7 +354,8 @@ def _cleanup_log_handlers(handlers: list[logging.Handler]) -> None:
             # size during iteration" — leaving the handler attached to every
             # logger not yet visited, i.e. the stacking this cleanup exists
             # to prevent.
-            for logger_name in list(logging.Logger.manager.loggerDict):
+            # The root logger is not in `loggerDict`, so the empty name adds it.
+            for logger_name in ["", *list(logging.Logger.manager.loggerDict)]:
                 logger_obj = logging.getLogger(logger_name)
                 if handler in logger_obj.handlers:
                     logger_obj.removeHandler(handler)

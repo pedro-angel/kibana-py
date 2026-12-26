@@ -3014,10 +3014,11 @@ class TestLogForwardingSetup:
         handler2 = Mock()
         mock_logger = Mock()
         mock_logger.handlers = [handler1, handler2]
+        loggers = {"": Mock(handlers=[]), "test.logger": mock_logger}
 
         with patch("logging.Logger.manager") as mock_manager:
             mock_manager.loggerDict = {"test.logger": None}
-            with patch("logging.getLogger", return_value=mock_logger):
+            with patch("logging.getLogger", side_effect=loggers.__getitem__):
                 _cleanup_log_handlers([handler1, handler2])
 
         # Verify handlers were removed and closed
@@ -3445,6 +3446,36 @@ class TestLogForwardingStatus:
 
         assert status["configuration"]["logs_loggers"] == "root"
         assert [entry["name"] for entry in status["active_loggers"]] == ["root"]
+
+    @pytest.mark.skipif(not OTEL_AVAILABLE, reason="OpenTelemetry not installed")
+    def test_reconfiguring_removes_the_handler_from_the_root_logger(self):
+        """A closed handler left on root keeps Python from printing warnings."""
+        import kibana.observability._logging as _logging_mod
+        from kibana.observability import configure_opentelemetry
+
+        root = logging.getLogger()
+        handlers_before, level_before = root.handlers[:], root.level
+        try:
+            with patch.dict("os.environ", {}, clear=True):
+                configure_opentelemetry(
+                    enabled=True,
+                    exporter="console",
+                    logs_enabled=True,
+                    logs_loggers=[""],
+                )
+                (handler,) = _logging_mod._created_log_handlers
+                assert handler in root.handlers
+
+                configure_opentelemetry(
+                    enabled=True,
+                    exporter="console",
+                    logs_enabled=True,
+                    logs_loggers=["kibana"],
+                )
+                assert root.handlers == handlers_before
+        finally:
+            root.handlers[:] = handlers_before
+            root.setLevel(level_before)
 
     def test_validate_log_forwarding_configuration_valid(self):
         """Test validate_log_forwarding_configuration with valid config."""
