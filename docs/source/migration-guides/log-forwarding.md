@@ -76,13 +76,16 @@ configure_opentelemetry(
 
 **Result**: Both traces and logs forwarded to APM with correlation.
 
-### Scenario 3: Log Forwarding Only (No Traces)
+### Scenario 3: Log Forwarding Without Exporting Traces
 
-**New configuration.** Enable logs without traces:
+**New configuration.** Log forwarding is part of the telemetry that `enabled` (or
+`KIBANA_OTEL_ENABLED`) turns on: with `enabled=False`, `configure_opentelemetry()` sets up
+nothing, whatever `logs_enabled` says. To forward logs without traces, turn both on and set
+OpenTelemetry's own sampler to drop every trace:
 
 ```bash
-# Disable traces, enable logs
-KIBANA_OTEL_ENABLED=false
+KIBANA_OTEL_ENABLED=true
+OTEL_TRACES_SAMPLER=always_off   # Drop every trace
 KIBANA_OTEL_LOGS_ENABLED=true
 KIBANA_OTEL_LOGS_LEVEL=ERROR
 KIBANA_OTEL_LOGS_LOGGERS=my-app
@@ -92,8 +95,9 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8200
 ```python
 from kibana import configure_opentelemetry
 
+# With OTEL_TRACES_SAMPLER=always_off in the environment
 configure_opentelemetry(
-    enabled=False,           # No traces
+    enabled=True,            # Required for log forwarding too
     logs_enabled=True,       # Enable log forwarding
     logs_level="ERROR",      # Only errors
     logs_loggers=["my-app"]
@@ -134,6 +138,7 @@ Add log forwarding configuration gradually:
 
 1. **Enable log forwarding**:
    ```bash
+   export KIBANA_OTEL_ENABLED=true
    export KIBANA_OTEL_LOGS_ENABLED=true
    ```
 
@@ -216,7 +221,7 @@ logger.error(
 #### Existing (Unchanged)
 
 ```bash
-KIBANA_OTEL_ENABLED=true                    # Enable/disable traces
+KIBANA_OTEL_ENABLED=true                    # Enable/disable telemetry: traces, and logs if enabled below
 OTEL_SERVICE_NAME=my-app                    # Service name
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8200  # APM endpoint
 OTEL_EXPORTER_OTLP_HEADERS=authorization=Bearer token  # Auth headers
@@ -339,7 +344,7 @@ configure_opentelemetry(
 
 1. **Enable both traces and logs**:
    ```bash
-   export KIBANA_OTEL_ENABLED=true      # Traces
+   export KIBANA_OTEL_ENABLED=true      # Telemetry, required for logs too
    export KIBANA_OTEL_LOGS_ENABLED=true # Logs
    ```
 
@@ -351,16 +356,16 @@ configure_opentelemetry(
 3. **Log within trace context**:
    ```python
    from kibana import Kibana
+   from kibana.observability import span_context
    import logging
 
    logger = logging.getLogger("my-app")
    client = Kibana("http://localhost:5601")
 
-   # This creates a trace
-   response = client.actions.list()
-
-   # Log immediately (within trace context)
-   logger.info(f"Retrieved {len(response.body)} connectors")
+   # The request and the log share the trace of this span
+   with span_context("list-connectors"):
+       response = client.connectors.get_all()
+       logger.warning(f"Retrieved {len(response.body)} connectors")  # Not forwarded if the level is ERROR
    ```
 
 ## Testing Your Migration
@@ -397,14 +402,18 @@ print(f"Backward compatibility: {'✅ PASS' if result else '❌ FAIL'}")
 """Test log forwarding functionality."""
 
 import logging
+import os
 from examples.utils import configure_example_telemetry, print_telemetry_info
 
 # Enable log forwarding
-traces_enabled, logs_enabled = configure_example_telemetry(logs_enabled=True)
+os.environ['KIBANA_OTEL_ENABLED'] = 'true'
+os.environ['KIBANA_OTEL_LOGS_ENABLED'] = 'true'
+os.environ['KIBANA_OTEL_LOGS_LOGGERS'] = 'kibana'
+traces_enabled, logs_enabled = configure_example_telemetry()
 print_telemetry_info()
 
 if logs_enabled:
-    logger = logging.getLogger("test-app")
+    logger = logging.getLogger("kibana.test-app")
     logger.error("Test error message", extra={"test_id": "migration-test"})
     print("✅ Log forwarding test completed - check APM for logs")
 else:
@@ -419,11 +428,16 @@ else:
 
 import time
 import logging
+import os
 from examples.utils import configure_example_telemetry
+
+os.environ['KIBANA_OTEL_ENABLED'] = 'true'
+os.environ['KIBANA_OTEL_LOGS_LOGGERS'] = 'kibana'
+os.environ['KIBANA_OTEL_LOGS_LEVEL'] = 'WARNING'
 
 def performance_test(logs_enabled=False):
     configure_example_telemetry(logs_enabled=logs_enabled)
-    logger = logging.getLogger("perf-test")
+    logger = logging.getLogger("kibana.perf-test")
 
     start_time = time.time()
     for i in range(100):
@@ -449,6 +463,7 @@ print(f"Overhead: {((time_with_logs - time_without_logs) / time_without_logs * 1
 
 **Development**:
 ```bash
+KIBANA_OTEL_ENABLED=true
 KIBANA_OTEL_LOGS_ENABLED=true
 KIBANA_OTEL_LOGS_LEVEL=DEBUG    # See everything
 KIBANA_OTEL_LOGS_LOGGERS=my-app,debug
@@ -456,6 +471,7 @@ KIBANA_OTEL_LOGS_LOGGERS=my-app,debug
 
 **Staging**:
 ```bash
+KIBANA_OTEL_ENABLED=true
 KIBANA_OTEL_LOGS_ENABLED=true
 KIBANA_OTEL_LOGS_LEVEL=WARNING  # Important events
 KIBANA_OTEL_LOGS_LOGGERS=my-app
@@ -463,6 +479,7 @@ KIBANA_OTEL_LOGS_LOGGERS=my-app
 
 **Production**:
 ```bash
+KIBANA_OTEL_ENABLED=true
 KIBANA_OTEL_LOGS_ENABLED=true
 KIBANA_OTEL_LOGS_LEVEL=ERROR    # Errors only
 KIBANA_OTEL_LOGS_LOGGERS=my-app,critical
@@ -540,6 +557,7 @@ logging.getLogger("kibana.observability").setLevel(logging.DEBUG)
 from kibana import configure_opentelemetry
 
 configure_opentelemetry(
+    enabled=True,
     logs_enabled=True,
     console_export=True  # See logs in console too
 )

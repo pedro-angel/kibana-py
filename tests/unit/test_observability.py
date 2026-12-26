@@ -3014,10 +3014,11 @@ class TestLogForwardingSetup:
         handler2 = Mock()
         mock_logger = Mock()
         mock_logger.handlers = [handler1, handler2]
+        loggers = {"": Mock(handlers=[]), "test.logger": mock_logger}
 
         with patch("logging.Logger.manager") as mock_manager:
             mock_manager.loggerDict = {"test.logger": None}
-            with patch("logging.getLogger", return_value=mock_logger):
+            with patch("logging.getLogger", side_effect=loggers.__getitem__):
                 _cleanup_log_handlers([handler1, handler2])
 
         # Verify handlers were removed and closed
@@ -3276,6 +3277,205 @@ class TestLogForwardingStatus:
 
         assert config["logs_endpoint"] == "derived from traces"
         assert config["logs_protocol"] == "derived from traces"
+
+    @pytest.mark.skipif(not OTEL_AVAILABLE, reason="OpenTelemetry not installed")
+    @pytest.mark.parametrize(
+        "env",
+        [
+            pytest.param({}, id="environment unset"),
+            pytest.param(
+                {
+                    "KIBANA_OTEL_LOGS_ENABLED": "false",
+                    "KIBANA_OTEL_LOGS_LEVEL": "DEBUG",
+                    "KIBANA_OTEL_LOGS_LOGGERS": "other",
+                },
+                id="environment says otherwise",
+            ),
+        ],
+    )
+    def test_status_reports_the_settings_passed_as_arguments(self, env):
+        """Arguments win over the environment, so the status must show them."""
+        from kibana.observability import (
+            configure_opentelemetry,
+            get_log_forwarding_status,
+        )
+
+        with patch.dict("os.environ", env, clear=True):
+            configure_opentelemetry(
+                enabled=True,
+                exporter="console",
+                logs_enabled=True,
+                logs_level="ERROR",
+                logs_loggers=["status-app", "status-app.db"],
+            )
+            config = get_log_forwarding_status()["configuration"]
+
+        assert config["logs_enabled"] == "true"
+        assert config["logs_level"] == "ERROR"
+        assert config["logs_loggers"] == "status-app,status-app.db"
+
+    @pytest.mark.skipif(not OTEL_AVAILABLE, reason="OpenTelemetry not installed")
+    def test_status_says_disabled_when_an_argument_turned_forwarding_off(self):
+        """``logs_enabled=False`` wins over KIBANA_OTEL_LOGS_ENABLED=true."""
+        from kibana.observability import (
+            configure_opentelemetry,
+            get_log_forwarding_status,
+        )
+
+        with patch.dict("os.environ", {"KIBANA_OTEL_LOGS_ENABLED": "true"}, clear=True):
+            configure_opentelemetry(
+                enabled=True, exporter="console", logs_enabled=False
+            )
+            config = get_log_forwarding_status()["configuration"]
+
+        assert config["logs_enabled"] == "false"
+
+    @pytest.mark.skipif(not OTEL_AVAILABLE, reason="OpenTelemetry not installed")
+    @pytest.mark.parametrize(
+        ("logs_enabled", "env_enabled"),
+        [
+            pytest.param(True, None, id="on, environment unset"),
+            pytest.param(True, "false", id="on, environment says off"),
+            pytest.param(False, "true", id="off, environment says on"),
+        ],
+    )
+    def test_status_keeps_the_applied_settings_after_disable(
+        self, logs_enabled, env_enabled
+    ):
+        """``disable()`` stops spans; the log handlers stay as configured."""
+        from kibana.observability import (
+            KibanaInstrumentor,
+            configure_opentelemetry,
+            get_log_forwarding_status,
+        )
+
+        env = {} if env_enabled is None else {"KIBANA_OTEL_LOGS_ENABLED": env_enabled}
+        with patch.dict("os.environ", env, clear=True):
+            configure_opentelemetry(
+                enabled=True,
+                exporter="console",
+                logs_enabled=logs_enabled,
+                logs_level="ERROR",
+                logs_loggers=["status-app"],
+            )
+            KibanaInstrumentor.get_instance().disable()
+            status = get_log_forwarding_status()
+
+        assert status["handlers_configured"] == (1 if logs_enabled else 0)
+        config = status["configuration"]
+        assert config["logs_enabled"] == ("true" if logs_enabled else "false")
+        assert config["logs_level"] == "ERROR"
+        assert config["logs_loggers"] == "status-app"
+
+    @pytest.mark.skipif(not OTEL_AVAILABLE, reason="OpenTelemetry not installed")
+    def test_status_says_disabled_when_no_handler_could_be_attached(self):
+        """Forwarding was asked for twice over, but nothing is forwarded."""
+        from kibana.observability import (
+            configure_opentelemetry,
+            get_log_forwarding_status,
+        )
+
+        with (
+            patch.dict("os.environ", {"KIBANA_OTEL_LOGS_ENABLED": "true"}, clear=True),
+            patch("kibana.observability.OTEL_LOGS_AVAILABLE", False),
+        ):
+            configure_opentelemetry(enabled=True, exporter="console", logs_enabled=True)
+            status = get_log_forwarding_status()
+
+        assert status["configuration"]["logs_enabled"] == "false"
+        assert status["handlers_configured"] == 0
+
+    @pytest.mark.skipif(not OTEL_AVAILABLE, reason="OpenTelemetry not installed")
+    @pytest.mark.parametrize(
+        "not_applied",
+        [
+            pytest.param({"enabled": False}, id="telemetry off"),
+            pytest.param({"enabled": True, "exporter": "nope"}, id="no exporter"),
+        ],
+    )
+    def test_status_keeps_the_settings_when_a_later_call_is_not_applied(
+        self, not_applied
+    ):
+        """Such a call leaves the earlier handlers in place, so also the status."""
+        from kibana.observability import (
+            configure_opentelemetry,
+            get_log_forwarding_status,
+        )
+
+        with patch.dict("os.environ", {}, clear=True):
+            configure_opentelemetry(
+                enabled=True,
+                exporter="console",
+                logs_enabled=True,
+                logs_level="ERROR",
+                logs_loggers=["status-app"],
+            )
+            before = get_log_forwarding_status()
+            configure_opentelemetry(
+                logs_enabled=True,
+                logs_level="DEBUG",
+                logs_loggers=["other"],
+                **not_applied,
+            )
+
+            assert get_log_forwarding_status() == before
+        assert before["configuration"]["logs_level"] == "ERROR"
+
+    @pytest.mark.skipif(not OTEL_AVAILABLE, reason="OpenTelemetry not installed")
+    def test_status_reports_forwarding_from_the_root_logger(self):
+        """``logs_loggers=[""]`` forwards every logger through the root logger."""
+        from kibana.observability import (
+            configure_opentelemetry,
+            get_log_forwarding_status,
+        )
+
+        root = logging.getLogger()
+        handlers_before, level_before = root.handlers[:], root.level
+        try:
+            with patch.dict("os.environ", {}, clear=True):
+                configure_opentelemetry(
+                    enabled=True,
+                    exporter="console",
+                    logs_enabled=True,
+                    logs_loggers=[""],
+                )
+                status = get_log_forwarding_status()
+        finally:
+            root.handlers[:] = handlers_before
+            root.setLevel(level_before)
+
+        assert status["configuration"]["logs_loggers"] == "root"
+        assert [entry["name"] for entry in status["active_loggers"]] == ["root"]
+
+    @pytest.mark.skipif(not OTEL_AVAILABLE, reason="OpenTelemetry not installed")
+    def test_reconfiguring_removes_the_handler_from_the_root_logger(self):
+        """A closed handler left on root keeps Python from printing warnings."""
+        import kibana.observability._logging as _logging_mod
+        from kibana.observability import configure_opentelemetry
+
+        root = logging.getLogger()
+        handlers_before, level_before = root.handlers[:], root.level
+        try:
+            with patch.dict("os.environ", {}, clear=True):
+                configure_opentelemetry(
+                    enabled=True,
+                    exporter="console",
+                    logs_enabled=True,
+                    logs_loggers=[""],
+                )
+                (handler,) = _logging_mod._created_log_handlers
+                assert handler in root.handlers
+
+                configure_opentelemetry(
+                    enabled=True,
+                    exporter="console",
+                    logs_enabled=True,
+                    logs_loggers=["kibana"],
+                )
+                assert root.handlers == handlers_before
+        finally:
+            root.handlers[:] = handlers_before
+            root.setLevel(level_before)
 
     def test_validate_log_forwarding_configuration_valid(self):
         """Test validate_log_forwarding_configuration with valid config."""

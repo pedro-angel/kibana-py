@@ -121,7 +121,7 @@ This guide covers common issues you may encounter when using kibana-py and their
    client = Kibana("http://localhost:5601")
 
    # Override timeout for specific request
-   response = client.options(request_timeout=120).actions.list()
+   response = client.options(request_timeout=120).connectors.get_all()
    ```
 
 3. Check Kibana performance:
@@ -290,10 +290,10 @@ This guide covers common issues you may encounter when using kibana-py and their
 2. Check space ID format:
    ```python
    # Correct - use space ID, not name
-   response = client.actions.list(space_id="marketing")
+   response = client.connectors.get_all(space_id="marketing")
 
    # Incorrect - using space name instead of ID
-   # response = client.actions.list(space_id="Marketing Space")
+   # response = client.connectors.get_all(space_id="Marketing Space")
    ```
 
 3. Create space if needed:
@@ -375,7 +375,7 @@ This guide covers common issues you may encounter when using kibana-py and their
    marketing_client = client.space("marketing")
 
    # No validation on subsequent calls
-   connectors = marketing_client.actions.list()
+   connectors = marketing_client.connectors.get_all()
    connector = marketing_client.actions.get(id="connector-id")
    ```
 
@@ -389,7 +389,7 @@ This guide covers common issues you may encounter when using kibana-py and their
    ```python
    # Space validation results are cached for 5 minutes by default
    # Multiple operations to same space use cached validation
-   response1 = client.actions.list(space_id="marketing")  # Validates
+   response1 = client.connectors.get_all(space_id="marketing")  # Validates
    response2 = client.actions.get(id="id", space_id="marketing")  # Uses cache
    ```
 
@@ -685,13 +685,13 @@ This guide covers common issues you may encounter when using kibana-py and their
 
    # Use context manager
    with Kibana("http://localhost:5601") as client:
-       response = client.actions.list()
+       response = client.connectors.get_all()
        # Client automatically closed
 
    # Or close manually
    client = Kibana("http://localhost:5601")
    try:
-       response = client.actions.list()
+       response = client.connectors.get_all()
    finally:
        client.close()
    ```
@@ -772,7 +772,7 @@ logging.getLogger("elastic_transport").setLevel(logging.DEBUG)
 # Now API calls will be logged
 from kibana import Kibana
 client = Kibana("http://localhost:5601")
-response = client.actions.list()
+response = client.connectors.get_all()
 ```
 
 ### Handling Transient Errors
@@ -799,7 +799,7 @@ def retry_api_call(func, max_retries=3, delay=1):
 
 # Usage
 client = Kibana("http://localhost:5601")
-response = retry_api_call(lambda: client.actions.list())
+response = retry_api_call(lambda: client.connectors.get_all())
 ```
 
 :::{seealso}
