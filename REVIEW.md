@@ -80,9 +80,13 @@ review that names such a rule in a finding with another mark.
   has a `Changelog` part that names, for each change in behaviour that a caller of the package,
   a contributor or a releaser can observe, the line of its entry under *Unreleased* (in a
   release PR, the section of the version it releases) or the policy clause that exempts it; a
-  change with neither breaks this rule. The gate's `changelog_entry` criterion does not cover
-  this: it checks only that `CHANGELOG.md` has an *Unreleased* or version heading. A breach is
-  🔴.
+  change with neither breaks this rule. An entry covers a change only when its own words tell a
+  reader who knows nothing but the entry what happens now, and in which case. One entry may
+  cover several changes, if its words say each of them. A change that the entry only implies is
+  not covered. This holds for what someone meets who uses the package, or a `make` target, as
+  the docs describe; a rarer effect, such as a race between threads, needs no words of its own.
+  The gate's `changelog_entry` criterion does not cover this: it checks only that `CHANGELOG.md`
+  has an *Unreleased* or version heading. A breach is 🔴.
 - **Secrets and supply chain.** No credentials, hostnames or internal names in the diff. GitHub
   Actions stay pinned to a full commit SHA. New dependencies are justified and bounded. A breach
   is 🔴.

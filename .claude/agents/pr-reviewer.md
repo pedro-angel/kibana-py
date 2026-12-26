@@ -65,10 +65,12 @@ this file and the rules in `<main>`.
 5. List each change in behaviour in the diff that a caller of the package, a contributor or a
    releaser can observe, such as what a `make` target passes, skips or needs. For each one, find
    its entry under *Unreleased* in `<head>/CHANGELOG.md`, or the clause of the Changelog Policy
-   in `<main>/CONTRIBUTING.md` that exempts it. Read the section heading above an entry before
-   you count it: one in the section of an earlier release does not count. In a release PR, the
-   entry is in the section of the version it releases. Check that `<head>/docs/source/changelog.md`
-   mirrors the entry.
+   in `<main>/CONTRIBUTING.md` that exempts it. State the old and the new behaviour of the
+   change, then quote the words of the entry that say the new one. An entry that only implies it
+   does not cover it (`REVIEW.md`, "Docs and changelog"). Read the section heading above an entry
+   before you count it: one in the section of an earlier release does not count. In a release PR,
+   the entry is in the section of the version it releases. Check that
+   `<head>/docs/source/changelog.md` mirrors the entry.
 6. Grade each finding by `<main>/REVIEW.md`. Each finding is one line,
    `- <marker> <path>:<line> [<Name>] …`, where `<Name>` is the exact bold name of the rule in
    `<main>/REVIEW.md` that the finding applies, without its full stop, or `none` when the change
@@ -88,13 +90,13 @@ Review of <PR #n, or the branch> at <head short SHA>
 Findings
 - 🔴 path/to/file.py:123 [<Name>] what breaks, for which input or caller. Fix: ...
 - 🟡 path/to/file.py:45 [none] ...
-- 🟣 ...
+- 🟣 path/to/file.py:67 [none] ...
 
 Review-rule changes: none, or one line for each:
 - <file>: <what changes, and what it makes possible>
 
 Changelog: none, or one line for each observable change in behaviour (step 5):
-- <the change>: CHANGELOG.md:<line>, <first words of the entry>
+- <the change: before, and now>: CHANGELOG.md:<line>, "<the words of the entry that say what happens now>"
 - <the change>: exempt, "<words of the Changelog Policy clause>"
 - <the change>: no entry, see the finding
 
