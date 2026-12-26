@@ -87,4 +87,4 @@ repos:
         entry: scripts/test_independent_review.py
         language: python
         pass_filenames: false
-        files: ^(scripts/(independent-review\.sh|test_independent_review\.py|checks/definition-of-done\.sh)|Makefile|AGENTS\.md|\.claude/agents/pr-reviewer\.md|\.github/workflows/ci\.yml)$
+        files: ^(scripts/(independent-review\.sh|test_independent_review\.py|checks/definition-of-done\.sh)|Makefile|AGENTS\.md|REVIEW\.md|\.claude/agents/pr-reviewer\.md|\.github/workflows/ci\.yml)$

@@ -66,15 +66,17 @@ each new head of a PR, in this order:
    add its title and the file with its description:
    `hand-over <new folder> "<title>" <body file>`. `hand-over` accepts the quick GO of
    step 1. If the stack suites then fail, the fix is a new commit and needs a new review.
+   `hand-over` prints which files the change touches: look for one that does not belong.
 3. **Push**, once the review has posted its comment:
    - an open PR: `scripts/independent-review.sh push`;
    - a new PR: `scripts/independent-review.sh open "<title>" <body file>`, with the same title
      and description. It pushes the branch and opens the PR from the issue that holds the
-     CLEAR comment, so CI's first run finds it. If the PR will not be opened, close that issue
-     with `withdraw <commit>`.
+     CLEAR comment, so CI's first run finds it. If the PR will not be opened, run
+     `withdraw <commit>`, which deletes that comment and closes the issue.
 
-   Both need the recorded GO (for a clean merge of `main`, below, that of the commit it merges
-   into), and both exit 3 while there is no CLEAR yet: wait for the review's message, do not poll.
+   Both need the recorded GO (for a clean merge of `main`, below, its own or that of the commit
+   it merges into), and both exit 3 while there is no CLEAR yet: wait for the review's message, do
+   not poll.
 4. **CI is green** on the PR head. `.github/workflows/ci.yml` holds every CI job. Its `ci` job
    runs even when another job failed or was skipped, and passes only when every other job in
    `ci.yml` succeeded, `review-gate` included. The `main` ruleset requires `ci` alone, and requires the branch to
@@ -109,8 +111,8 @@ Two cases differ:
 
 - **A head that only merges `main`** into a CLEAR head, without a conflict, keeps that CLEAR
   and needs no new review ("Update branch", or a local merge you push with `push`). To be pushed
-  it needs no GO of its own, but the CLEAR commit needs its recorded GO, because its review may
-  have started from a quick one. `review-gate` checks it: the merge's second parent is in `main`'s history on
+  it needs a recorded GO, its own or the CLEAR commit's, because the review may have started
+  from a quick one. `review-gate` checks it: the merge's second parent is in `main`'s history on
   GitHub, the tree is exactly what `git merge-tree` makes of the two parents, and repeated
   merges are walked back to the commit with the marker. A merge that resolved a conflict, or
   that brings in a change to the review rules from `main`, needs a new review. The reviewer has
@@ -142,34 +144,54 @@ its own work. The project's main chat starts it. No Claude token is stored in Gi
   uses `git archive`. It deletes the head's symlinks and renames its Claude configuration
   (`.claude/`, `.claude.json`, `.mcp.json`, `CLAUDE.md`, `CLAUDE.local.md` and `AGENTS.md`, in any
   case), so nothing in it configures a session, and tells the reviewer which paths in `moved.txt`.
+  It refuses a changed file with a quote, a backslash or a control character in its name.
 - **Review (`run`).** The reviewer is a headless process, `claude -p --restricted --tools
   Read,Grep,Glob --strict-mcp-config`, with the text of `main`'s
-  `.claude/agents/pr-reviewer.md` as its system prompt. It can read only the export, `main`
+  `.claude/agents/pr-reviewer.md` as its system prompt. It always runs on one model, the
+  `REVIEWER_MODEL` of the script. It can read only the export, `main`
   and the change files. No code from the PR runs in the review; `make dod` and CI run the
   tests. The rules come from `main`, so a PR that changes them is judged by the old ones. When
-  its Read calls left lines out (see Verdict), `run` resumes the same session with the same
-  limits, at most twice, and names those lines; the last report counts. It does not after a
-  report that may block: one with a 🔴 anywhere, or with a line about the verdict that is not
-  exactly `Verdict: CLEAR` or `Verdict: INCOMPLETE`. A report without a verdict is resumed.
-- **Verdict.** BLOCKING when the report has a 🔴 finding or no single `Verdict: CLEAR` line.
-  INCOMPLETE when its `Read in full:` list is not exactly the changed files, when it has no
-  `Review-rule changes:` section, or when the reviewer did not read everything: run the reviewer
-  again, and post nothing. Otherwise CLEAR. What was read is taken from the reviewer's own log
-  (`stream.jsonl`), not from its report: the results of its Read calls must hold every line of
-  the diff, of `main`'s `REVIEW.md` and of each changed file (`main`'s copy of a deleted file). A
-  symlink or a submodule is read in the diff, and an image counts when Read returned it as one.
+  its Read calls left lines out, or its findings are not in their form (see Verdict), `run` resumes
+  the same session with the same limits, at most twice, says what is missing, and asks it to
+  grade every finding again. It names a changed file by its line in `files.txt`, so no name from
+  the PR reaches the prompt, and does not ask twice for the same lines. The last report counts,
+  and `record.md` shows every round's. There is no resume after a report that may block: one with
+  a 🔴 anywhere, with a finding graded too low, or with a line about the verdict that is not
+  exactly `Verdict: CLEAR` or `Verdict: INCOMPLETE`. A report without a verdict line counts as
+  unfinished here, not as one that may block.
+- **Verdict.** BLOCKING when the report has a 🔴 finding, a finding graded too low, or no single
+  `Verdict: CLEAR` line. A finding is graded too low when it names a rule of `main`'s `REVIEW.md`
+  that ends with "A breach is 🔴." and is not 🔴.
+  INCOMPLETE when the report says so or has no verdict, and nothing in it blocks; when its
+  `Read in full:` list is not exactly the changed files; when it has no `Review-rule changes:`
+  section; when its findings are not in the form that the reviewer agent file gives, each with a
+  rule of `REVIEW.md` or `[none]` (it needs one line `Findings: none`, or one line `Findings` with
+  only findings under it), or another line names a rule that blocks as `[<Name>]`; when the
+  reviewer did not read everything; or when its log names another model than `REVIEWER_MODEL`,
+  because Claude Code can move a request to another one by itself, and then there is no resume
+  either: run the reviewer again, and post nothing. Otherwise CLEAR.
+  The script checks a grade against the rule that the finding names; the review thread checks that
+  it names the right one. So before `post`, the review thread reads the whole report, and every
+  finding that says `[none]` in every round of `record.md`, and uses `block` (below) when one
+  breaks a rule that blocks.
+  What was read is taken from the reviewer's own log (`stream.jsonl`), not from its report: the
+  results of its Read calls must hold every line of the diff, of `main`'s `REVIEW.md` and of each
+  changed file (`main`'s copy of a deleted file). A run of bytes that are not UTF-8 counts as one
+  character, and a NUL as a space. A symlink or a submodule is read in the diff, and an image
+  counts when Read returned it as one.
   Any other file that Read does not return line by line, such as an archive, a PDF or a notebook,
-  keeps the review INCOMPLETE.
+  keeps the review INCOMPLETE, and so does a single line longer than the reviewer's context.
   When the review thread itself finds a 🔴 that the report misses or grades lower, it records
   that with `block <dir> "<reason>"`. In that clone the verdict of that commit is then
   BLOCKING, whatever a later run of the reviewer says, in a new folder too.
 - **On CLEAR (`post`)**, one comment goes on the open PR or, for a PR that is not open yet, on a
-  new issue with its title and description. The comment is exactly the line below and then the
-  marker `<!-- independent-review: CLEAR <full head sha> -->`, alone on the last line before
-  Claude Code's comment footer. It never holds findings or any other text: the script writes it
-  all from fixed text and the commit id, compares it with the line below before posting, and
-  reads GitHub's copy back. If that copy says anything else, the script deletes the comment,
-  re-runs `review-gate` and fails, so no marker stays that failed its check.
+  new issue with its title and description. A PR that was opened after `prepare` must have the
+  title and description the reviewer read, or nothing is posted. The comment is exactly the line
+  below and then the marker `<!-- independent-review: CLEAR <full head sha> -->`, alone on the
+  last line before Claude Code's comment footer. It never holds findings or any other text: the
+  script writes it all from fixed text and the commit id, compares it with the line below before
+  posting, and reads GitHub's copy back. If that copy says anything else, the script deletes the
+  comment, re-runs `review-gate` and fails, so no marker stays that failed its check.
 
   > Checked: the diff against `main` and every changed file in full, under `REVIEW.md` from
   > `main`.
@@ -183,12 +205,12 @@ its own work. The project's main chat starts it. No Claude token is stored in Gi
   commit, `revoke <dir>` deletes it and re-runs the PR's `review-gate` job, because a check
   keeps its result until it runs again. When the blocked commit only merges `main` into a CLEAR
   one, `revoke` deletes the comment of that one.
-- **In both cases** the thread keeps `record.md` (the full report, what was read, the head commit
-  and the session ids) and `stream.jsonl` in the project's files and sends the author every
-  finding. A report on a PR that was written outside the project, such as Dependabot's, goes to
-  the thread that takes that PR through this gate. Fix every 🔴; fix or
-  answer each 🟡; report each 🟣 to the main chat for the backlog. Put what you did about
-  them in the verdict comment (step 5).
+- **In both cases** the thread keeps `record.md` (every round's full report, what was read, the
+  head commit and the session ids) and `stream.jsonl` in the project's files and sends the
+  author every finding, also one that a later round dropped. A report on a PR that was written
+  outside the project, such as Dependabot's, goes to the thread that takes that PR through this
+  gate. Fix every 🔴; fix or answer each 🟡; report each 🟣 to the main chat for the backlog. Put
+  what you did about them in the verdict comment (step 5).
 - **The gate.** The `review-gate` job of `ci.yml` passes only when a PR comment by
   `pedro-angel`, posted through the Claude GitHub App, has that marker for the exact head commit
   alone on its last line, or when the head only merges `main` into such a commit. It removes
