@@ -67,6 +67,7 @@ def clean_log_forwarding():
     if handlers:
         _cleanup_log_handlers(handlers)
         _logging_mod._created_log_handlers = []
+    _logging_mod._applied_log_settings = None
 
     yield
 
@@ -75,6 +76,7 @@ def clean_log_forwarding():
     if handlers:
         _cleanup_log_handlers(handlers)
         _logging_mod._created_log_handlers = []
+    _logging_mod._applied_log_settings = None
 
 
 class TestOTLPLogForwarding:

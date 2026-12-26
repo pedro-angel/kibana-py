@@ -23,8 +23,8 @@ traces_enabled, logs_enabled = configure_example_telemetry(
     logs_enabled=True
 )
 
-# Create logger
-logger = logging.getLogger("my-app")
+# Create logger (the examples forward the "kibana" loggers by default)
+logger = logging.getLogger("kibana.my-app")
 
 # Initialize client
 client = Kibana("http://localhost:5601")
@@ -80,7 +80,7 @@ configure_opentelemetry(
 ```python
 import logging
 
-logger = logging.getLogger("my-app")
+logger = logging.getLogger("kibana.my-app")
 
 # Log with structured data
 logger.info(
@@ -97,25 +97,28 @@ logger.info(
 
 ## Log-Trace Correlation
 
-When both traces and logs are enabled, logs automatically include trace correlation:
+When both traces and logs are enabled, a log record written inside a span carries the ids of
+that span. The span of a request ends with the request, so open one around the request and
+your own logs. `client` and `logger` are those of the quick start:
 
 ```python
-# This creates a trace
-response = client.actions.list()
+from kibana.observability import span_context
 
-# This log is correlated with the trace
-logger.info(
-    "Retrieved connectors",
-    extra={
-        "connector_count": len(response.body),
-        "operation": "list_connectors"
-    }
-)
+# The request and the log share the trace of this span
+with span_context("list-connectors"):
+    response = client.connectors.get_all()
+    logger.info(
+        "Retrieved connectors",
+        extra={
+            "connector_count": len(response.body),
+            "operation": "list_connectors"
+        }
+    )
 ```
 
 In APM, you'll see:
-- The trace for `client.actions.list()`
-- The log message with the same `trace_id` and `span_id`
+- A trace with the `list-connectors` span and, under it, the span of `client.connectors.get_all()`
+- The log message, with the `trace_id` and `span_id` of the `list-connectors` span
 - Ability to navigate between traces and logs
 
 ## Viewing Telemetry Data
@@ -211,7 +214,7 @@ The examples that support telemetry display its status:
 ### Common Issues
 
 1. **Traces not appearing**: Check `KIBANA_OTEL_ENABLED=true`
-2. **Logs not appearing**: Check `KIBANA_OTEL_LOGS_ENABLED=true`
+2. **Logs not appearing**: Check `KIBANA_OTEL_ENABLED=true` and `KIBANA_OTEL_LOGS_ENABLED=true`
 3. **Authentication errors**: Verify APM token
 
 ## Next Steps

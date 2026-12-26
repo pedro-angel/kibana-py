@@ -1183,10 +1183,29 @@ class TestEnhancedTelemetryConfiguration:
                         assert traces_configured is True
                         assert logs_configured is False
 
-                        # Verify configure_opentelemetry was called without log parameters
+                        # Passed on, not left out: configure_opentelemetry would
+                        # read KIBANA_OTEL_LOGS_ENABLED instead.
                         mock_configure.assert_called_once()
                         call_args = mock_configure.call_args
-                        assert "logs_enabled" not in call_args.kwargs
+                        assert call_args.kwargs["logs_enabled"] is False
+
+    def test_configure_example_telemetry_logs_disabled_by_argument(self):
+        """``logs_enabled=False`` wins over KIBANA_OTEL_LOGS_ENABLED=true."""
+
+        env_vars = {"KIBANA_OTEL_ENABLED": "true", "KIBANA_OTEL_LOGS_ENABLED": "true"}
+
+        with patch.dict(os.environ, env_vars, clear=True):
+            with patch("utils.load_local_env", return_value={}):
+                with patch("utils._test_apm_connectivity", return_value=True):
+                    with patch(
+                        "kibana.observability.configure_opentelemetry", autospec=True
+                    ) as mock_configure:
+                        assert configure_example_telemetry(logs_enabled=False) == (
+                            True,
+                            False,
+                        )
+
+        assert mock_configure.call_args.kwargs["logs_enabled"] is False
 
     def test_configure_example_telemetry_ignores_log_specific_endpoint_variables(self):
         """OTLP log-specific variables do not turn the examples' telemetry off.

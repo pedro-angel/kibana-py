@@ -375,6 +375,14 @@ def configure_opentelemetry(
             console_export=console_export,
         )
 
+    _logging_mod._applied_log_settings = {
+        # "false" too when no handler could be attached: nothing is forwarded.
+        "logs_enabled": "true" if _logging_mod._created_log_handlers else "false",
+        "logs_level": logs_level,
+        # An empty name is the root logger.
+        "logs_loggers": ",".join(str(name) or "root" for name in logs_loggers),
+    }
+
     # Reached only when the configuration actually took effect: every path
     # that changed nothing returned above with a warning instead. Both the
     # fact and the wording come from the installer's locked observation — a

@@ -25,7 +25,7 @@ The examples that support telemetry display its status at startup. Look for this
 | Status | Meaning | Action Required |
 |--------|---------|-----------------|
 | `✅ Logs: Enabled` | Log forwarding is working | None |
-| `❌ Logs: Disabled` | Log forwarding is disabled | Enable with `KIBANA_OTEL_LOGS_ENABLED=true` |
+| `❌ Logs: Disabled` | Log forwarding is disabled | Enable with `KIBANA_OTEL_ENABLED=true` and `KIBANA_OTEL_LOGS_ENABLED=true` |
 | `⚠️ Logs: Partial` | Some loggers configured | Check logger names |
 | `❌ APM server not available` | Cannot connect to APM server | Check APM server and network |
 
@@ -36,7 +36,7 @@ The examples that support telemetry display its status at startup. Look for this
 **Symptom**: `❌ Logs: Disabled` in status output
 
 **Causes**:
-- `KIBANA_OTEL_LOGS_ENABLED` not set to `true`
+- `KIBANA_OTEL_ENABLED` or `KIBANA_OTEL_LOGS_ENABLED` not set to `true`
 - Missing OpenTelemetry logs dependencies
 - Configuration precedence issues
 
@@ -44,12 +44,14 @@ The examples that support telemetry display its status at startup. Look for this
 
 1. Enable log forwarding:
    ```bash
+   export KIBANA_OTEL_ENABLED=true
    export KIBANA_OTEL_LOGS_ENABLED=true
    ```
 
 2. When you run an example, check the `.env` file it reads:
    ```bash
    # In elastic-start-local/.env
+   KIBANA_OTEL_ENABLED=true
    KIBANA_OTEL_LOGS_ENABLED=true
    ```
 
@@ -124,10 +126,10 @@ The examples that support telemetry display its status at startup. Look for this
    export KIBANA_OTEL_LOGS_LOGGERS=kibana,my-app,my-module
    ```
 
-3. Use wildcard for testing (not recommended for production):
+3. Use the root logger for testing (not recommended for production):
    ```bash
    # Forward all loggers (expensive)
-   export KIBANA_OTEL_LOGS_LOGGERS=""
+   export KIBANA_OTEL_LOGS_LOGGERS=root
    ```
 
 4. Debug logger names:
@@ -382,7 +384,7 @@ The examples that support telemetry display its status at startup. Look for this
 
 1. Enable both traces and logs:
    ```bash
-   export KIBANA_OTEL_ENABLED=true      # Enable traces
+   export KIBANA_OTEL_ENABLED=true      # Enable telemetry, required for logs too
    export KIBANA_OTEL_LOGS_ENABLED=true # Enable logs
    ```
 
@@ -394,16 +396,16 @@ The examples that support telemetry display its status at startup. Look for this
 3. Log within trace context:
    ```python
    from kibana import Kibana
+   from kibana.observability import span_context
    import logging
 
    logger = logging.getLogger("my-app")
    client = Kibana("http://localhost:5601")
 
-   # This creates a trace
-   response = client.actions.list()
-
-   # Log immediately after API call (within trace context)
-   logger.info(f"Retrieved {len(response.body)} connectors")
+   # The request and the log share the trace of this span
+   with span_context("list-connectors"):
+       response = client.connectors.get_all()
+       logger.warning(f"Retrieved {len(response.body)} connectors")  # Not forwarded if the level is ERROR
 
    client.close()
    ```
@@ -506,15 +508,20 @@ logging.basicConfig(
 """Test log forwarding functionality."""
 
 import logging
+import os
 import time
 from examples.utils import configure_example_telemetry, print_telemetry_info
+
+os.environ['KIBANA_OTEL_ENABLED'] = 'true'
+os.environ['KIBANA_OTEL_LOGS_ENABLED'] = 'true'
+os.environ['KIBANA_OTEL_LOGS_LOGGERS'] = 'kibana'
 
 def test_log_forwarding():
     print("🧪 Testing Log Forwarding")
     print("=" * 40)
 
     # Configure telemetry
-    traces_enabled, logs_enabled = configure_example_telemetry(logs_enabled=True)
+    traces_enabled, logs_enabled = configure_example_telemetry()
     print_telemetry_info()
 
     if not logs_enabled:
@@ -522,7 +529,7 @@ def test_log_forwarding():
         return False
 
     # Create test logger
-    logger = logging.getLogger("test-app")
+    logger = logging.getLogger("kibana.test-app")
 
     # Test different log levels
     print("\n📝 Sending test logs...")
@@ -609,18 +616,24 @@ echo "✅ All APM server checks passed"
 """Monitor log forwarding performance."""
 
 import logging
+import os
 import time
 from examples.utils import configure_example_telemetry
 
+os.environ['KIBANA_OTEL_ENABLED'] = 'true'
+os.environ['KIBANA_OTEL_LOGS_ENABLED'] = 'true'
+os.environ['KIBANA_OTEL_LOGS_LOGGERS'] = 'kibana'
+os.environ['KIBANA_OTEL_LOGS_LEVEL'] = 'WARNING'
+
 def performance_test():
     # Configure telemetry
-    traces_enabled, logs_enabled = configure_example_telemetry(logs_enabled=True)
+    traces_enabled, logs_enabled = configure_example_telemetry()
 
     if not logs_enabled:
         print("❌ Log forwarding not enabled")
         return
 
-    logger = logging.getLogger("perf-test")
+    logger = logging.getLogger("kibana.perf-test")
 
     # Test log forwarding performance
     num_logs = 100
@@ -749,7 +762,7 @@ print(f"Configuration: {config}")
    export KIBANA_OTEL_ENABLED=true
    export KIBANA_OTEL_LOGS_ENABLED=true
    export KIBANA_OTEL_LOGS_LEVEL=DEBUG
-   export KIBANA_OTEL_LOGS_LOGGERS=""  # All loggers
+   export KIBANA_OTEL_LOGS_LOGGERS=root  # All loggers
    python examples/simple_index_connector.py
    ```
 

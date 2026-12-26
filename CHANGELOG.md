@@ -47,6 +47,16 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 - **`get_log_forwarding_status()` no longer reports log settings that have no effect.** Its `logs_endpoint` and `logs_protocol` showed the values of `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` and `OTEL_EXPORTER_OTLP_LOGS_PROTOCOL`, which the library does not use: logs go to the endpoint of the traces, with their protocol. Both now always say `derived from traces`.
 
+- **`get_log_forwarding_status()` reports the settings in effect.** Its `logs_enabled`, `logs_level` and `logs_loggers` came from the environment, so after `configure_opentelemetry(logs_level="ERROR")` it still said `WARNING`. It now reports what was applied, also when that differs from the environment. Once a configuration is applied, `logs_enabled` is `false` when no log handler could be attached, and stays `true` after `KibanaInstrumentor.disable()`, which stops spans but not log forwarding. Before that, also after a first call that was not applied, the status still shows what the environment asks for. The root logger, which `active_loggers` left out, is listed as `root`.
+
+- **Reconfiguring log forwarding also removes the old handler from the root logger.** After `logs_loggers=[""]` it stayed there, closed. It forwarded nothing, but with no other handler on the root logger, Python stopped printing the warnings of other loggers to stderr and `logging.basicConfig()` did nothing.
+
+- **The log forwarding guides say that it needs `enabled=True`.** Several snippets passed only `logs_enabled=True`, and the migration guide's "no traces" scenario passed `enabled=False`; both forward nothing. The scenario now uses `OTEL_TRACES_SAMPLER=always_off`. To forward every logger, the troubleshooting guide now sets `KIBANA_OTEL_LOGS_LOGGERS=root`; an empty value forwards none.
+
+- **The guides' log forwarding scripts forward the logs they write.** Several logged to a logger that is not forwarded by default, and the correlation snippets logged after the request's span had ended, so their records carried no trace id. They also called `client.actions.list()`, which does not exist; it is `client.connectors.get_all()`.
+
+- **`configure_example_telemetry(logs_enabled=False)` in `examples/utils.py` turns log forwarding off.** With `KIBANA_OTEL_LOGS_ENABLED=true` set, the variable won and logs were still forwarded.
+
 - **`examples/spaces_management.py` works with a blank `ES_LOCAL_API_KEY`.** It sent the empty key instead of the user name and password, and got a 401. It now creates its client like the other examples.
 
 ## [0.11.0] - 2026-12-24
