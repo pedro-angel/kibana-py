@@ -434,12 +434,10 @@ def get_log_forwarding_status() -> dict[str, Any]:
         "logs_enabled": os.getenv("KIBANA_OTEL_LOGS_ENABLED", logs_enabled_actual),
         "logs_level": os.getenv("KIBANA_OTEL_LOGS_LEVEL", "WARNING"),
         "logs_loggers": os.getenv("KIBANA_OTEL_LOGS_LOGGERS", "kibana"),
-        "logs_endpoint": os.getenv(
-            "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", "derived from traces"
-        ),
-        "logs_protocol": os.getenv(
-            "OTEL_EXPORTER_OTLP_LOGS_PROTOCOL", "derived from traces"
-        ),
+        # Always the traces' endpoint and protocol: OTEL_EXPORTER_OTLP_LOGS_ENDPOINT
+        # and OTEL_EXPORTER_OTLP_LOGS_PROTOCOL have no effect, so they are not read.
+        "logs_endpoint": "derived from traces",
+        "logs_protocol": "derived from traces",
     }
 
     for handler in _created_log_handlers:
