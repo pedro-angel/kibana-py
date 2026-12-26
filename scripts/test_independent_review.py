@@ -440,9 +440,13 @@ class HandOver(Review):
         self.git("reset", "-q", "--hard", "HEAD~1")
         self.change()
         out = self.hand_over()
-        for text in ("añadido file.txt | 1 +", "edited.txt", "gone.txt", "3 files changed"):
-            self.assertIn(text, out)
+        self.assertIn("The change against main:\nA\tañadido file.txt\nM\tedited.txt\nD\tgone.txt\n", out)
         self.assertNotIn("kept.txt", out)
+
+    def test_prints_long_names_in_full(self):
+        name = f"{'folder/' * 20}{'long' * 20}.txt"
+        self.change(lambda: self.write(name, "x\n"))
+        self.assertIn(f"\nA\t{name}\n", self.hand_over())
 
     def test_asks_for_a_title_only_when_no_pull_request_is_open(self):
         self.change()
@@ -504,8 +508,20 @@ class RecordGo(Review):
         self.assertIn("HEAD is no longer", self.script("record-go", self.head, want=1))
         self.assertEqual(self.recorded(), [])
 
+    def test_drop_go_deletes_both_records_of_the_commit(self):
+        self.go()
+        self.write("edited.txt", "again\n")
+        other = self.commit("other")
+        self.go()
+        self.script("record-quick-go", other)
+        for _ in range(2):
+            self.script("drop-go", other)
+            self.assertEqual((self.recorded(), self.recorded("dod-quick-go")), ([self.head], []))
+        self.assertIn("no recorded GO", self.script("hand-over", self.handed, "A title", self.body, want=1))
+
     def test_needs_the_commit(self):
         for args in ((), ("HEAD",)):
+            self.script("drop-go", *args, want=2)
             self.script("record-go", *args, want=2)
         self.assertEqual(self.recorded(), [])
 
@@ -1033,6 +1049,57 @@ class Verdict(Review):
         # A red one blocks, whatever it names.
         for line in ("- 🔴 a:1 [Tests] x", "- 🔴 a:1 [Style] x", "- 🔴 a:1 x"):
             self.assertNotIn("A finding", self.graded(line, want=1))
+
+    def test_the_name_of_a_changed_file_is_no_finding(self):
+        files = ["finding.txt", "findings.md", "findings/a.txt"]
+        self.prepare(lambda: [self.write(file, "x\n") for file in files])
+        self.write("main/REVIEW.md", RULES, root=self.dir)
+        good = self.report(files=files)
+        self.reviewed(good)
+        self.reviewed(self.report(files=[f"`{file}`" for file in files]))
+        self.reviewed(good.replace("Checked: all", "Checked:\n- findings.md"))
+        # Only when the line is nothing else, and not among the findings.
+        for line in ("- Finding: x", "- findings.md x", "- findings.txt", "findings.md"):
+            self.assertIn(f"or none for each:\n  {line}\n",
+                          self.reviewed(good.replace("Checked: all", f"Checked: all\n{line}"), want=3))
+        self.assertIn("  - findings.md\n", self.reviewed(self.report("Findings\n- 🟡 a:1 [none] x\n- findings.md", files), want=3))
+        # What is no changed file does not pass in the list; a mark and a rule's name count there, too.
+        for line, want in (("- finding: x", 3), ("- findings.md [Tests]", 3), ("- 🟡 a:1 [Tests] x", 1), ("- 🔴 a:1 x", 1)):
+            self.reviewed(good.replace("- findings.md\n", f"- findings.md\n{line}\n"), want=want)
+
+    def test_the_name_of_a_changed_file_is_no_verdict(self):
+        files = ["blocking.txt", "test_verdict.py"]
+        self.prepare(lambda: [self.write(file, "x\n") for file in files])
+        # It is resumed, and without a verdict it is INCOMPLETE.
+        report = self.report(files=files)
+        for listed in (report, self.report(files=[f"`{file}`" for file in files])):
+            self.log(self.reads(), name="resume1", result=report)
+            self.reviewed(listed, reads=[])
+            self.assertEqual(len(self.started()), 2)
+            (self.stub / "resume1.jsonl").unlink()
+            self.reviewed(listed.replace("Verdict: CLEAR", "I stop here."), want=3)
+        # Only when the line is nothing else.
+        for line in ("- test_verdict.py: the verdict is no", "- blocking.txt is blocking"):
+            self.reviewed(report.replace("Verdict: CLEAR", line), reads=[], want=1)
+        self.reviewed(report + "- test_verdict.py says so\n", reads=[], want=3)
+        self.assertEqual(len(self.started()), 1)
+
+    def test_a_review_rule_change_may_be_about_the_findings(self):
+        def rules(line, after=""):
+            return self.report(rules=f"Review-rule changes:\n- REVIEW.md: x\n{line}\n{after}")
+        self.prepare()
+        self.write("main/REVIEW.md", RULES, root=self.dir)
+        self.reviewed(rules("- Findings now name their rule."))
+        self.reviewed(rules("\n- `Findings` lines name their rule, and\n  the form stays."))
+        for line, want in (("- Finding: a:3 has no test", 3), ("- Finding 1 a:3 x", 3), ("- Finding a:3 x", 3), ("- 1 finding", 3), ("- Findings", 3),
+                           ("Findings now name their rule.", 3), ("- Findings now name [Tests]", 3),
+                           ("- 🟡 Findings now [Tests]", 1), ("- 🔴 Findings now", 1)):
+            self.reviewed(rules(line), want=want)
+        # A mark before the word counts everywhere.
+        self.reviewed(self.report("Findings\n- 🟡 Findings/a:1 [none] x"))
+        self.reviewed(self.report("Findings\n- 🔴 Findings/a:1 [none] x"), want=1)
+        # Only in that section.
+        self.reviewed(rules("- x", "\nNotes:\n- Findings now name their rule."), want=3)
 
     def test_is_incomplete_unless_every_changed_file_was_read_in_full(self):
         for files in ([], ["edited.txt"], ["edited.txt", "gone.txt", "añadido file.txt", "other.txt"]):
@@ -1704,6 +1771,16 @@ class Push(Review):
         self.assertIn("did not delete the CLEAR comment 9 on #8", self.script("withdraw", self.head, want=1))
         self.assertEqual([method for method, _ in self.writes()], ["DELETE"])
 
+    def test_withdraw_names_an_issue_that_github_did_not_close(self):
+        # A second try would not find it, because its CLEAR is gone.
+        self.issue()
+        del self.routes["PATCH repos/pedro-angel/r/issues/8"]
+        out = self.script("withdraw", self.head, want=1)
+        self.assertIn("GitHub did not close issue 8", out)
+        self.assertIn("gh api -X PATCH repos/pedro-angel/r/issues/8 -f state=closed -f state_reason=not_planned", out)
+        self.assertNotIn("Closed issue", out)
+        self.assertEqual([method for method, _ in self.writes()], ["DELETE", "PATCH"])
+
 
 class CleanMerge(Review):
     """carried: a head that only merges main into a CLEAR head."""
@@ -1958,6 +2035,9 @@ class Agreement(unittest.TestCase):
                              '.[0:(length - ($f | length))] | sub("\\\\s+$"; "") else .')
         gates = [str(path.relative_to(ROOT)) for path in (ROOT / "scripts").glob("**/definition-of-done.sh")]
         self.assertTrue(any(re.search(r'independent-review\.sh record-go "\$\w+"', flat(path)) for path in gates), gates)
+        # Before its first check: the last run counts.
+        self.assertTrue(any(re.search(r'independent-review\.sh drop-go "\$\w+"', flat(path)) for path in gates), gates)
+        self.assertIn("removes the record of an earlier run", flat("AGENTS.md"))
         self.assertIn("independent-review.sh install-hook", flat("Makefile"))
 
 

@@ -149,7 +149,11 @@ def test_a_go_records_the_quick_go_after_the_fast_checks_and_the_go_at_the_end(g
     assert done.returncode == 0, done.stdout
     assert done.stdout.rstrip().endswith("VERDICT: GO")
     assert make == _FAST + _SLOW
-    assert review == [f"record-quick-go {gate.head}", f"record-go {gate.head}"]
+    assert review == [
+        f"drop-go {gate.head}",
+        f"record-quick-go {gate.head}",
+        f"record-go {gate.head}",
+    ]
     quick = done.stdout.index("QUICK GO recorded")
     assert done.stdout.index("GO    matrix_green") < quick
     assert quick < done.stdout.index("benchmark_green")
@@ -162,7 +166,7 @@ def test_a_failing_fast_check_stops_before_the_stack_suites(gate):
     assert "the stack suites did not run" in done.stdout
     # Every fast check still runs, so the report lists all their failures.
     assert make == _FAST
-    assert review == []
+    assert review == [f"drop-go {gate.head}"]
 
 
 def test_a_blocked_fast_check_records_no_quick_go_and_no_go(gate):
@@ -171,7 +175,7 @@ def test_a_blocked_fast_check_records_no_quick_go_and_no_go(gate):
     assert "BLOCKED unit_green" in done.stdout
     assert "VERDICT: BLOCKED" in done.stdout
     assert make == _FAST + _SLOW
-    assert review == []
+    assert review == [f"drop-go {gate.head}"]
 
 
 def test_a_subset_of_the_criteria_records_nothing(gate):
@@ -187,7 +191,7 @@ def test_a_refused_quick_go_stops_before_the_stack_suites(gate):
     assert done.returncode == 1
     assert "no quick GO could be recorded" in done.stdout
     assert make == _FAST
-    assert review == [f"record-quick-go {gate.head}"]
+    assert review == [f"drop-go {gate.head}", f"record-quick-go {gate.head}"]
 
 
 def test_a_refused_go_is_a_no_go(gate):
@@ -196,11 +200,24 @@ def test_a_refused_go_is_a_no_go(gate):
     assert "the GO could not be recorded" in done.stdout
     assert "VERDICT: GO" not in done.stdout
     assert make == _FAST + _SLOW
-    assert review == [f"record-quick-go {gate.head}", f"record-go {gate.head}"]
+    assert review == [
+        f"drop-go {gate.head}",
+        f"record-quick-go {gate.head}",
+        f"record-go {gate.head}",
+    ]
 
 
 def test_a_failing_stack_suite_is_a_no_go_after_the_quick_go(gate):
     done, make, review = gate(fail=["test-integration"])
     assert done.returncode == 1
     assert "NO-GO integration_green" in done.stdout
-    assert review == [f"record-quick-go {gate.head}"]
+    assert review == [f"drop-go {gate.head}", f"record-quick-go {gate.head}"]
+
+
+def test_a_run_starts_only_once_the_earlier_go_is_removed(gate):
+    # Before the first check, so a run that fails or is killed leaves no earlier GO.
+    done, make, review = gate(record_fails=["drop-go"])
+    assert done.returncode == 2
+    assert "VERDICT" not in done.stdout
+    assert make == []
+    assert review == [f"drop-go {gate.head}"]

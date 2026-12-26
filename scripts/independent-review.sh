@@ -41,6 +41,8 @@
 #   record-quick-go <commit>
 #                       the same after the fast checks, while the slow ones still have to run;
 #                       only `hand-over` accepts it
+#   drop-go <commit>    the checks of `make dod` start again for this commit: delete its GO and its
+#                       quick GO, so that the last run counts
 #   install-hook        install the git pre-push hook (the make targets call it); in a clone of
 #                       a fork, where the hook would only be in the way, it only says so
 #   pre-push <remote> <url>   the hook; a push to another owner's repository is not checked
@@ -378,7 +380,7 @@ hand_over() {
     cat "$3" > "$folder/body.md"
   fi
   echo "The change against main:"
-  git --no-pager diff --no-ext-diff --no-textconv --stat "refs/remotes/origin/main...$head"
+  git --no-pager diff --no-ext-diff --no-textconv --no-renames --name-status "refs/remotes/origin/main...$head"
   echo "Give the review thread this folder and this commit:"
   echo "  $folder"
   echo "  $head"
@@ -415,7 +417,9 @@ open_from_issue() {
 }
 
 close_issue() {
-  gh api -X PATCH "repos/$repo/issues/$1" -f state=closed -f state_reason=not_planned > /dev/null
+  gh api -X PATCH "repos/$repo/issues/$1" -f state=closed -f state_reason=not_planned > /dev/null \
+    || die "GitHub did not close issue $1. Its CLEAR is deleted, so a second try does not find it; close it with:
+  gh api -X PATCH repos/$repo/issues/$1 -f state=closed -f state_reason=not_planned"
   echo "Closed issue $1."
 }
 
@@ -702,6 +706,9 @@ ask() {
 #   ungraded<tab><line>  its first [...] is not a rule's name or none; or a line that is not in
 #                        this form, or says that there is none; or any other line of the report
 #                        that names a rule that blocks as [Name]
+# No other line may look like a second heading, so none may start with the word "finding", except
+# one that is only a changed file's name, and a sentence under `Review-rule changes:` that starts
+# with "Findings".
 grades() {
   awk '
     function end_rule(  name) {
@@ -731,9 +738,12 @@ grades() {
     BEGIN {breach = "A breach is 🔴."; blocks["none"] = 0}
     part == 1 && (/^(- |#)/ || (gap && /^[^[:space:]]/)) {end_rule()}
     part == 1 {gap = /^[[:space:]]*$/; if (/^- / || text != "") text = text $0 " "; next}
-    {end_rule()}
-    /^Review-rule changes:/ {under = ""}
-    {line = $0; sub(/^[^[:alnum:]]*Findings/, "", line)}
+    part == 2 {names_of["- " $0]; names_of["- `" $0 "`"]; next}
+    {end_rule(); full = $0; sub(/[[:space:]]+$/, "", full)}
+    /^[^[:space:]]/ && !/^- / {rule_changes = 0}
+    /^Review-rule changes:/ {under = ""; rule_changes = 1}
+    # What stands on the heading line itself, unless the line starts with a mark.
+    {line = $0; if (line !~ /^[^[:alnum:]]*(🔴|🟡|🟣)/) sub(/^[^[:alnum:]]*Findings/, "", line)}
     line ~ /^[[:space:]]*([0-9]+[.)])?[^[:alnum:]]*🔴/ {found = 1; print "red\t" $0; next}
     line ~ /^[[:space:]]*([0-9]+[.)])?[^[:alnum:]]*(🟡|🟣)/ {
       found = 1
@@ -742,7 +752,8 @@ grades() {
       next
     }
     /^Findings(: none)?[[:space:]]*$/ && !headings {headings = 1; under = /none/ ? "none" : "list"; listed = under == "list"; next}
-    tolower($0) ~ /^[^[:alnum:]]*([0-9]+ )?findings?([^[:alnum:]]|$)/ {ungraded($0); next}
+    tolower($0) ~ /^[^[:alnum:]]*([0-9]+ )?findings?([^[:alnum:]]|$)/ && !(full in names_of) \
+      && !(rule_changes && tolower($0) ~ /^- [^[:alnum:]]*findings[^[:alnum:][:space:]:]*[[:space:]]+[[:alpha:]]/) {ungraded($0); next}
     under == "list" && /^[^[:space:]]/ {ungraded($0); next}
     # Every other line, wherever it is.
     {names($0); if (lower || (under == "none" && /🔴|🟡|🟣/)) ungraded($0)}
@@ -750,7 +761,16 @@ grades() {
       if (!headings) ungraded("no line `Findings` or `Findings: none`")
       else if (listed && !found) ungraded("no finding under `Findings`")
     }
-  ' part=1 "$dir/main/REVIEW.md" part=2 "$dir/report.md" || die "cannot check the grades of the findings"
+  ' part=1 "$dir/main/REVIEW.md" part=2 "$dir/state/files" part=3 "$dir/report.md" || die "cannot check the grades of the findings"
+}
+
+# The report without the lines that are only a changed file's name: "verdict" or "blocking" in a name
+# says nothing about the change.
+without_names() {
+  awk '
+    part == 1 {names_of["- " $0]; names_of["- `" $0 "`"]; next}
+    {full = $0; sub(/[[:space:]]+$/, "", full)}
+    !(full in names_of)' part=1 "$dir/state/files" part=2 "$dir/report.md"
 }
 
 # may_block: could someone read the report as one that blocks? With a 🔴 anywhere, a finding graded
@@ -759,7 +779,7 @@ grades() {
 may_block() {
   grep -qF '🔴' "$dir/report.md" \
     || grades | grep -E '^(red|lower)' > /dev/null \
-    || grep -i 'verdict' "$dir/report.md" | grep -vxE 'Verdict: (CLEAR|INCOMPLETE)[[:space:]]*' > /dev/null
+    || without_names | grep -i 'verdict' | grep -vxE 'Verdict: (CLEAR|INCOMPLETE)[[:space:]]*' > /dev/null
 }
 
 # The models of every round, one a line. Claude Code can move a request to another model by itself.
@@ -779,8 +799,8 @@ unread() {
 
 # go_on: while lines are unread, or the findings are not in their form, resume the reviewer's session,
 # at most twice. Not after a report that may block, because the later report would replace it
-# before the review thread sees it. Not twice for the same lines: Read cannot return those of a PDF,
-# for example. Not after a round on another model. Sets `failed` to what went wrong.
+# before the review thread sees it. Not twice for the same list of lines: Read cannot return those
+# of a PDF, for example. Not after a round on another model. Sets `failed` to what went wrong.
 go_on() {
   local now left before='' ungraded session tries=0 prompt
   while [ "$tries" -lt 2 ] && right_model && ! may_block; do
@@ -888,7 +908,7 @@ verdict_of() {
   fi
   if ! grep -qxE 'Verdict: CLEAR[[:space:]]*' <<<"$lines" || [ "$(grep -c '' <<<"$lines")" != 1 ]; then
     if [[ $lines != *$'\n'* ]] && ! may_block \
-      && { [ -n "$lines" ] || ! grep -i 'blocking' "$dir/report.md" > /dev/null; }; then
+      && { [ -n "$lines" ] || ! without_names | grep -i 'blocking' > /dev/null; }; then
       echo INCOMPLETE
       return 3
     fi
@@ -1097,6 +1117,9 @@ case "${1:-}:$#" in
   record-quick-go:2)
     is_commit "$2" || usage
     record_go "$2" "$(quick_go_file "$2")" ;;
+  drop-go:2)
+    is_commit "$2" || usage
+    rm -f "$(go_file "$2")" "$(quick_go_file "$2")" ;;
   install-hook:1) install_hook ;;
   pre-push:3) pre_push "$3" ;;
   carried:3)

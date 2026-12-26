@@ -9,7 +9,8 @@
 # needs no live service) run first; when one fails the run stops before the stack suites,
 # and when all pass a quick GO is recorded (record-quick-go), which is enough to hand the
 # commit over to the independent review while the stack suites run. Both are recorded
-# only for a run of the full dod.config, never for a subset.
+# only for a run of the full dod.config, never for a subset. Such a run first removes what an
+# earlier run recorded for the commit (drop-go), so the last run counts.
 #
 # Each criterion delegates to its make leaf, so the command strings live exactly
 # once, in the Makefile recipes (this repo's leaves use $(VENV_BIN) variables, which
@@ -175,6 +176,9 @@ run_stack_suite() {
   fi
   run_suite "$name" "$@"
 }
+
+# Only a run that can record a GO, below, removes the one of an earlier run.
+if [ "$cfg" = dod.config ]; then scripts/independent-review.sh drop-go "$dod_head" || exit 2; fi
 
 echo "Definition-of-Done gate ($cfg) at $dod_head"
 echo "  (the unit tests marked ipv6 are not part of this GO: CI runs them on every PR,"

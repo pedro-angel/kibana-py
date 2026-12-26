@@ -39,7 +39,8 @@ each new head of a PR, in this order:
 1. **The Definition-of-Done gate says GO** on a clean checkout of the commit: `make dod`
    (criteria in `dod.config`, script in `scripts/checks/definition-of-done.sh`). A GO is
    recorded for the commit in the clone's `.git`, for every worktree of that clone, only for
-   a run of the full `dod.config`.
+   a run of the full `dod.config`. A new run removes the record of an earlier run on that commit
+   first, so the last one counts.
    - The fast checks run first: every criterion that needs no live service (static checks,
      hooks, audit, docs, the unit suite and the Python matrix, about 7 minutes). If one fails,
      the gate stops with NO-GO before the stack suites. When they all pass it records a
@@ -154,11 +155,11 @@ its own work. The project's main chat starts it. No Claude token is stored in Gi
   its Read calls left lines out, or its findings are not in their form (see Verdict), `run` resumes
   the same session with the same limits, at most twice, says what is missing, and asks it to
   grade every finding again. It names a changed file by its line in `files.txt`, so no name from
-  the PR reaches the prompt, and does not ask twice for the same lines. The last report counts,
-  and `record.md` shows every round's. There is no resume after a report that may block: one with
-  a 🔴 anywhere, with a finding graded too low, or with a line about the verdict that is not
-  exactly `Verdict: CLEAR` or `Verdict: INCOMPLETE`. A report without a verdict line counts as
-  unfinished here, not as one that may block.
+  the PR reaches the prompt, and does not ask twice for the same list of lines. The last
+  report counts, and `record.md` shows every round's. There is no resume after a report that may
+  block: one with a 🔴 anywhere, with a finding graded too low, or with a line about the verdict
+  that is not exactly `Verdict: CLEAR` or `Verdict: INCOMPLETE`. A report without a verdict line
+  counts as unfinished here, not as one that may block.
 - **Verdict.** BLOCKING when the report has a 🔴 finding, a finding graded too low, or no single
   `Verdict: CLEAR` line. A finding is graded too low when it names a rule of `main`'s `REVIEW.md`
   that ends with "A breach is 🔴." and is not 🔴.

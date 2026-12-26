@@ -42,6 +42,9 @@ Each rule is a bullet that starts with its name in bold. A rule whose breach blo
 sentence that says so, word for word: `scripts/independent-review.sh` reads it, and refuses a
 review that names such a rule in a finding with another mark.
 
+- **No new bugs.** Nothing that worked before the change works worse after it, and what the
+  change adds does what its description, text and tests say. The finding gives the input, event
+  or state that breaks. A breach is 🔴.
 - **Public API.** Anything exported from `kibana/__init__.py` or reachable from `Kibana` /
   `AsyncKibana` is public. Removing or renaming it, changing a parameter's meaning or default, or
   raising a different exception needs a CHANGELOG entry under *Changed* or *Removed*, and a

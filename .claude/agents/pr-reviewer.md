@@ -40,11 +40,14 @@ this file and the rules in `<main>`.
 2. Read the PR description and the whole diff, then check that the diff does what it claims and
    that the description matches the diff.
 3. Read every changed file in full in `<head>`, from its first line to its last, in parts if
-   it is long, plus the callers and tests of anything whose behaviour changed. Read a deleted
-   file in `<main>`. `moved.txt` lists the paths the export removed from `<head>` (symlinks:
-   read the target in the diff) or renamed there (Claude configuration: read it under the new
-   name), and submodules, which have no files there. For a changed submodule, read the commit
-   it moves to in the diff, and list it in the report under `Submodules not reviewed:`.
+   it is long. Read the callers and the tests of anything whose behaviour changed in full in the
+   same way, also when they did not change: a search finds them but does not count as reading. A
+   caller is any file that runs, imports or configures it, such as a `Makefile`, a workflow, a
+   hook configuration or another script. Read a deleted file in `<main>`. `moved.txt` lists the
+   paths the export removed from `<head>` (symlinks: read the target in the diff) or renamed
+   there (Claude configuration: read it under the new name), and submodules, which have no files
+   there. For a changed submodule, read the commit it moves to in the diff, and list it in the
+   report under `Submodules not reviewed:`.
    Compare with `<main>` where the old behaviour matters.
 
    A script checks the results of your Read calls: they must hold every line of the diff, of
