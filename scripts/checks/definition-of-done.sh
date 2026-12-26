@@ -10,7 +10,8 @@
 # and when all pass a quick GO is recorded (record-quick-go), which is enough to hand the
 # commit over to the independent review while the stack suites run. Both are recorded
 # only for a run of the full dod.config, never for a subset. Such a run first removes what an
-# earlier run recorded for the commit (drop-go), so the last run counts.
+# earlier run recorded for the commit (drop-go), so the last run counts. A run that starts
+# with uncommitted files checks other content than the commit, so it changes no record.
 #
 # Each criterion delegates to its make leaf, so the command strings live exactly
 # once, in the Makefile recipes (this repo's leaves use $(VENV_BIN) variables, which
@@ -178,7 +179,11 @@ run_stack_suite() {
 }
 
 # Only a run that can record a GO, below, removes the one of an earlier run.
-if [ "$cfg" = dod.config ]; then scripts/independent-review.sh drop-go "$dod_head" || exit 2; fi
+changes=
+if [ "$cfg" = dod.config ]; then
+  changes=$(git status --porcelain --untracked-files=normal) || exit 2
+  [ -n "$changes" ] || scripts/independent-review.sh drop-go "$dod_head" || exit 2
+fi
 
 echo "Definition-of-Done gate ($cfg) at $dod_head"
 echo "  (the unit tests marked ipv6 are not part of this GO: CI runs them on every PR,"
@@ -222,6 +227,11 @@ if [ "$nogo" -ne 0 ]; then
   exit 1
 fi
 if [ "$blocked" -eq 0 ] && [ "$cfg" = dod.config ]; then
+  if [ -n "$changes" ]; then
+    echo "VERDICT: NO-GO (the fast checks passed, but there were uncommitted files when the run"
+    echo "  started, so it says nothing about $dod_head; the stack suites did not run)"
+    exit 1
+  fi
   # Refused when HEAD moved or the tree changed since the run started; the GO at the end
   # would be refused for the same reason, so the stack suites would run for nothing.
   scripts/independent-review.sh record-quick-go "$dod_head" || {

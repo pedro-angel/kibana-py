@@ -37,7 +37,11 @@ def _criteria() -> list[str]:
 
 @pytest.fixture
 def gate(tmp_path):
-    """Return run(config=..., fail=..., skip=..., record_fails=...) -> (done, make, review)."""
+    """Return run(config=..., fail=..., skip=..., record_fails=..., change=..., clean_at=...).
+
+    It returns (done, make, review). `change` adds an uncommitted file before the run, and
+    `clean_at` names the make target that removes it again.
+    """
     if not shutil.which("git"):
         pytest.skip("needs git")
     repo = tmp_path / "repo"
@@ -63,6 +67,7 @@ def gate(tmp_path):
     make.write_text(
         "#!/bin/sh\n"
         'echo "$1" >> "$STUBS/make.log"\n'
+        '[ "$1" != "$CLEAN_AT" ] || rm new.txt\n'
         'case " $FAIL " in *" $1 "*) echo "1 failed"; exit 1 ;; esac\n'
         'case "$1" in\n'
         "  test)\n"
@@ -97,7 +102,16 @@ def gate(tmp_path):
         text=True,
     ).stdout.strip()
 
-    def run(config="dod.config", fail=(), skip="", record_fails=()):
+    def run(
+        config="dod.config",
+        fail=(),
+        skip="",
+        record_fails=(),
+        change=False,
+        clean_at="",
+    ):
+        if change:
+            (repo / "new.txt").write_text("new\n", encoding="utf-8")
         for log in ("make.log", "review.log"):
             (tmp_path / log).unlink(missing_ok=True)
         env = {
@@ -107,6 +121,7 @@ def gate(tmp_path):
             "FAIL": " ".join(fail),
             "SKIP": skip,
             "RECORD_FAILS": " ".join(record_fails),
+            "CLEAN_AT": clean_at,
             "GIT_CONFIG_GLOBAL": os.devnull,
         }
         done = subprocess.run(
@@ -124,6 +139,7 @@ def gate(tmp_path):
         return done, lines("make.log"), lines("review.log")
 
     run.head = head
+    run.repo = repo
     return run
 
 
@@ -221,3 +237,22 @@ def test_a_run_starts_only_once_the_earlier_go_is_removed(gate):
     assert "VERDICT" not in done.stdout
     assert make == []
     assert review == [f"drop-go {gate.head}"]
+
+
+@pytest.mark.parametrize("clean_at", ["", "lint"])
+def test_a_run_that_starts_with_uncommitted_files_changes_no_record(gate, clean_at):
+    # Also when the files are gone again before the end.
+    done, make, review = gate(change=True, clean_at=clean_at)
+    assert done.returncode == 1
+    assert "VERDICT: NO-GO" in done.stdout
+    assert "uncommitted files when the run" in done.stdout
+    assert make == _FAST
+    assert review == []
+
+
+def test_a_run_that_cannot_read_the_state_of_the_tree_does_not_start(gate):
+    (gate.repo / ".git" / "index").write_bytes(b"not an index")
+    done, make, review = gate()
+    assert done.returncode == 2
+    assert make == []
+    assert review == []

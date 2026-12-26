@@ -39,8 +39,9 @@ each new head of a PR, in this order:
 1. **The Definition-of-Done gate says GO** on a clean checkout of the commit: `make dod`
    (criteria in `dod.config`, script in `scripts/checks/definition-of-done.sh`). A GO is
    recorded for the commit in the clone's `.git`, for every worktree of that clone, only for
-   a run of the full `dod.config`. A new run removes the record of an earlier run on that commit
-   first, so the last one counts.
+   a run of the full `dod.config`. A new run that starts without uncommitted files first
+   removes the record of an earlier run on that commit, so the last one counts; a run that
+   starts with them changes no record and never says GO.
    - The fast checks run first: every criterion that needs no live service (static checks,
      hooks, audit, docs, the unit suite and the Python matrix, about 7 minutes). If one fails,
      the gate stops with NO-GO before the stack suites. When they all pass it records a
