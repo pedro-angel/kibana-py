@@ -40,8 +40,8 @@ each new head of a PR, in this order:
    (criteria in `dod.config`, script in `scripts/checks/definition-of-done.sh`). A GO is
    recorded for the commit in the clone's `.git`, for every worktree of that clone, only for
    a run of the full `dod.config`. A new run that starts without uncommitted files first
-   removes the record of an earlier run on that commit, so the last one counts; a run that
-   starts with them changes no record and never says GO.
+   removes the record of an earlier run on that commit, so, of runs one after the other, the
+   last one counts; a run that starts with them changes no record and never says GO.
    - The fast checks run first: every criterion that needs no live service (static checks,
      hooks, audit, docs, the unit suite and the Python matrix, about 7 minutes). If one fails,
      the gate stops with NO-GO before the stack suites. When they all pass it records a
@@ -66,8 +66,13 @@ each new head of a PR, in this order:
    `scripts/independent-review.sh hand-over <new folder>` with a folder in the project's files,
    and gives the main chat the folder and the full commit id. For a PR that is not open yet,
    add its title and the file with its description:
-   `hand-over <new folder> "<title>" <body file>`. `hand-over` accepts the quick GO of
-   step 1. If the stack suites then fail, the fix is a new commit and needs a new review.
+   `hand-over <new folder> "<title>" <body file>`. The description lists each change in
+   behaviour that a caller, a contributor or a releaser can observe, with its test and the words
+   of the changelog entry that say it, or the clause of the Changelog Policy that exempts it.
+   Before every hand-over, also after a fix, make the list again and check each sentence of the
+   entry against the code. For a changed script that a contributor or a user runs, one line says
+   how it ran with the guide's defaults and with earlier settings. `hand-over` accepts the quick
+   GO of step 1. If the stack suites then fail, the fix is a new commit and needs a new review.
    `hand-over` prints which files the change touches: look for one that does not belong.
 3. **Push**, once the review has posted its comment:
    - an open PR: `scripts/independent-review.sh push`;

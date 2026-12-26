@@ -661,6 +661,9 @@ not who authored it or how much work it was:
   stricter mock. That a test no longer fails by mistake is not a change to its `make`
   target. Log it only when it changes what the target does: which tests it runs, what
   it needs, or when it skips.
+- **Don't log it** — the text of the rules for contributors, and what an example or its
+  helpers print. Log a change to an example only when running it now works, fails or
+  needs something it did not before.
 - **Carve-out — log it anyway:** a change to **release-pipeline *behavior*** — job
   ordering, gating semantics, anything that changes what a *failed* release leaves
   behind — is dev-facing even though the only file touched is a workflow. The test is
