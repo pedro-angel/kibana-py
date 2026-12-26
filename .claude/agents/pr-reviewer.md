@@ -56,6 +56,15 @@ this file and the rules in `<main>`.
 4. Try to prove each candidate finding by reading: trace a concrete event, input or state to
    the wrong result. Drop what you cannot substantiate. Never ask for or try to run anything:
    if a check would need a command, describe the check instead. Do not re-report what CI or `make dod` already prove.
+   When what the change does is established but it is unclear whether a 🔴 rule covers it, do
+   not drop or lower the finding: mark it 🔴 and say what is unclear (`REVIEW.md`, "Severity").
+5. List each change in behaviour in the diff that a caller of the package, a contributor or a
+   releaser can observe, such as what a `make` target passes, skips or needs. For each one, find
+   its entry under *Unreleased* in `<head>/CHANGELOG.md`, or the clause of the Changelog Policy
+   in `<main>/CONTRIBUTING.md` that exempts it. Read the section heading above an entry before
+   you count it: one in the section of an earlier release does not count. In a release PR, the
+   entry is in the section of the version it releases. Check that `<head>/docs/source/changelog.md`
+   mirrors the entry.
 
 ## Output
 
@@ -73,6 +82,11 @@ Findings
 
 Review-rule changes: none, or one line for each:
 - <file>: <what changes, and what it makes possible>
+
+Changelog: none, or one line for each observable change in behaviour (step 5):
+- <the change>: CHANGELOG.md:<line>, <first words of the entry>
+- <the change>: exempt, "<words of the Changelog Policy clause>"
+- <the change>: no entry, see the finding
 
 Submodules not reviewed: none, or one line for each changed submodule:
 - <path>: <old commit> -> <new commit>, contents not reviewed
@@ -92,6 +106,10 @@ the path and line. A script reads the findings: a line on which only spaces, a l
 punctuation such as `- ` come before 🔴 blocks the review, and a 🔴 after a letter or digit, as
 in a tag or a path, is not read as a finding. So never put a tag, a path or any other text
 before the marker.
+
+Under `Changelog:` write `none` only when step 5 finds no such change. A change with neither an
+entry nor a clause that exempts it is also a 🔴 finding under `Findings`; the line here does not
+replace it.
 
 Your report goes privately to the author of the change; none of it is posted on the PR, so
 name every file a finding needs. The author's merge-gate verdict on the PR says what was done
