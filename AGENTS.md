@@ -90,9 +90,9 @@ each new head of a PR, in this order:
 
 A branch with no open PR runs no CI, so you may push work there at any time. The git pre-push
 hook refuses a push to a branch with an open PR unless the commit has a recorded GO and a CLEAR
-marker on that PR, or only merges `main` into a CLEAR head with a GO (below). The make targets
-that commit, test or push install it, but not in a clone whose `origin` belongs to someone else,
-such as a fork: there they say so. A clone that still has pre-commit's own pre-push hook from an older
+marker on that PR, or only merges `main` into a CLEAR head, with a GO for either commit (below).
+The make targets that commit, test or push install it, but not in a clone whose `origin` belongs
+to someone else, such as a fork: there they say so. A clone that still has pre-commit's own pre-push hook from an older
 `make setup` reports "another hook" until `pre-commit uninstall -t pre-push` is run once. A
 push to another owner's repository is not checked, and the hook takes the old URL of a
 repository that was transferred from another owner for one; `review-gate` checks the commit
