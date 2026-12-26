@@ -677,6 +677,9 @@ not who authored it or how much work it was:
 When a change is a mix (it changes both a shipped behavior and unrelated CI wiring in
 the same PR), log the shipped part and let the CI part pass silently within that entry.
 
+For the package and the `make` targets, an entry says each change in its own words;
+`REVIEW.md` ("Docs and changelog") says what counts.
+
 ## Release Process
 
 Releases are maintainer-managed and cut from protected `main` using tags in `vX.Y.Z` format.
