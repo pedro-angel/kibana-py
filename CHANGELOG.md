@@ -47,7 +47,7 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 - **`get_log_forwarding_status()` no longer reports log settings that have no effect.** Its `logs_endpoint` and `logs_protocol` showed the values of `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` and `OTEL_EXPORTER_OTLP_LOGS_PROTOCOL`, which the library does not use: logs go to the endpoint of the traces, with their protocol. Both now always say `derived from traces`.
 
-- **`get_log_forwarding_status()` reports the settings in effect.** Its `logs_enabled`, `logs_level` and `logs_loggers` came from the environment, so after `configure_opentelemetry(logs_level="ERROR")` it still said `WARNING`. It now reports what was applied, also when that differs from the environment, and names the root logger, which it left out of `active_loggers`.
+- **`get_log_forwarding_status()` reports the settings in effect.** Its `logs_enabled`, `logs_level` and `logs_loggers` came from the environment, so after `configure_opentelemetry(logs_level="ERROR")` it still said `WARNING`. It now reports what was applied, also when that differs from the environment. `logs_enabled` is `false` when no log handler could be attached, and stays `true` after `KibanaInstrumentor.disable()`, which stops spans but not log forwarding. The root logger, which `active_loggers` left out, is listed as `root`.
 
 - **The log forwarding guides say that it needs `enabled=True`.** Several snippets passed only `logs_enabled=True`, and the migration guide's "no traces" scenario passed `enabled=False`; both forward nothing. The scenario now uses `OTEL_TRACES_SAMPLER=always_off`. To forward every logger, the troubleshooting guide now sets `KIBANA_OTEL_LOGS_LOGGERS=root`; an empty value forwards none.
 

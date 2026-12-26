@@ -80,7 +80,7 @@ configure_opentelemetry(
 ```python
 import logging
 
-logger = logging.getLogger("my-app")
+logger = logging.getLogger("kibana.my-app")
 
 # Log with structured data
 logger.info(
