@@ -56,14 +56,15 @@ this file and the rules in `<main>`.
 4. Try to prove each candidate finding by reading: trace a concrete event, input or state to
    the wrong result. Drop what you cannot substantiate. Never ask for or try to run anything:
    if a check would need a command, describe the check instead. Do not re-report what CI or `make dod` already prove.
-   Doubt about whether a 🔴 rule covers what you did substantiate is no reason to drop or lower
-   a finding: mark it 🔴 and say what is unclear (`REVIEW.md`, "Severity").
+   When what the change does is established but it is unclear whether a 🔴 rule covers it, do
+   not drop or lower the finding: mark it 🔴 and say what is unclear (`REVIEW.md`, "Severity").
 5. List each change in behaviour in the diff that a caller of the package, a contributor or a
    releaser can observe, such as what a `make` target passes, skips or needs. For each one, find
    its entry under *Unreleased* in `<head>/CHANGELOG.md`, or the clause of the Changelog Policy
    in `<main>/CONTRIBUTING.md` that exempts it. Read the section heading above an entry before
    you count it: one in the section of an earlier release does not count. In a release PR, the
-   entry is in the section of the version it releases.
+   entry is in the section of the version it releases. Check that `<head>/docs/source/changelog.md`
+   mirrors the entry.
 
 ## Output
 
