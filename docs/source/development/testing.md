@@ -495,7 +495,7 @@ version it runs one `Unit/Lint/Type Python <version>` job that:
 5. scans with `bandit -r kibana/ -ll -q`;
 6. runs `pytest tests/unit/` with a coverage floor of 90%.
 
-On a pull request, the `Independent review` job passes only when the maintainers' reviewer has
+On a pull request, the `Independent review` job passes only when the maintainers' reviewers have
 cleared the latest commit, or when that commit only merges `main` into a cleared one. Until
 then it is red, and so is `ci`; see {doc}`contributing`.
 
