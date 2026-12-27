@@ -94,6 +94,11 @@ each new head of a PR, in this order:
    did about each of the review's findings (step 2), and anything unusual (a rerun, and why).
    Follow "Public text" below: a finding about an open weakness, which the report marks
    `(not public)`, stays out of it entirely.
+6. **The shared review script is the shared version.** If the pull request changes the shared
+   review script or its test (`scripts/independent-review.sh`,
+   `scripts/test_independent_review.py`), the maintainer has both files at the PR head compared
+   byte for byte with their shared version, and the author posts the result as a comment on the
+   pull request before the merge. If a file differs, the pull request is not merged.
 
 A branch with no open PR runs no CI, so you may push work there at any time. The git pre-push
 hook refuses a push to a branch with an open PR unless the commit has a recorded GO and a CLEAR
@@ -186,21 +191,18 @@ its own work. The project's main chat starts it. No Claude token is stored in Gi
   goes on as a sentence), or another line names a rule that blocks as `[<Name>]`; when the
   reviewer did not read everything; or when its log names another model than its own in
   `REVIEWERS`, because Claude Code can move a request to another one by itself, and then there is
-  no resume either: `run` again, and post nothing. Otherwise CLEAR. The script checks a grade
-  against the rule that the finding names; the review thread checks that it names the right one.
-  So before `post`, the review thread reads both reports whole, and every finding that says
-  `[none]` in every round of `record.md`, and uses `block` (below) when one breaks a rule that
-  blocks. It also checks for each of the two reviewers, in its log, that the callers and tests of
-  what changed were read in full, and that its report covers every check of `REVIEW.md`. What was
-  read is taken from the reviewer's own log (`stream.jsonl`), not from its report: the results of
-  its Read calls must hold every line of the diff, of `main`'s `REVIEW.md` and of each changed
-  file (`main`'s copy of a deleted file). A run of bytes that are not UTF-8 counts as one
-  character, and a NUL as a space. A symlink or a submodule is read in the diff, and an image
-  counts when Read returned it as one. Any other file that Read does not return line by line, such
-  as an archive, a PDF or a notebook, keeps the review INCOMPLETE, and so does a single line
-  longer than the reviewer's context. When the review thread itself finds a 🔴 that the report
-  misses or grades lower, it records that with `block <dir> "<reason>"`. In that clone the verdict
-  of that commit is then BLOCKING, whatever a later run or a recheck says, in a new folder too.
+  no resume either: `run` again, and post nothing. Otherwise CLEAR. So before `post`, the review
+  thread reads both reports whole, and every finding that says `[none]` in every round of
+  `record.md`, and uses `block` (below) when one breaks a rule that blocks. What was read is taken
+  from the reviewer's own log (`stream.jsonl`), not from its report: the results of its Read calls
+  must hold every line of the diff, of `main`'s `REVIEW.md` and of each changed file (`main`'s copy
+  of a deleted file). A run of bytes that are not UTF-8 counts as one character, and a NUL as a
+  space. A symlink or a submodule is read in the diff, and an image counts when Read returned it as
+  one. Any other file that Read does not return line by line, such as an archive, a PDF or a
+  notebook, keeps the review INCOMPLETE, and so does a single line longer than the reviewer's
+  context. When the review thread itself finds a 🔴 that the report misses or grades lower, it
+  records that with `block <dir> "<reason>"`. In that clone the verdict of that commit is then
+  BLOCKING, whatever a later run or a recheck says, in a new folder too.
 - **A finding that seems wrong (`recheck`).** The author of the change may hold that a blocking
   finding is wrong. For a PR from outside, the thread that takes it through this gate may. It
   names the finding to the review thread, without its reasons, and the review thread runs
@@ -212,14 +214,17 @@ its own work. The project's main chat starts it. No Claude token is stored in Gi
   only in its fixed form, and when that judge's own Read calls returned the lines it names. A
   judge that failed or ran on another model gave no answer, and only that one runs again. A
   finding with two answers does not go to the judges again in that review. The same defect in both
-  reports is two findings, and each goes to the judges on its own.
+  reports is two findings, and each goes to the judges on its own. Run one `recheck` at a time in
+  a folder, and no `run` beside it: two of them could resume the same reviewer.
   - Only a finding that the script lists as blocking can be lifted: a 🔴, or one graded too low. A
     `block` stays over every lift.
   - When every blocking finding of a report is lifted, the report counts as CLEAR if its one
     verdict line fits, `Verdict: BLOCKING (n 🔴)` with the number of 🔴 that the script found, or
     `Verdict: CLEAR` when it found none, and if no 🔴 stands anywhere else in it. Otherwise it
-    stays BLOCKING. After a lift the review thread reads that report again before `post`, and uses
-    `block` when anything else in it says that the change must not merge.
+    stays BLOCKING, and the way on is a review in a new folder from `prepare`, unless a finding of
+    the other report still blocks or a `block` stands. `verdict` names the way on. After a lift the
+    review thread reads that report again before `post`, and uses `block` when anything else in it
+    says that the change must not merge.
   - When the rest of a report that would count as CLEAR is not complete, it is INCOMPLETE, or
     stays BLOCKING when it has other words about a verdict. An INCOMPLETE one goes on in its
     session at once, at most two resumes. If that does not complete it, `run` starts the reviewer
@@ -254,8 +259,10 @@ its own work. The project's main chat starts it. No Claude token is stored in Gi
   head commit and the session ids) and each `stream.jsonl` in the project's files and sends the
   author every finding, also one that a later round dropped. A report on a PR that was written
   outside the project, such as Dependabot's, goes to the thread that takes that PR through this
-  gate. Fix every 🔴 that was not lifted by a recheck; fix or answer each 🟡; report each 🟣 to the
-  main chat for the backlog. Put what you did about them in the verdict comment (step 5).
+  gate. Fix every 🔴 that was not lifted by a recheck. A 🔴 in an unchanged copy of the shared review
+  script or its test is corrected in the shared version, and the pull request waits for the new
+  copy. Fix or answer each 🟡; report each 🟣 to the main chat for the backlog. Put what you did
+  about the findings in the verdict comment (step 5).
 - **The gate.** The `review-gate` job of `ci.yml` passes only when a PR comment by
   `pedro-angel`, posted through the Claude GitHub App, has that marker for the exact head commit
   alone on its last line, or when the head only merges `main` into such a commit. It removes

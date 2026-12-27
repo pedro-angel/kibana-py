@@ -26,11 +26,13 @@
 #                       their form, let it go on, at most twice. Once a report is CLEAR or
 #                       BLOCKING, that reviewer does not run again
 #   verdict <dir>       say CLEAR, BLOCKING or INCOMPLETE for the two reports and what was read:
-#                       CLEAR needs both, and one that is BLOCKING is enough to block
+#                       CLEAR needs both, and one that is BLOCKING is enough to block. When it is
+#                       not CLEAR, say why, and the way on
 #   recheck <dir> <finding>
 #                       two judges, on the reviewers' models, read the code for one finding that
 #                       blocks, named as `verdict` lists it; when neither says that it is right, it
-#                       no longer counts
+#                       no longer counts; one recheck at a time in a folder, and no `run`
+#                       beside it
 #   block <dir> <reason>
 #                       record the review thread's own BLOCKING, whatever these reports or a
 #                       later one of the same commit says, in every folder of this clone
@@ -102,6 +104,17 @@ need_git() {
   [[ $version =~ ([0-9]+)\.([0-9]+) ]] \
     && [ $((BASH_REMATCH[1] * 1000 + BASH_REMATCH[2])) -ge 2041 ] \
     || die "this needs git 2.41 or later, and here is $version"
+}
+
+# new_folder <path>: make <path>.001, or the next number that is free, so that the names keep the order.
+new_folder() {
+  local n=1 folder
+  mkdir -p "$(dirname "$1")"
+  while folder=$(printf '%s.%03d' "$1" "$n"); ! mkdir "$folder" 2> /dev/null; do
+    [ -e "$folder" ] || die "cannot make the folder $folder"
+    n=$((n + 1))
+  done
+  echo "$folder"
 }
 
 # In the order of the bytes: another locale can take two names for the same.
@@ -666,8 +679,8 @@ COVERED='
 
 # reads: what the Read calls in this folder's stream returned.
 reads() {
-  jq -n --arg dir "$dir" --arg real "$(cd "$dir" && pwd -P)" "$READS" "$own/stream.jsonl" \
-    > "$own/reads.json" || die "cannot read the stream in $own/stream.jsonl"
+  jq -n --arg dir "$dir" --arg real "$(cd "$dir" && pwd -P)" "$READS" < "$own/stream.jsonl" \
+    > "$own/reads.json" || die "cannot read what the Read calls returned"
 }
 
 # coverage: a line for the diff, main's REVIEW.md and each changed file in the order of
@@ -700,19 +713,21 @@ headless() {
 
 # ask <prompt> [<session id>]: one round of the reviewer, a new session or the given one again.
 # Only a round that ends with a report replaces the report and what counts as read: a report
-# from before the reviewer went on does not cover what it read after it.
+# from before the reviewer went on does not cover what it read after it. A failure is said without
+# the place of the log: `review` still moves the folder, and names the log when it has. jq names the
+# file of an error, so it gets the stream on its input.
 ask() {
   local round="$own/round.jsonl" result="$own/result.json" code=0
   headless "$system" "$1" ${2:+--resume "$2"} > "$round" || code=$?
   cat "$round" >> "$own/stream.jsonl" || return 1
-  [ "$code" = 0 ] || { echo "The reviewer process failed; see $own/stream.jsonl" >&2; return 1; }
-  jq -cn 'last(inputs | select(.type == "result"))' "$round" > "$result" \
-    || { echo "cannot read the stream in $own/stream.jsonl" >&2; return 1; }
+  [ "$code" = 0 ] || { echo "The reviewer process failed." >&2; return 1; }
+  jq -cn 'last(inputs | select(.type == "result"))' < "$round" > "$result" \
+    || { echo "The reviewer's stream cannot be read." >&2; return 1; }
   jq -e '.is_error == false and (.result | type == "string" and length > 0)' "$result" > /dev/null \
-    || { echo "The reviewer returned no report; see $own/stream.jsonl" >&2; return 1; }
+    || { echo "The reviewer returned no report." >&2; return 1; }
   # First all that can fail: the report before this one stays whole.
   (coverage) > "$own/coverage.new" && jq -r .result "$result" > "$own/report.new" \
-    || { echo "cannot tell what the reviewer read; see $own/stream.jsonl" >&2; return 1; }
+    || { echo "The script cannot tell what the reviewer read." >&2; return 1; }
   rm -f "$own/counted.md"
   cat "$result" >> "$own/results.jsonl"
   mv "$own/coverage.new" "$own/coverage"
@@ -744,7 +759,8 @@ names() { local each; for each in $REVIEWERS; do echo "${each%%:*}"; done; }
 #             blocks as [Name]
 # No other line may look like a second heading, so none may start with the word "finding", except
 # one that is only a changed file's name, and a sentence under `Review-rule changes:` that starts
-# with "Findings". The same goes for `Changelog:`, a section that a reviewer agent file can ask for.
+# with "Findings". The same goes for `Changelog:`, a section that a reviewer agent file can ask for
+# after that one; only `Review-rule changes:` ends the findings.
 grades() {
   awk '
     function end_rule(  name) {
@@ -777,7 +793,8 @@ grades() {
     part == 2 {names_of["- " $0]; names_of["- `" $0 "`"]; next}
     {end_rule(); full = $0; sub(/[[:space:]]+$/, "", full)}
     /^[^[:space:]]/ && !/^- / {rule_changes = 0}
-    /^(Review-rule changes|Changelog):/ {under = ""; rule_changes = 1}
+    /^(Review-rule changes|Changelog):/ {rule_changes = 1}
+    /^Review-rule changes:/ {under = ""}
     # What stands on the heading line itself, unless the line starts with a mark.
     {line = $0; if (line !~ /^[^[:alnum:]]*(🔴|🟡|🟣)/) sub(/^[^[:alnum:]]*Findings/, "", line)}
     line ~ /^[[:space:]]*([0-9]+[.)])?[^[:alnum:]]*🔴/ {found = 1; print "red\t" FNR "\t\t" $0; next}
@@ -909,31 +926,30 @@ JUDGE_ANSWER='{"type": "object", "additionalProperties": false, "required": ["ve
 # answer in the form, from the right model alone; and one that lifts counts only when the judge's own
 # Read calls returned every line it names. Otherwise it gave no answer, and can be asked again.
 judge() {
-  local folder=$2 to code=0
+  local folder=$2 code=0
   as "$1"
-  to=$folder/$1
-  own=$(mktemp -d "$dir/state/judge-$1.XXXXXX")
+  own=$(new_folder "$folder/try-$1")
   headless "$JUDGE" "The finding:
 
 $(cat "$folder/finding.md")" --json-schema "$JUDGE_ANSWER" > "$own/stream.jsonl" || code=$?
   [ "$code" = 0 ] || die "the judge failed; see $own/stream.jsonl"
-  jq -cn 'last(inputs | select(.type == "result"))' "$own/stream.jsonl" > "$own/results.jsonl" \
-    || die "cannot read the stream in $own/stream.jsonl"
-  right_model || die "the judge must run on $model alone; its log names: $(models | paste_words)"
+  jq -cn 'last(inputs | select(.type == "result"))' < "$own/stream.jsonl" > "$own/results.jsonl" \
+    || die "the judge's stream cannot be read; see $own/stream.jsonl"
+  right_model || die "the judge must run on $model alone; its log names: $(models | paste_words); see $own/stream.jsonl"
   jq -e 'select(.is_error == false) | .structured_output
     | select((.verdict | . == "right" or . == "false" or . == "not_blocking") and (.reason | type) == "string"
       and (.lines | type) == "array")' "$own/results.jsonl" > "$own/answer.new" \
     || die "the judge gave no answer in the form; see $own/stream.jsonl"
-  reads
+  (reads) || die "the judge's answer does not count; see $own/stream.jsonl"
   jq -e --arg dir "$dir" --arg real "$(cd "$dir" && pwd -P)" --slurpfile read "$own/reads.json" "$IN_FOLDER"'
     .verdict == "right" or (.lines | length > 0 and all(.[];
       ($read[0][.file | in_folder].lines // {}) as $got
       | .first <= .last and .first > 0 and .last - .first < ($got | length)
-        and all(range(.first; .last + 1); $got[tostring] != null)))' "$own/answer.new" > /dev/null \
+        and all(range(.first; .last + 1); $got[tostring] != null)))' < "$own/answer.new" > /dev/null \
     || die "the judge names lines that it did not read, so its answer does not count; see $own/stream.jsonl"
   mv "$own/answer.new" "$own/answer.json"
-  rm -rf "$to"
-  mv "$own" "$to"
+  rm -rf "$folder/$1"
+  mv "$own" "$folder/$1"
 }
 
 # answers <folder of a finding>
@@ -960,7 +976,10 @@ recheck() {
   number=$(blockers | awk -F '\t' -v n="$number" 'NR == n {print $1}')
   [ -n "$number" ] || die "no finding that blocks is called $2; \`verdict\` lists them" 2
   folder=$(finding_folder "$number")
-  mkdir -p "$folder"
+  if [ ! -d "$folder" ]; then
+    mkdir -p "$folder"
+    echo "${folder##*/}" >> "$dir/recheck/order"
+  fi
   finding_at "$number" > "$folder/finding.md"
   if lifted "$folder"; then before=yes; fi
   outs=$(mktemp -d "$dir/state/outs.XXXXXX")
@@ -1005,8 +1024,16 @@ go_on_after_lift() {
   if [ "$code" != 3 ] || [ -f "$blocked" ]; then return 0; fi
   system=$(reviewer_rules)
   go_on
+  say_failed
+}
+
+# say_failed: keep why the reviewer could not go on, for record.md, and name its log. For when its
+# folder has the name it keeps.
+say_failed() {
   rm -f "$own/failed"
-  [ -z "$failed" ] || echo "$failed" > "$own/failed"
+  [ -n "$failed" ] || return 0
+  echo "$failed" > "$own/failed"
+  echo "The reviewer could not go on; see $own/stream.jsonl"
 }
 
 # The agent file's text after its front matter.
@@ -1100,20 +1127,20 @@ finished() {
 review() {
   local prompt=$2 try failed=''
   as "$1"
-  own=$(mktemp -d "$dir/state/$1.XXXXXX")
+  own=$(new_folder "$dir/state/$1")
   try=$own
-  ask "$prompt" || die "there is no report of $1"
+  ask "$prompt" || die "there is no report of $1; see $own/stream.jsonl"
   go_on
-  [ -z "$failed" ] || echo "$failed" > "$own/failed"
   as "$1"
   if finished; then die "$1 has finished in another \`run\`; this report is not used: $try"; fi
   if [ -f "$own/lifted" ]; then
     # Its report blocked before the recheck, so record.md keeps it.
     mkdir -p "$dir/earlier"
-    mv "$own" "$(mktemp -d "$dir/earlier/$1.XXXXXX")/$1"
+    mv "$own" "$(new_folder "$dir/earlier/$1")/$1"
   fi
   rm -rf "$own"
   mv "$try" "$own"
+  say_failed
 }
 
 # logs: every reviewer's log in this folder: of the report that counts, of one before a new start, and
@@ -1198,9 +1225,8 @@ record() {
       rounds ""
     done
   done
-  for folder in "$dir"/recheck/*; do
-    if [ ! -d "$folder" ]; then continue; fi
-    name=${folder##*/}
+  for name in $(rechecked); do
+    folder=$dir/recheck/$name
     printf '\n## A finding of %s that was rechecked\n\n' "${name%%-*}"
     cat "$folder/finding.md"
     echo
@@ -1208,6 +1234,17 @@ record() {
   done
   # A new report does not lift what the review thread found in the same commit.
   if [ -f "$blocked" ]; then blocked_section; fi
+}
+
+# rechecked: the folders of the findings that were rechecked, first those that `recheck/order` names.
+rechecked() {
+  local folder
+  {
+    if [ -f "$dir/recheck/order" ]; then cat "$dir/recheck/order"; fi
+    for folder in "$dir"/recheck/*/; do
+      if [ -d "$folder" ]; then basename "$folder"; fi
+    done
+  } | awk '!seen[$0]++'
 }
 
 # The files the report lists as read in full: the list right after `Read in full:`.
@@ -1291,15 +1328,15 @@ reasons() {
     done
   fi
   [ "$code" != 0 ] || return 0
-  if [ ! -f "$own/counted.md" ]; then echo "There is no report; \`run\` again."; return; fi
-  right_model || echo "The reviewer must run on $model alone; its log names: $(models | tr '\n' ' ')"
+  if [ ! -f "$own/counted.md" ]; then echo "There is no report."; return; fi
+  right_model || echo "The reviewer must run on $model alone; its log names: $(models | paste_words); see $own/stream.jsonl"
   grades | awk -F '\t' '
     $1 == "red" {next}
     $1 == "lower" {print "A finding names a rule that blocks, and is not 🔴:"}
     $1 == "ungraded" {print "Not the form of the findings, with a rule of REVIEW.md or none for each:"}
     {sub(/^[a-z]+\t[0-9]+\t[^\t]*\t/, "  "); print}'
   if [ "$code" = 1 ] && [ -z "$(blockers)" ]; then
-    echo "The report has no finding that blocks, but it can be read as one that blocks: by its Verdict line, or by other words about a verdict. It stays; the way on is a review in a new folder from \`prepare\`."
+    echo "The report has no finding that blocks, but it can be read as one that blocks: by its Verdict line, or by other words about a verdict."
   elif [ "$code" = 1 ] && all_lifted; then
     echo "The findings that block are lifted, but the report still blocks: its Verdict line does not fit, it has a 🔴 elsewhere, or it is not complete and has other words about a verdict."
   fi
@@ -1312,12 +1349,36 @@ reasons() {
   grep -qE '^Review-rule changes:' "$own/counted.md" || echo "The report has no 'Review-rule changes:' section."
 }
 
+# way_on: what can make the commit CLEAR. One answer for both reports, because a way that helps one
+# of them must not pass over what still blocks in the other, or over the review thread's `block`.
+way_on() {
+  local name code way="\`run\` again"
+  if [ -f "$blocked" ]; then echo "a new commit"; return; fi
+  for name in $(names); do
+    as "$name"
+    code=0
+    report_verdict > /dev/null || code=$?
+    if [ "$code" != 1 ]; then continue; fi
+    if [ -n "$(blockers)" ] && ! all_lifted; then
+      echo "a change of what the findings that block are about, or \`recheck\` for one that seems wrong"
+      return
+    fi
+    way="a review in a new folder from \`prepare\`"
+  done
+  echo "$way"
+}
+
 verdict() {
   load "$1"
   local code=0 name
   verdict_of || code=$?
   if [ "$code" = 0 ]; then return; fi
   for name in $(names); do as "$name"; reasons; done
+  if [ -f "$blocked" ]; then
+    echo "The review thread recorded BLOCKING for this commit with \`block\`, which holds in every folder:"
+    cat "$blocked"
+  fi
+  echo "The way on: $(way_on)."
   return "$code"
 }
 

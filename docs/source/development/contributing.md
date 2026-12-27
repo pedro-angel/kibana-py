@@ -159,7 +159,7 @@ git push origin feature/your-feature-name
 
 Then create a pull request on GitHub.
 
-Every pull request also needs an independent review by the maintainers' reviewer before it merges. The `Independent review` check stays red until that review is CLEAR for the latest commit, and each new push needs a new review; you don't need to do anything to start it. If the review finds something to change, the maintainer follows up on the pull request with what can be shared.
+Every pull request also needs an independent review by the maintainers' two reviewers before it merges. The `Independent review` check stays red until that review is CLEAR for the latest commit, and each new push needs a new review; you don't need to do anything to start it. If the review finds something to change, the maintainer follows up on the pull request with what can be shared.
 
 ## Code Quality Standards
 

@@ -24,6 +24,8 @@ MODELS = dict(each.split(":") for each in re.search(
     r'^REVIEWERS="(.+)"$', SCRIPT.read_text(encoding="utf-8"), re.M)[1].split())
 # Most tests look at the first reviewer, and the second one answers the same.
 MODEL = MODELS["opus"]
+# What the stub of `claude` replaces by the model it was started with.
+ASKED = "the model asked for"
 AGENT = "---\nname: pr-reviewer\ntools: Read\n---\n\nYou review one pull request.\n\n---\nEnd.\n"
 
 # Answers from routes.json by "<method> <path without query>", and logs each call with its
@@ -111,7 +113,7 @@ if "--resume" in sys.argv:
         line + "\\n" for line in stream.splitlines() if '"type": "result"' in line)
 if stream == "fails":
     sys.exit(1)
-print(stream.replace("claude-opus-5-6", model), end="")
+print(stream.replace("the model asked for", model), end="")
 """
 
 
@@ -414,7 +416,7 @@ class Review(unittest.TestCase):
             use = f"{name}{number}"
             events += [{"type": "assistant", "message": {"content": [{**call, "id": use}]}},
                        {"type": "user", "message": {"content": [{**answer, "tool_use_id": use}]}}]
-        events += [{"type": "result", "is_error": False, "session_id": "s", "modelUsage": {MODEL: {}},
+        events += [{"type": "result", "is_error": False, "session_id": "s", "modelUsage": {ASKED: {}},
                     "permission_denials": [{}], **result}, {"type": "system", "subtype": "task_summary"}]
         (self.stub / f"{name}.jsonl").write_text("".join(json.dumps(event) + "\n" for event in events))
 
@@ -763,7 +765,7 @@ class Run(Review):
                      f"Reviewer process: s, {MODEL}", "Refused tool calls: 1", self.report().strip(),
                      "- edited.txt: read, all 1 lines\n"):
             self.assertIn(text, record)
-        self.assertEqual((self.dir / "opus/stream.jsonl").read_text(), (self.stub / "stream.jsonl").read_text())
+        self.assertEqual((self.dir / "opus/stream.jsonl").read_text(), (self.stub / "stream.jsonl").read_text().replace(ASKED, MODEL))
 
     def unread(self, *lines):
         """A head with one long file, and the reads of everything but these lines of it."""
@@ -799,7 +801,7 @@ class Run(Review):
                      f"## Report, first round\n\n{self.report(files=[])}", f"## Report, resume 1 (the one that counts)\n\n{report}"):
             self.assertIn(text, record)
         self.assertEqual((self.dir / "opus/stream.jsonl").read_text(), "".join(
-            (self.stub / f"{name}.jsonl").read_text() for name in ("stream", "resume1")))
+            (self.stub / f"{name}.jsonl").read_text().replace(ASKED, MODEL) for name in ("stream", "resume1")))
 
     def test_is_incomplete_after_two_resumes(self):
         reads, report = self.unread((1, 5)), self.report(files=["a long.txt"])
@@ -951,10 +953,10 @@ class Run(Review):
             self.assertIn("no report", self.review("run", self.dir, want=3))
         stream = self.stub / "stream.jsonl"
         for text, said in (("", "no report"), ('{"type": "system"}\n', "no report"),
-                           (stream.read_text() + '{"type": "resu', "cannot read the stream")):
+                           (stream.read_text() + '{"type": "resu', "stream cannot be read")):
             stream.write_text(text)
             self.assertIn(said, self.review("run", self.dir, want=3))
-        self.assertIn("There is no report; `run` again.", self.review("verdict", self.dir, want=3))
+        self.assertIn("There is no report.\n", self.review("verdict", self.dir, want=3))
         self.assertIn("- No report: its process failed.", (self.dir / "record.md").read_text())
         self.assertIn("nothing is posted", self.review("post", self.dir, want=3))
         self.assertEqual(self.writes(), [])
@@ -976,7 +978,7 @@ class Run(Review):
             self.write("paged.txt", "".join(f"line {number}\n" for number in range(1, 8)))
             (self.work / "gone.txt").unlink()
         self.prepare(change)
-        stream = STREAM.replace("{dir}", str(self.dir)).replace("a-model", MODEL)
+        stream = STREAM.replace("{dir}", str(self.dir)).replace("a-model", ASKED)
         (self.stub / "stream.jsonl").write_text(stream)
         self.review("run", self.dir)
         self.assertEqual([line.split("\t")[1] for line in (self.dir / "opus/coverage").read_text().splitlines()], [
@@ -1040,10 +1042,13 @@ class Pair(Review):
 
     def test_a_reviewer_on_the_model_of_the_other_one_does_not_count(self):
         self.prepare()
-        self.log(self.reads(), name="sonnet-stream", result=self.report(), modelUsage={"claude-opus-5-5": {}})
-        self.log(self.reads(), result=self.report())
-        out = self.review("run", self.dir, want=3)
-        self.assertIn(f"sonnet: INCOMPLETE\nThe reviewer must run on {MODELS['sonnet']} alone; its log names: claude-opus-5-5", out)
+        for name, other in (("sonnet", "opus"), ("opus", "sonnet")):
+            self.afresh()
+            for each in MODELS:
+                self.log(self.reads(), name=f"{each}-stream", result=self.report(), modelUsage={MODELS[other]: {}})
+            out = self.review("run", self.dir, want=3)
+            self.assertIn(f"\n{name}: INCOMPLETE\nThe reviewer must run on {MODELS[name]} alone; its log names: {MODELS[other]}; see ", out)
+            self.assertIn(f"\n{other}: CLEAR\n", out)
 
     def test_run_again_starts_only_a_reviewer_without_a_finished_report(self):
         for finished, want in (("CLEAR", 0), ("BLOCKING", 1)):
@@ -1065,7 +1070,7 @@ class Pair(Review):
     def test_a_failed_second_try_leaves_the_report_that_was_there(self):
         self.pair("CLEAR", "INCOMPLETE", 3)
         out = self.pair("CLEAR", "failed", 3)
-        self.assertIn("sonnet: there is no report of sonnet".replace("sonnet: ", "sonnet: independent-review: "), out)
+        self.assertIn("sonnet: independent-review: there is no report of sonnet", out)
         self.assertIn("Verdict: INCOMPLETE", (self.dir / "sonnet/report.md").read_text())
 
     def test_a_report_that_was_finished_in_another_run_stays(self):
@@ -1414,6 +1419,201 @@ class Recheck(Review):
         self.assertEqual(self.asked(), [0, 0])
 
 
+class Paths(Review):
+    """Every path that a command prints is there when it ends, however a process failed."""
+
+    RED, judges, blocks = Recheck.RED, Recheck.judges, Recheck.blocks
+    # Each says why, except a report on another model, which is one all the same.
+    WAYS = {"fails": "process failed", "nothing": "returned no report", "cut off": "stream cannot be read",
+            "no report": "returned no report", "an error": "returned no report", "odd reads": "cannot tell what the reviewer read",
+            "other model": "alone; its log names: "}
+
+    def goes_wrong(self, name, way, **result):
+        """The answer <name> of the stub, spoilt in this way."""
+        self.log(self.reads(), name=name, **{"result": self.report(), **result, **{
+            "no report": {"result": "", "structured_output": None}, "an error": {"is_error": True},
+            "other model": {"modelUsage": {"other": {}}}}.get(way, {})})
+        file = self.stub / f"{name}.jsonl"
+        good = file.read_text()
+        file.write_text({"fails": "fails", "nothing": "", "cut off": good + '{"type": "assist',
+                         "odd reads": '{"type": "user", "message": "x"}\n' + good}.get(way, good))
+
+    def paths(self, out):
+        """All paths in the output, and of those the logs that a message says to see."""
+        paths = re.findall(r"(?<![^\s`(])/[^\s`;,)]+", out)
+        self.assertTrue(paths, out)
+        for path in paths:
+            self.assertTrue(Path(path).exists(), f"{path} in {out}")
+        named = re.findall(r"\bsee (\S+)", out)
+        self.assertLessEqual({*named}, {*paths}, out)
+        return [Path(path).relative_to(self.dir).as_posix() for path in named]
+
+    def test_of_a_first_and_a_second_try(self):
+        self.prepare()
+        self.log(self.reads(), name="sonnet-stream", result=self.report())
+        for way, said in self.WAYS.items():
+            shutil.rmtree(self.dir / "state/opus.001", ignore_errors=True)
+            shutil.rmtree(self.dir / "state/opus.002", ignore_errors=True)
+            self.afresh()
+            for n in (1, 2):
+                with self.subTest(way=way, n=n):
+                    self.goes_wrong("opus-stream", way)
+                    out = self.review("run", self.dir, want=3)
+                    self.assertIn(said, out)
+                    self.assertEqual(self.paths(out), [f"{'opus' if way == 'other model' else f'state/opus.00{n}'}/stream.jsonl"])
+                    self.paths(self.review("verdict", self.dir, want=3) + str(self.dir))
+            # A second try beside an unfinished report.
+            self.log(self.reads(), name="opus-stream", result=self.report(verdict="INCOMPLETE"))
+            self.paths(self.review("run", self.dir, want=3))
+            self.goes_wrong("opus-stream", way)
+            self.paths(self.review("run", self.dir, want=3))
+
+    def test_of_a_resume(self):
+        self.prepare()
+        self.log(self.reads(), name="sonnet-stream", result=self.report())
+        for way, said in {**self.WAYS, "no session": "could not go on"}.items():
+            for n in (1, 2):
+                with self.subTest(way=way, n=n):
+                    self.afresh()
+                    session = {"session_id": None} if way == "no session" else {}
+                    self.log([], name="opus-stream", result=self.report(), **(session if n == 1 else {}))
+                    self.log(self.reads(but=["head/edited.txt"]), name="opus-resume1", result=self.report(), **session)
+                    if way != "no session":
+                        self.goes_wrong(f"opus-resume{n}", way)
+                    out = self.review("run", self.dir, want=3)
+                    self.assertIn(said, out)
+                    self.assertEqual(self.paths(out), ["opus/stream.jsonl"])
+                    self.assertEqual(len(self.started()), n if way == "no session" else n + 1)
+
+    def test_of_a_resume_after_a_lift(self):
+        self.prepare()
+        for way, said in {**self.WAYS, "no session": "could not go on"}.items():
+            with self.subTest(way=way):
+                self.judges("false", "false")
+                self.goes_wrong("resume1", way)
+                self.log([], result=self.report(f"Findings\n{self.RED}", verdict="BLOCKING (1 🔴)"),
+                         **({"session_id": None} if way == "no session" else {}))
+                self.log(self.reads(), name="sonnet-stream", result=self.report())
+                self.write("main/REVIEW.md", RULES, root=self.dir)
+                shutil.rmtree(self.dir / "recheck", ignore_errors=True)
+                self.afresh()
+                self.paths(self.review("run", self.dir, want=1))
+                out = self.review("recheck", self.dir, "opus-1", want=3)
+                self.assertIn(said, out)
+                self.assertEqual(self.paths(out), ["opus/stream.jsonl"])
+                # The one that starts again moves the lifted one.
+                self.goes_wrong("opus-stream", way)
+                self.paths(self.review("run", self.dir, want=0 if way == "no session" else 3))
+                (self.stub / "opus-stream.jsonl").unlink()
+
+    def test_of_a_judge(self):
+        said = {"fails": "judge failed", "cut off": "stream cannot be read", "nothing": "must run on", "other model": "must run on",
+                "no report": "no answer in the form", "an error": "no answer in the form", "odd reads": "does not count",
+                "unread lines": "lines that it did not read", "odd lines": "lines that it did not read"}
+        for way in said:
+            with self.subTest(way=way):
+                self.blocks(self.RED)
+                self.judges("false", "false")
+                answer = {"verdict": "false", "reason": "x", "lines": [
+                    {"file": "edited.txt", "first": 1, "last": 9 if way == "unread lines" else 1}]}
+                if way == "odd lines":
+                    answer["lines"] = ["edited.txt:1"]
+                self.goes_wrong("judge-sonnet", way, **{"structured_output": answer, "modelUsage": {MODELS["sonnet"]: {}}})
+                for n in (1, 2):
+                    out = self.review("recheck", self.dir, "opus-1", want=1)
+                    self.assertIn(said[way], out)
+                    [log] = self.paths(out)
+                    self.assertRegex(log, rf"^recheck/opus-\w+/try-sonnet\.00{n}/stream\.jsonl$")
+                    [folder] = re.findall(r"the judges' logs in (\S+)", out)
+                    self.assertTrue((self.dir / log).is_relative_to(folder))
+
+    def test_of_a_report_that_is_not_used(self):
+        self.reviewed()
+        done = self.tmp / "done"
+        shutil.move(self.dir / "opus", done)
+        (self.stub / "opus-during").write_text(f"cp -R '{done}' '{self.dir}/opus'")
+        out = self.review("run", self.dir)
+        self.assertIn("this report is not used", out)
+        self.paths(out)
+
+    def test_the_record_keeps_the_order(self):
+        """Of the reviews before a new start, and of the findings that were rechecked."""
+        self.judges("false", "false")
+        self.write("main/REVIEW.md", RULES, root=self.dir)
+        self.log(self.reads(), name="sonnet-stream", result=self.report())
+        for n in range(1, 9):
+            (self.stub / f"resume{n}.jsonl").write_text("fails")
+        for n in range(1, 6):
+            self.log(self.reads(), result=self.report(f"Findings\n{self.RED} {n}", files=[], verdict="BLOCKING (1 🔴)"))
+            self.review("run", self.dir, want=1)
+            self.paths(self.review("recheck", self.dir, "opus-1", want=3))
+        now, *earlier = (self.dir / "record.md").read_text().split("## The reviewer opus, before it started again")
+        earlier[-1], *rechecked = earlier[-1].split("## A finding of opus that was rechecked")
+        found = [re.findall(rf"^{re.escape(self.RED)} (\d)$", part, re.M) for part in (now, *earlier, *rechecked)]
+        self.assertEqual(found, [["5"], ["1"], ["2"], ["3"], ["4"], ["1"], ["2"], ["3"], ["4"], ["5"]])
+        # One that the list of the order lacks comes last.
+        order = self.dir / "recheck/order"
+        names = order.read_text().splitlines(keepends=True)
+        order.write_text("".join(names[:2] + names[3:]))
+        self.review("recheck", self.dir, "opus-1", want=3)
+        rechecked = (self.dir / "record.md").read_text().split("## A finding of opus that was rechecked")[1:]
+        self.assertEqual([re.search(rf"^{re.escape(self.RED)} (\d)$", part, re.M)[1] for part in rechecked], ["1", "2", "4", "5", "3"])
+
+    def test_names_one_way_on(self):
+        """For the commit, in each case: what Opus says and Sonnet says, and with a `block`."""
+        commit, change, folder, again = ("a new commit", "a change of what the findings that block are about, or `recheck` for one that seems wrong",
+                                         "a review in a new folder from `prepare`", "`run` again")
+        def red(verdict="BLOCKING (1 🔴)", **more):
+            return self.report(f"Findings\n{self.RED}", verdict=verdict, **more)
+        clear, part, words = self.report(), self.report(files=[]), self.report(verdict="CLEAR, mostly")
+        # The report of each, the finding that is lifted, the verdict and the way on.
+        cases = (
+            (clear, clear, None, 0, None),
+            (part, clear, None, 3, again),
+            ("", clear, None, 3, again),
+            (words, clear, None, 1, folder),
+            (words, part, None, 1, folder),
+            (part, words, None, 1, folder),
+            (red(), clear, None, 1, change),
+            (red(files=[]), part, None, 1, change),
+            (clear, red(), None, 1, change),
+            (words, red(), None, 1, change),
+            (red(), words, None, 1, change),
+            (red(), clear, "opus-1", 0, None),
+            (red(files=[]), clear, "opus-1", 3, again),
+            (red(), words, "opus-1", 1, folder),
+            (red("BLOCKING (2 🔴)"), clear, "opus-1", 1, folder),
+            (red("BLOCKING (2 🔴)", files=[]), part, "opus-1", 1, folder),
+            (red("BLOCKING (2 🔴)"), red(), "opus-1", 1, change),
+            (red(), red("BLOCKING (2 🔴)"), "sonnet-1", 1, change),
+        )
+        self.judges("false", "false")
+        self.write("main/REVIEW.md", RULES, root=self.dir)
+        for n in (1, 2):
+            (self.stub / f"resume{n}.jsonl").write_text("fails")
+        for opus, sonnet, lifted, want, way in cases:
+            for name in ("recheck", "earlier"):
+                shutil.rmtree(self.dir / name, ignore_errors=True)
+            self.afresh()
+            for name, report in (("opus", opus), ("sonnet", sonnet)):
+                self.log(self.reads(), name=f"{name}-stream", result=report)
+            with self.subTest(opus=opus, sonnet=sonnet, lifted=lifted):
+                out = self.review("run", self.dir, want=1 if lifted else want)
+                if lifted:
+                    out = self.review("recheck", self.dir, lifted, want=want)
+                self.assertEqual(re.findall(r"(?i)the way on[: ]+(.*)\.", out), [way] if way else [])
+                self.assertNotIn("The review thread recorded", out)
+                # Nothing but a new commit helps while the `block` stands.
+                self.review("block", self.dir, "a:1 leaks")
+                out = self.review("verdict", self.dir, want=1)
+                self.assertIn("which holds in every folder:\n- a:1 leaks\n", out)
+                self.assertEqual(re.findall(r"(?i)the way on[: ]+(.*)\.", out), [commit])
+                for other in (change, folder, again):
+                    self.assertNotIn(other, out)
+            for blocked in (self.reviewer / ".git").rglob("*review-blocked*"):
+                shutil.rmtree(blocked) if blocked.is_dir() else blocked.unlink()
+
+
 class Lifted(Review):
     """What a report counts as once all that blocks in it is lifted: every kind of report."""
 
@@ -1487,7 +1687,6 @@ class Verdict(Review):
                                (self.report("Findings\n- 🔴 a:1 [none] breaks", verdict="BLOCKING (1 🔴)"), False)):
             out = self.reviewed(report, want=1)
             self.assertEqual("The report has no finding that blocks, but it can be read as one that blocks" in out, blocks)
-            self.assertEqual("a review in a new folder from `prepare`" in out, blocks)
 
     def test_a_red_mark_inside_a_sentence_is_not_a_finding(self):
         self.reviewed(self.report("Findings\n- 🟡 a:1 [none] not 🔴, because it cannot happen"))
@@ -1627,6 +1826,8 @@ class Verdict(Review):
         log = "Review-rule changes: none\n\nChangelog: {}\n- {}: CHANGELOG.md:3"
         self.reviewed(self.report(rules=log.format("one line for each", "Findings now name their rule")))
         self.reviewed(self.report(rules=log.format("", "Finding: a:3 is missing")), want=3)
+        # It does not end the findings.
+        self.reviewed(self.report("Findings\n- 🟡 a:1 [none] x\n\nChangelog: none"), want=3)
         # Only in these sections.
         self.reviewed(rules("- x", "\nNotes:\n- Findings now name their rule."), want=3)
 
@@ -2601,9 +2802,11 @@ class Agreement(unittest.TestCase):
         self.assertIn("are `REVIEWERS` in the script", rules)
         self.assertRegex(script, r'(?m)^REVIEWERS="opus:claude-opus-\S+ sonnet:claude-sonnet-\S+"$')
         self.assertIn("`recheck <dir> <finding>`", rules)
-        # Where a line may start with "Findings".
+        # Where a line may start with "Findings": the texts name `Changelog:` when the form has it.
+        has_log = re.search(r"^Changelog:", (ROOT / ".claude/agents/pr-reviewer.md").read_text(encoding="utf-8"), re.M)
         for text in (reviewer, rules):
-            self.assertRegex(text, r"under `Review-rule changes:` or `Changelog:`(, a bullet)? that starts with")
+            self.assertRegex(text, rf"under `Review-rule changes:`{' or `Changelog:`' if has_log else ''}(, a bullet)? that starts with")
+        self.assertIn("one `recheck` at a time", rules)
         self.assertIn("allow_large: true", reviewer)
         self.assertIn("allow_large: true", script)
         for error in ("size", "tokens"):
