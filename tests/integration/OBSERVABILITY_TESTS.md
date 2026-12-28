@@ -161,7 +161,7 @@ OTEL_SERVICE_NAME=kibana-py-integration-tests
 KIBANA_OTEL_EXPORTER=otlp
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8200
 OTEL_EXPORTER_OTLP_PROTOCOL=grpc
-OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer M5oz7Hl8M5oz7Hl8
+OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer M5oz7Hl8M5oz7Hl8"
 ```
 
 ### OpenTelemetry Log Configuration

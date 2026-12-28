@@ -103,15 +103,18 @@ The library itself reads only environment variables. The scripts in `examples/` 
 KIBANA_OTEL_ENABLED=true
 OTEL_SERVICE_NAME=my-kibana-app
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:${APM_LOCAL_PORT:-8200}
-OTEL_EXPORTER_OTLP_HEADERS=authorization=Bearer ${ELASTIC_APM_SECRET_TOKEN}
-OTEL_EXPORTER_OTLP_PROTOCOL=grpc
 ELASTIC_APM_SECRET_TOKEN=your_generated_token
+OTEL_EXPORTER_OTLP_HEADERS="authorization=Bearer ${ELASTIC_APM_SECRET_TOKEN}"
+OTEL_EXPORTER_OTLP_PROTOCOL=grpc
 
 # Log forwarding configuration
 KIBANA_OTEL_LOGS_ENABLED=true
 KIBANA_OTEL_LOGS_LEVEL=WARNING
 KIBANA_OTEL_LOGS_LOGGERS=kibana,kibana.examples
 ```
+
+The `make stack-*` targets read `elastic-start-local/.env` as a shell script, so quote a value
+that contains a space, and define a variable above the line that uses it.
 
 Configuration precedence for the examples (highest to lowest):
 1. Environment variables
@@ -243,7 +246,7 @@ print(f"Endpoint: {config['endpoint']}")
 print(f"Enabled: {config['enabled']}")
 
 # Configure telemetry for examples
-telemetry_enabled = configure_example_telemetry()
+traces_enabled, logs_enabled = configure_example_telemetry()
 
 # Display telemetry status
 print_telemetry_info()
@@ -333,7 +336,7 @@ KIBANA_OTEL_LOGS_LEVEL=WARNING
 KIBANA_OTEL_LOGS_LOGGERS=kibana,my-app
 OTEL_SERVICE_NAME=my-application
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8200
-OTEL_EXPORTER_OTLP_HEADERS=authorization=Bearer your_token
+OTEL_EXPORTER_OTLP_HEADERS="authorization=Bearer your_token"
 ```
 
 ### Log Level Filtering
@@ -849,6 +852,9 @@ from kibana import KibanaInstrumentor
 instrumentor = KibanaInstrumentor.get_instance()
 instrumentor.disable()
 ```
+
+This stops spans only. If log forwarding is on, logs are still forwarded. To send spans without
+logs from the start, pass `logs_enabled=False` to `configure_opentelemetry()`.
 
 ### Environment Variable
 

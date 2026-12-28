@@ -670,7 +670,8 @@ if __name__ == "__main__":
 # .env for development
 KIBANA_OTEL_ENABLED=true
 KIBANA_OTEL_LOGS_ENABLED=true
-KIBANA_OTEL_LOGS_LEVEL=DEBUG          # See all logs
+# See all logs
+KIBANA_OTEL_LOGS_LEVEL=DEBUG
 KIBANA_OTEL_LOGS_LOGGERS=kibana,my-app,debug
 OTEL_SERVICE_NAME=my-app-dev
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8200
@@ -682,7 +683,8 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8200
 # .env for staging
 KIBANA_OTEL_ENABLED=true
 KIBANA_OTEL_LOGS_ENABLED=true
-KIBANA_OTEL_LOGS_LEVEL=WARNING        # Important events only
+# Important events only
+KIBANA_OTEL_LOGS_LEVEL=WARNING
 KIBANA_OTEL_LOGS_LOGGERS=kibana,my-app
 OTEL_SERVICE_NAME=my-app-staging
 OTEL_EXPORTER_OTLP_ENDPOINT=https://staging-apm.company.com:8200
@@ -694,7 +696,8 @@ OTEL_EXPORTER_OTLP_ENDPOINT=https://staging-apm.company.com:8200
 # .env for production
 KIBANA_OTEL_ENABLED=true
 KIBANA_OTEL_LOGS_ENABLED=true
-KIBANA_OTEL_LOGS_LEVEL=ERROR          # Errors only
+# Errors only
+KIBANA_OTEL_LOGS_LEVEL=ERROR
 KIBANA_OTEL_LOGS_LOGGERS=kibana,my-app,critical
 OTEL_SERVICE_NAME=my-app-prod
 OTEL_EXPORTER_OTLP_ENDPOINT=https://prod-apm.company.com:8200
