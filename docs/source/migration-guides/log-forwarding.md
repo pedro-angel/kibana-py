@@ -85,7 +85,8 @@ OpenTelemetry's own sampler to drop every trace:
 
 ```bash
 KIBANA_OTEL_ENABLED=true
-OTEL_TRACES_SAMPLER=always_off   # Drop every trace
+# Drop every trace
+OTEL_TRACES_SAMPLER=always_off
 KIBANA_OTEL_LOGS_ENABLED=true
 KIBANA_OTEL_LOGS_LEVEL=ERROR
 KIBANA_OTEL_LOGS_LOGGERS=my-app
@@ -473,7 +474,8 @@ print(f"Overhead: {((time_with_logs - time_without_logs) / time_without_logs * 1
 ```bash
 KIBANA_OTEL_ENABLED=true
 KIBANA_OTEL_LOGS_ENABLED=true
-KIBANA_OTEL_LOGS_LEVEL=DEBUG    # See everything
+# See everything
+KIBANA_OTEL_LOGS_LEVEL=DEBUG
 KIBANA_OTEL_LOGS_LOGGERS=my-app,debug
 ```
 
@@ -481,7 +483,8 @@ KIBANA_OTEL_LOGS_LOGGERS=my-app,debug
 ```bash
 KIBANA_OTEL_ENABLED=true
 KIBANA_OTEL_LOGS_ENABLED=true
-KIBANA_OTEL_LOGS_LEVEL=WARNING  # Important events
+# Important events
+KIBANA_OTEL_LOGS_LEVEL=WARNING
 KIBANA_OTEL_LOGS_LOGGERS=my-app
 ```
 
@@ -489,7 +492,8 @@ KIBANA_OTEL_LOGS_LOGGERS=my-app
 ```bash
 KIBANA_OTEL_ENABLED=true
 KIBANA_OTEL_LOGS_ENABLED=true
-KIBANA_OTEL_LOGS_LEVEL=ERROR    # Errors only
+# Errors only
+KIBANA_OTEL_LOGS_LEVEL=ERROR
 KIBANA_OTEL_LOGS_LOGGERS=my-app,critical
 ```
 

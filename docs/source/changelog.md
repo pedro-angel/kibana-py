@@ -76,7 +76,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`get_log_forwarding_status()` reports the settings in effect.** Its `logs_enabled`, `logs_level` and `logs_loggers` came from the environment, so after `configure_opentelemetry(logs_level="ERROR")` it still said `WARNING`. It now reports what was applied, also when that differs from the environment. Once a configuration is applied, `logs_enabled` is `false` when no log handler could be attached, and stays `true` after `KibanaInstrumentor.disable()`, which stops spans but not log forwarding. Before that, also after a first call that was not applied, the status still shows what the environment asks for. The root logger, which `active_loggers` left out, is listed as `root`.
 
-- **`get_log_forwarding_status()` no longer lists a log handler that switched itself off.** After more than ten errors a handler stops forwarding, but the status still showed it as active. `active_loggers` now leaves it out, and `logs_enabled` is `false` once every handler has switched itself off. `handlers_configured` still counts it.
+- **`get_log_forwarding_status()` no longer lists a log handler that stopped forwarding.** A handler stops after more than ten errors, and when something closes it, for example a call of `logging.config.dictConfig()`. The status still showed it as active while it was attached to its logger. `active_loggers` now leaves it out, and `logs_enabled` is `false` once every handler has stopped. `handlers_configured` still counts it.
 
 - **`configure_opentelemetry()` no longer logs `logs: enabled` when no log handler could be attached.** Its message at the end of the configuration now says `logs: disabled` in that case.
 

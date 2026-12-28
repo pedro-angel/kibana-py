@@ -3425,6 +3425,41 @@ class TestLogForwardingStatus:
         assert status["handlers_configured"] == 2
 
     @pytest.mark.skipif(not OTEL_AVAILABLE, reason="OpenTelemetry not installed")
+    def test_status_leaves_out_a_handler_that_was_closed(self):
+        """``logging.config.dictConfig()`` closes handlers and leaves them attached."""
+        from logging.config import dictConfig
+
+        from kibana.observability import (
+            configure_opentelemetry,
+            get_log_forwarding_status,
+        )
+
+        app_logger = logging.getLogger("status-app")
+        # dictConfig() also closes and forgets the handlers of the test session.
+        with (
+            patch.dict("os.environ", {}, clear=True),
+            patch.object(logging, "_handlers", {}),
+            patch.object(logging, "_handlerList", []),
+        ):
+            configure_opentelemetry(
+                enabled=True,
+                exporter="console",
+                logs_enabled=True,
+                logs_loggers=["status-app"],
+            )
+            before = get_log_forwarding_status()
+            dictConfig({"version": 1, "disable_existing_loggers": False})
+            after = get_log_forwarding_status()
+            attached = len(app_logger.handlers)
+
+        assert [entry["name"] for entry in before["active_loggers"]] == ["status-app"]
+        assert before["configuration"]["logs_enabled"] == "true"
+        assert attached == 1
+        assert after["active_loggers"] == []
+        assert after["configuration"]["logs_enabled"] == "false"
+        assert after["handlers_configured"] == 1
+
+    @pytest.mark.skipif(not OTEL_AVAILABLE, reason="OpenTelemetry not installed")
     @pytest.mark.parametrize(
         ("logs_available", "expected"),
         [

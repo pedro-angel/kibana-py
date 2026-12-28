@@ -425,7 +425,8 @@ def get_log_forwarding_status() -> dict[str, Any]:
     from the environment. Before the first such call, it holds what the
     environment asks for.
 
-    A handler that switched itself off after repeated errors forwards nothing:
+    A handler that switched itself off after repeated errors, or that was
+    closed, for example by ``logging.config.dictConfig()``, forwards nothing.
     ``handlers_configured`` still counts it, ``active_loggers`` leaves it out,
     and ``logs_enabled`` is ``"false"`` when no other handler is left.
     """
