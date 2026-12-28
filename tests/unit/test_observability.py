@@ -3387,6 +3387,69 @@ class TestLogForwardingStatus:
 
     @pytest.mark.skipif(not OTEL_AVAILABLE, reason="OpenTelemetry not installed")
     @pytest.mark.parametrize(
+        ("failing", "logs_enabled", "active"),
+        [
+            pytest.param(["status-app"], "true", ["status-db"], id="one of two"),
+            pytest.param(["status-app", "status-db"], "false", [], id="all"),
+        ],
+    )
+    def test_status_leaves_out_a_handler_that_switched_itself_off(
+        self, failing, logs_enabled, active
+    ):
+        """After too many errors a handler stays attached but forwards nothing."""
+        from kibana.observability import (
+            configure_opentelemetry,
+            get_log_forwarding_status,
+        )
+
+        with patch.dict("os.environ", {}, clear=True):
+            configure_opentelemetry(
+                enabled=True,
+                exporter="console",
+                logs_enabled=True,
+                logs_level="ERROR",
+                logs_loggers=["status-app", "status-db"],
+            )
+            for name in failing:
+                app_logger = logging.getLogger(name)
+                (handler,) = app_logger.handlers
+                with patch.object(
+                    handler, "_forward_log", side_effect=RuntimeError("no export")
+                ):
+                    for _ in range(handler._max_errors + 1):
+                        app_logger.error("lost")
+            status = get_log_forwarding_status()
+
+        assert status["configuration"]["logs_enabled"] == logs_enabled
+        assert [entry["name"] for entry in status["active_loggers"]] == active
+        assert status["handlers_configured"] == 2
+
+    @pytest.mark.skipif(not OTEL_AVAILABLE, reason="OpenTelemetry not installed")
+    @pytest.mark.parametrize(
+        ("logs_available", "expected"),
+        [
+            pytest.param(True, "(logs: enabled)", id="handler attached"),
+            pytest.param(False, "(logs: disabled)", id="no handler attached"),
+        ],
+    )
+    def test_configured_message_says_whether_logs_are_forwarded(
+        self, caplog, logs_available, expected
+    ):
+        """Asking for log forwarding is not enough: a handler must be attached."""
+        from kibana.observability import configure_opentelemetry
+
+        with (
+            patch.dict("os.environ", {}, clear=True),
+            patch("kibana.observability.OTEL_LOGS_AVAILABLE", logs_available),
+            caplog.at_level(logging.INFO, logger="kibana.observability"),
+        ):
+            configure_opentelemetry(enabled=True, exporter="console", logs_enabled=True)
+
+        (message,) = [m for m in caplog.messages if "for service:" in m]
+        assert message.endswith(expected)
+
+    @pytest.mark.skipif(not OTEL_AVAILABLE, reason="OpenTelemetry not installed")
+    @pytest.mark.parametrize(
         "not_applied",
         [
             pytest.param({"enabled": False}, id="telemetry off"),

@@ -424,8 +424,14 @@ def get_log_forwarding_status() -> dict[str, Any]:
     ``configure_opentelemetry()`` applied, whether they came from arguments or
     from the environment. Before the first such call, it holds what the
     environment asks for.
+
+    A handler that switched itself off after repeated errors forwards nothing:
+    ``handlers_configured`` still counts it, ``active_loggers`` leaves it out,
+    and ``logs_enabled`` is ``"false"`` when no other handler is left.
     """
     import kibana.observability as _obs
+
+    forwarding = [h for h in _created_log_handlers if getattr(h, "_enabled", True)]
 
     # The root logger is not in `loggerDict`; `logs_loggers=[""]` attaches to it.
     # The names are a snapshot, because any thread can add one meanwhile.
@@ -437,7 +443,7 @@ def get_log_forwarding_status() -> dict[str, Any]:
             "level": logging.getLevelName(handler.level),
             "effective_level": logging.getLevelName(logger_obj.getEffectiveLevel()),
         }
-        for handler in _created_log_handlers
+        for handler in forwarding
         for logger_obj in loggers
         if handler in logger_obj.handlers
     ]
@@ -447,6 +453,8 @@ def get_log_forwarding_status() -> dict[str, Any]:
         "logs_level": os.getenv("KIBANA_OTEL_LOGS_LEVEL", "WARNING"),
         "logs_loggers": os.getenv("KIBANA_OTEL_LOGS_LOGGERS", "kibana"),
     }
+    if _applied_log_settings and not forwarding:
+        settings = {**settings, "logs_enabled": "false"}
 
     return {
         "logs_available": _obs.OTEL_LOGS_AVAILABLE,

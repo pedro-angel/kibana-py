@@ -375,9 +375,10 @@ def configure_opentelemetry(
             console_export=console_export,
         )
 
+    # Off too when no handler could be attached: nothing is forwarded.
+    logs_forwarded = bool(_logging_mod._created_log_handlers)
     _logging_mod._applied_log_settings = {
-        # "false" too when no handler could be attached: nothing is forwarded.
-        "logs_enabled": "true" if _logging_mod._created_log_handlers else "false",
+        "logs_enabled": "true" if logs_forwarded else "false",
         "logs_level": logs_level,
         # An empty name is the root logger.
         "logs_loggers": ",".join(str(name) or "root" for name in logs_loggers),
@@ -391,5 +392,5 @@ def configure_opentelemetry(
     logger.info(
         f"OpenTelemetry {'reconfigured' if outcome.reconfigured else 'configured'} "
         f"for service: {service_name} "
-        f"(logs: {'enabled' if logs_enabled else 'disabled'})"
+        f"(logs: {'enabled' if logs_forwarded else 'disabled'})"
     )

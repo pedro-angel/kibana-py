@@ -77,6 +77,12 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 - **`get_log_forwarding_status()` reports the settings in effect.** Its `logs_enabled`, `logs_level` and `logs_loggers` came from the environment, so after `configure_opentelemetry(logs_level="ERROR")` it still said `WARNING`. It now reports what was applied, also when that differs from the environment. Once a configuration is applied, `logs_enabled` is `false` when no log handler could be attached, and stays `true` after `KibanaInstrumentor.disable()`, which stops spans but not log forwarding. Before that, also after a first call that was not applied, the status still shows what the environment asks for. The root logger, which `active_loggers` left out, is listed as `root`.
 
+- **`get_log_forwarding_status()` no longer lists a log handler that switched itself off.** After more than ten errors a handler stops forwarding, but the status still showed it as active. `active_loggers` now leaves it out, and `logs_enabled` is `false` once every handler has switched itself off. `handlers_configured` still counts it.
+
+- **`configure_opentelemetry()` no longer logs `logs: enabled` when no log handler could be attached.** Its message at the end of the configuration now says `logs: disabled` in that case.
+
+- **The `.env` examples in the observability and log forwarding guides quote `OTEL_EXPORTER_OTLP_HEADERS`.** Its value contains a space, so with the line copied without quotes into `elastic-start-local/.env`, `make stack-start` stopped with a "not found" error. The observability guide also says that `KibanaInstrumentor.disable()` leaves log forwarding on, and the backward compatibility script of the migration guide, which always printed PASS, now checks whether traces are on.
+
 - **Reconfiguring log forwarding also removes the old handler from the root logger.** After `logs_loggers=[""]` it stayed there, closed. It forwarded nothing, but with no other handler on the root logger, Python stopped printing the warnings of other loggers to stderr and `logging.basicConfig()` did nothing.
 
 - **The log forwarding guides say that it needs `enabled=True`.** Several snippets passed only `logs_enabled=True`, and the migration guide's "no traces" scenario passed `enabled=False`; both forward nothing. The scenario now uses `OTEL_TRACES_SAMPLER=always_off`. To forward every logger, the troubleshooting guide now sets `KIBANA_OTEL_LOGS_LOGGERS=root`; an empty value forwards none.

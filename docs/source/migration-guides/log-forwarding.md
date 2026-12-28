@@ -32,7 +32,7 @@ Log forwarding is a **completely optional** enhancement to the existing OpenTele
 KIBANA_OTEL_ENABLED=true
 OTEL_SERVICE_NAME=my-app
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8200
-OTEL_EXPORTER_OTLP_HEADERS=authorization=Bearer your_token
+OTEL_EXPORTER_OTLP_HEADERS="authorization=Bearer your_token"
 ```
 
 ```python
@@ -224,7 +224,7 @@ logger.error(
 KIBANA_OTEL_ENABLED=true                    # Enable/disable telemetry: traces, and logs if enabled below
 OTEL_SERVICE_NAME=my-app                    # Service name
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8200  # APM endpoint
-OTEL_EXPORTER_OTLP_HEADERS=authorization=Bearer token  # Auth headers
+OTEL_EXPORTER_OTLP_HEADERS="authorization=Bearer token"  # Auth headers
 OTEL_EXPORTER_OTLP_PROTOCOL=grpc           # Protocol (grpc/http)
 ```
 
@@ -389,10 +389,10 @@ os.environ['KIBANA_OTEL_ENABLED'] = 'true'
 os.environ['OTEL_SERVICE_NAME'] = 'test-app'
 
 # This should work exactly as before
-result = configure_example_telemetry()
+traces_enabled, _ = configure_example_telemetry()
 print_telemetry_info()
 
-print(f"Backward compatibility: {'✅ PASS' if result else '❌ FAIL'}")
+print(f"Backward compatibility: {'✅ PASS' if traces_enabled else '❌ FAIL'}")
 ```
 
 ### 2. Log Forwarding Test
