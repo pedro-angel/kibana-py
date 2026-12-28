@@ -246,7 +246,7 @@ print(f"Endpoint: {config['endpoint']}")
 print(f"Enabled: {config['enabled']}")
 
 # Configure telemetry for examples
-telemetry_enabled = configure_example_telemetry()
+traces_enabled, logs_enabled = configure_example_telemetry()
 
 # Display telemetry status
 print_telemetry_info()

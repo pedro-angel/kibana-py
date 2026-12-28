@@ -81,7 +81,9 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 - **`configure_opentelemetry()` no longer logs `logs: enabled` when no log handler could be attached.** Its message at the end of the configuration now says `logs: disabled` in that case.
 
-- **The `.env` examples in the observability and log forwarding guides quote `OTEL_EXPORTER_OTLP_HEADERS`.** Its value contains a space, so with the line copied without quotes into `elastic-start-local/.env`, `make stack-start` stopped with a "not found" error. The observability guide also says that `KibanaInstrumentor.disable()` leaves log forwarding on, and the backward compatibility script of the migration guide, which always printed PASS, now checks whether traces are on.
+- **The `.env` examples in the observability and log forwarding guides quote `OTEL_EXPORTER_OTLP_HEADERS`.** Its value contains a space, so with the line copied without quotes into `elastic-start-local/.env`, `make stack-start` stopped with a "not found" error. The observability guide also says that `KibanaInstrumentor.disable()` leaves log forwarding on, and the backward compatibility script of the migration guide, which always printed PASS, now prints it only when traces are on.
+
+- **`configure_example_telemetry()` in `examples/utils.py` returns what is on.** It returned `True` for traces, and for logs if they were asked for, also when `configure_opentelemetry()` had only warned and configured nothing, because nothing answered at the endpoint or OpenTelemetry was not installed. It now returns `True` for traces only when they are on, and `True` for logs only when a log handler forwards them.
 
 - **Reconfiguring log forwarding also removes the old handler from the root logger.** After `logs_loggers=[""]` it stayed there, closed. It forwarded nothing, but with no other handler on the root logger, Python stopped printing the warnings of other loggers to stderr and `logging.basicConfig()` did nothing.
 

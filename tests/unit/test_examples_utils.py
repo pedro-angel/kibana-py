@@ -8,6 +8,8 @@ from unittest.mock import Mock, patch
 
 import pytest
 
+import kibana.observability
+
 # Load examples/utils.py explicitly by file path so that the integration
 # tests' own utils.py (tests/integration/utils.py) does not shadow it when
 # the full test suite is collected together (e.g. via ``nox`` / ``make test-python-matrix``).
@@ -33,6 +35,21 @@ from utils import (
     print_telemetry_info,
     setup_telemetry_cleanup,
     should_enable_telemetry,
+)
+
+
+def _configure_for_real(**kwargs):
+    """The real ``configure_opentelemetry()``, but exporting to the console.
+
+    What the examples report comes from the state this call leaves behind.
+    """
+    from kibana.observability._config import configure_opentelemetry
+
+    configure_opentelemetry(**{**kwargs, "exporter": "console"})
+
+
+needs_otel = pytest.mark.skipif(
+    not kibana.observability.OTEL_AVAILABLE, reason="OpenTelemetry not installed"
 )
 
 
@@ -611,6 +628,7 @@ class TestConfigureExampleTelemetry:
             assert traces_configured is False
             assert logs_configured is False
 
+    @needs_otel
     def test_configure_telemetry_enabled_override(self):
         """Test configuration with enabled override."""
 
@@ -629,7 +647,9 @@ class TestConfigureExampleTelemetry:
             with patch("utils._validate_otel_config", return_value=[]):
                 with patch("utils._test_apm_connectivity", return_value=True):
                     with patch(
-                        "kibana.observability.configure_opentelemetry", autospec=True
+                        "kibana.observability.configure_opentelemetry",
+                        autospec=True,
+                        side_effect=_configure_for_real,
                     ) as mock_configure:
                         traces_configured, logs_configured = (
                             configure_example_telemetry(enabled=True)
@@ -703,6 +723,7 @@ class TestConfigureExampleTelemetry:
                         assert traces_configured is False
                         assert logs_configured is False
 
+    @needs_otel
     def test_configure_telemetry_with_logs_enabled(self):
         """Test configuration with log forwarding enabled."""
 
@@ -721,7 +742,9 @@ class TestConfigureExampleTelemetry:
             with patch("utils._validate_otel_config", return_value=[]):
                 with patch("utils._test_apm_connectivity", return_value=True):
                     with patch(
-                        "kibana.observability.configure_opentelemetry", autospec=True
+                        "kibana.observability.configure_opentelemetry",
+                        autospec=True,
+                        side_effect=_configure_for_real,
                     ) as mock_configure:
                         traces_configured, logs_configured = (
                             configure_example_telemetry()
@@ -736,6 +759,7 @@ class TestConfigureExampleTelemetry:
                         assert call_args.kwargs["logs_level"] == "ERROR"
                         assert call_args.kwargs["logs_loggers"] == ["kibana", "app"]
 
+    @needs_otel
     def test_configure_telemetry_logs_override(self):
         """Test configuration with logs_enabled override."""
 
@@ -754,7 +778,9 @@ class TestConfigureExampleTelemetry:
             with patch("utils._validate_otel_config", return_value=[]):
                 with patch("utils._test_apm_connectivity", return_value=True):
                     with patch(
-                        "kibana.observability.configure_opentelemetry", autospec=True
+                        "kibana.observability.configure_opentelemetry",
+                        autospec=True,
+                        side_effect=_configure_for_real,
                     ) as mock_configure:
                         traces_configured, logs_configured = (
                             configure_example_telemetry(logs_enabled=True)
@@ -1124,6 +1150,7 @@ class TestEnhancedTelemetryConfiguration:
             assert len(result) == 2
             assert result == (False, False)
 
+    @needs_otel
     def test_configure_example_telemetry_logs_enabled_override(self):
         """Test configure_example_telemetry with logs_enabled override."""
 
@@ -1142,7 +1169,9 @@ class TestEnhancedTelemetryConfiguration:
             with patch("utils._validate_otel_config", return_value=[]):
                 with patch("utils._test_apm_connectivity", return_value=True):
                     with patch(
-                        "kibana.observability.configure_opentelemetry", autospec=True
+                        "kibana.observability.configure_opentelemetry",
+                        autospec=True,
+                        side_effect=_configure_for_real,
                     ) as mock_configure:
                         traces_configured, logs_configured = (
                             configure_example_telemetry(logs_enabled=True)
@@ -1156,6 +1185,7 @@ class TestEnhancedTelemetryConfiguration:
                         call_args = mock_configure.call_args
                         assert call_args.kwargs["logs_enabled"] is True
 
+    @needs_otel
     def test_configure_example_telemetry_logs_disabled_by_config(self):
         """Test configure_example_telemetry with logs disabled in config."""
 
@@ -1174,7 +1204,9 @@ class TestEnhancedTelemetryConfiguration:
             with patch("utils._validate_otel_config", return_value=[]):
                 with patch("utils._test_apm_connectivity", return_value=True):
                     with patch(
-                        "kibana.observability.configure_opentelemetry", autospec=True
+                        "kibana.observability.configure_opentelemetry",
+                        autospec=True,
+                        side_effect=_configure_for_real,
                     ) as mock_configure:
                         traces_configured, logs_configured = (
                             configure_example_telemetry()
@@ -1189,6 +1221,7 @@ class TestEnhancedTelemetryConfiguration:
                         call_args = mock_configure.call_args
                         assert call_args.kwargs["logs_enabled"] is False
 
+    @needs_otel
     def test_configure_example_telemetry_logs_disabled_by_argument(self):
         """``logs_enabled=False`` wins over KIBANA_OTEL_LOGS_ENABLED=true."""
 
@@ -1198,7 +1231,9 @@ class TestEnhancedTelemetryConfiguration:
             with patch("utils.load_local_env", return_value={}):
                 with patch("utils._test_apm_connectivity", return_value=True):
                     with patch(
-                        "kibana.observability.configure_opentelemetry", autospec=True
+                        "kibana.observability.configure_opentelemetry",
+                        autospec=True,
+                        side_effect=_configure_for_real,
                     ) as mock_configure:
                         assert configure_example_telemetry(logs_enabled=False) == (
                             True,
@@ -1207,6 +1242,7 @@ class TestEnhancedTelemetryConfiguration:
 
         assert mock_configure.call_args.kwargs["logs_enabled"] is False
 
+    @needs_otel
     def test_configure_example_telemetry_ignores_log_specific_endpoint_variables(self):
         """OTLP log-specific variables do not turn the examples' telemetry off.
 
@@ -1225,7 +1261,9 @@ class TestEnhancedTelemetryConfiguration:
             with patch("utils.load_local_env", return_value={}):
                 with patch("utils._test_apm_connectivity", return_value=True):
                     with patch(
-                        "kibana.observability.configure_opentelemetry", autospec=True
+                        "kibana.observability.configure_opentelemetry",
+                        autospec=True,
+                        side_effect=_configure_for_real,
                     ) as mock_configure:
                         assert configure_example_telemetry() == (True, True)
 
@@ -1234,6 +1272,39 @@ class TestEnhancedTelemetryConfiguration:
         assert kwargs["protocol"] == "grpc"
         assert kwargs["logs_enabled"] is True
         assert kwargs["logs_level"] == "ERROR"
+
+    @needs_otel
+    @pytest.mark.parametrize(
+        ("target", "value", "expected"),
+        [
+            pytest.param(
+                "_validate_apm_connectivity",
+                Mock(return_value=False),
+                (False, False),
+                id="endpoint not reachable",
+            ),
+            pytest.param(
+                "OTEL_AVAILABLE", False, (False, False), id="OpenTelemetry missing"
+            ),
+            pytest.param(
+                "OTEL_LOGS_AVAILABLE", False, (True, False), id="no log handler"
+            ),
+        ],
+    )
+    def test_configure_example_telemetry_returns_what_is_on(
+        self, target, value, expected
+    ):
+        """configure_opentelemetry() warns and returns when it configures nothing."""
+
+        env_vars = {"KIBANA_OTEL_ENABLED": "true", "KIBANA_OTEL_LOGS_ENABLED": "true"}
+
+        with (
+            patch.dict(os.environ, env_vars, clear=True),
+            patch("utils._test_apm_connectivity", return_value=True),
+            patch("kibana.observability._validate_apm_connectivity", return_value=True),
+            patch(f"kibana.observability.{target}", value),
+        ):
+            assert configure_example_telemetry() == expected
 
     def test_configure_example_telemetry_graceful_error_handling(self):
         """Test configure_example_telemetry handles configuration errors gracefully."""

@@ -346,11 +346,15 @@ def configure_example_telemetry(
         logs_enabled: Override log forwarding enable/disable (None = auto-detect)
 
     Returns:
-        Tuple of (traces_configured, logs_configured)
+        Tuple of (traces_configured, logs_configured), each True only when it is on
     """
     try:
         # Import here to avoid dependency issues
-        from kibana.observability import configure_opentelemetry
+        from kibana.observability import (
+            KibanaInstrumentor,
+            configure_opentelemetry,
+            get_log_forwarding_status,
+        )
     except ImportError:
         logger.debug(
             "OpenTelemetry not available. Install with: pip install kibana-py[observability]"
@@ -406,8 +410,12 @@ def configure_example_telemetry(
             **logs_config,
         )
 
-        traces_configured = True
-        logs_configured = config["logs_enabled"]
+        # configure_opentelemetry() warns and returns when it cannot configure
+        # anything (no OpenTelemetry, no server at the endpoint), so ask what is on.
+        traces_configured = KibanaInstrumentor.get_instance().is_enabled()
+        logs_configured = bool(get_log_forwarding_status()["active_loggers"])
+        if not traces_configured:
+            return traces_configured, logs_configured
 
         if logs_configured:
             logger.info(

@@ -221,19 +221,27 @@ logger.error(
 #### Existing (Unchanged)
 
 ```bash
-KIBANA_OTEL_ENABLED=true                    # Enable/disable telemetry: traces, and logs if enabled below
-OTEL_SERVICE_NAME=my-app                    # Service name
-OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8200  # APM endpoint
-OTEL_EXPORTER_OTLP_HEADERS="authorization=Bearer token"  # Auth headers
-OTEL_EXPORTER_OTLP_PROTOCOL=grpc           # Protocol (grpc/http)
+# Enable/disable telemetry: traces, and logs if enabled below
+KIBANA_OTEL_ENABLED=true
+# Service name
+OTEL_SERVICE_NAME=my-app
+# APM endpoint
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8200
+# Auth headers
+OTEL_EXPORTER_OTLP_HEADERS="authorization=Bearer token"
+# Protocol (grpc or http/protobuf)
+OTEL_EXPORTER_OTLP_PROTOCOL=grpc
 ```
 
 #### New (Log Forwarding)
 
 ```bash
-KIBANA_OTEL_LOGS_ENABLED=true              # Enable/disable log forwarding
-KIBANA_OTEL_LOGS_LEVEL=WARNING             # Minimum log level
-KIBANA_OTEL_LOGS_LOGGERS=kibana,my-app     # Comma-separated logger names
+# Enable/disable log forwarding
+KIBANA_OTEL_LOGS_ENABLED=true
+# Minimum log level
+KIBANA_OTEL_LOGS_LEVEL=WARNING
+# Comma-separated logger names
+KIBANA_OTEL_LOGS_LOGGERS=kibana,my-app
 ```
 
 Logs use the exporter, endpoint, headers and protocol of the traces; there are no separate
