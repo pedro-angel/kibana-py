@@ -1,8 +1,32 @@
 """Fixtures for unit tests, including OTel cleanup between tests."""
 
 import logging
+from contextlib import contextmanager
 
 import pytest
+
+
+@contextmanager
+def restored_logger_levels():
+    """Put every logger back on the level it had; a new one gets none."""
+
+    def loggers():
+        # `loggerDict` also holds placeholders, which have no level. The copy is
+        # because any thread can add a logger meanwhile.
+        named = list(logging.Logger.manager.loggerDict.values())
+        return [
+            logging.getLogger(),
+            *(x for x in named if isinstance(x, logging.Logger)),
+        ]
+
+    levels = {x: x.level for x in loggers()}
+    try:
+        yield
+    finally:
+        for x in loggers():
+            level = levels.get(x, logging.NOTSET)
+            if x.level != level:
+                x.setLevel(level)
 
 
 @pytest.fixture(autouse=True)
@@ -22,12 +46,8 @@ def _reset_otel_state():
     # logger and never restores it, so a single test that enables log
     # forwarding would pin the shared "kibana" logger at WARNING for the rest
     # of the session — silently changing what every later test's caplog sees.
-    kibana_logger = logging.getLogger("kibana")
-    original_level = kibana_logger.level
-
-    yield
-
-    kibana_logger.setLevel(original_level)
+    with restored_logger_levels():
+        yield
 
     try:
         from opentelemetry import trace

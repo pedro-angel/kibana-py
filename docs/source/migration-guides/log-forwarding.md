@@ -125,13 +125,20 @@ Expected output for existing setup:
 === Telemetry Configuration ===
 Traces Enabled: True
 Service Name: my-app
-APM Endpoint: http://localhost:8200
+OTLP Endpoint: http://localhost:8200
 Protocol: grpc
-Log Forwarding Enabled: False  # This is expected
+Log Forwarding Enabled: True
+Log Level: INFO
+Log Loggers: kibana
 Headers:
-  authorization: Bearer ***token
+  authorization: Bearer you...oken
+✅ Local .env file found: /path/to/kibana-py/elastic-start-local/.env
 ================================
 ```
+
+The helpers of the examples turn log forwarding on with the traces, unless
+`KIBANA_OTEL_LOGS_ENABLED=false` is set. In your own application, `configure_opentelemetry()`
+leaves it off until you turn it on.
 
 ### Step 2: Test Log Forwarding
 

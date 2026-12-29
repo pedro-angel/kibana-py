@@ -110,7 +110,7 @@ OTEL_EXPORTER_OTLP_PROTOCOL=grpc
 # Log forwarding configuration
 KIBANA_OTEL_LOGS_ENABLED=true
 KIBANA_OTEL_LOGS_LEVEL=WARNING
-KIBANA_OTEL_LOGS_LOGGERS=kibana,kibana.examples
+KIBANA_OTEL_LOGS_LOGGERS=kibana
 ```
 
 The `make stack-*` targets read `elastic-start-local/.env` as a shell script, so quote a value
@@ -165,7 +165,6 @@ The scripts in `examples/` use these defaults instead:
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://localhost:8200` |
 | `KIBANA_OTEL_LOGS_ENABLED` | the value of `KIBANA_OTEL_ENABLED` |
 | `KIBANA_OTEL_LOGS_LEVEL` | `INFO` |
-| `KIBANA_OTEL_LOGS_LOGGERS` | `kibana,kibana.examples` |
 
 ### Variable Expansion
 
@@ -550,18 +549,29 @@ logger.error("This will appear in console even if APM is down")
 ```python
 from examples.utils import print_telemetry_info
 
-# This shows both trace and log forwarding status
+# This shows the settings of the examples for traces and log forwarding
 print_telemetry_info()
 ```
 
 Output example:
 ```
-📊 OpenTelemetry Status:
-  ✅ Traces: Enabled (endpoint: http://localhost:8200)
-  ✅ Logs: Enabled (level: WARNING, loggers: kibana,my-app)
-  📡 Protocol: grpc
-  🔑 Authentication: Bearer token
+=== Telemetry Configuration ===
+Traces Enabled: True
+Service Name: my-app
+OTLP Endpoint: http://localhost:8200
+Protocol: grpc
+Log Forwarding Enabled: True
+Log Level: WARNING
+Log Loggers: kibana, my-app
+Headers:
+  authorization: Bearer you...oken
+✅ Local .env file found: /path/to/kibana-py/elastic-start-local/.env
+================================
 ```
+
+These are the settings that the examples read, not a check that data arrives. Logs are
+forwarded only when `Traces Enabled` is `True` too.
+`get_log_forwarding_status()` from `kibana.observability` says what is on in the current process.
 
 #### Common Issues
 
@@ -993,35 +1003,37 @@ client.close()
    )
    ```
 
-### Common Error Messages
+### Common Messages and Symptoms
 
-1. **"APM server not available, telemetry disabled"**:
+The messages come from the `kibana` loggers, which print nothing until your application
+configures logging, for example with `logging.basicConfig()`. The export errors come from
+OpenTelemetry's own loggers.
+
+1. **"APM server connectivity validation failed for …, continuing without telemetry"**:
    - Check if APM server is running
    - Verify endpoint URL is correct
    - Check network connectivity
 
-2. **"APM authentication failed"**:
+2. **"Failed to export spans batch code: 401, reason: Unauthorized"** (with `http/protobuf`):
    - Verify ELASTIC_APM_SECRET_TOKEN is correct
    - Check token format (Bearer vs ApiKey)
    - Ensure token has proper permissions
 
-3. **"Protocol mismatch"**:
+3. **Timeouts or protocol errors during export**:
    - Try switching between "grpc" and "http/protobuf"
    - Check APM server protocol support
    - Verify firewall/proxy settings
 
-4. **"Telemetry disabled"**:
+4. **"OpenTelemetry instrumentation disabled"** (at level `DEBUG`):
    - Set KIBANA_OTEL_ENABLED=true
    - Check configuration precedence
    - Export the variables: only the examples read a `.env` file
 
-5. **"Log forwarding disabled"**:
-   - Set KIBANA_OTEL_ENABLED=true and KIBANA_OTEL_LOGS_ENABLED=true
-   - Check log level configuration (KIBANA_OTEL_LOGS_LEVEL)
-   - Verify logger names (KIBANA_OTEL_LOGS_LOGGERS)
+5. **"OpenTelemetry configured for service: … (logs: disabled)"** (at level `INFO`):
+   - Set KIBANA_OTEL_LOGS_ENABLED=true
    - Ensure OpenTelemetry logs dependencies are installed
 
-6. **"Logs not appearing in APM"**:
+6. **Logs not appearing in APM**:
    - Check log level filtering (logs below configured level are not forwarded)
    - Verify logger names match your application loggers
    - Check APM server logs endpoint connectivity
