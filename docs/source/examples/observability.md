@@ -58,7 +58,7 @@ export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8200
 
 # Log forwarding
 export KIBANA_OTEL_LOGS_ENABLED=true
-export KIBANA_OTEL_LOGS_LEVEL=WARNING
+export KIBANA_OTEL_LOGS_LEVEL=INFO  # the examples on this page log at INFO
 export KIBANA_OTEL_LOGS_LOGGERS=kibana,my-app
 ```
 
@@ -201,15 +201,25 @@ either: the SDK and its OTLP exporters are loaded when telemetry is first used, 
 
 ### Check Telemetry Status
 
-The examples that support telemetry display its status:
+The examples that support telemetry print its settings:
 
 ```
-📊 OpenTelemetry Status:
-  ✅ Traces: Enabled (endpoint: http://localhost:8200)
-  ✅ Logs: Enabled (level: WARNING, loggers: kibana,my-app)
-  📡 Protocol: grpc
-  🔑 Authentication: Bearer token
+=== Telemetry Configuration ===
+Traces Enabled: True
+Service Name: my-app
+OTLP Endpoint: http://localhost:8200
+Protocol: grpc
+Log Forwarding Enabled: True
+Log Level: INFO
+Log Loggers: kibana, my-app
+Headers:
+  authorization: Bearer you...oken
+✅ Local .env file found: /path/to/kibana-py/elastic-start-local/.env
+================================
 ```
+
+These are the settings that the examples read, not a check that data arrives. Logs are
+forwarded only when `Traces Enabled` is `True` too.
 
 ### Common Issues
 

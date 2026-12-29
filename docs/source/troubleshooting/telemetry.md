@@ -10,34 +10,47 @@ For general observability setup and configuration, see {doc}`../user-guide/obser
 
 ### Check Telemetry Status
 
-The examples that support telemetry display its status at startup. Look for this output:
+The examples that support telemetry print its settings at startup. Look for this output:
 
 ```
-📊 OpenTelemetry Status:
-  ✅ Traces: Enabled (endpoint: http://localhost:8200)
-  ✅ Logs: Enabled (level: WARNING, loggers: kibana,my-app)
-  📡 Protocol: grpc
-  🔑 Authentication: Bearer token
+=== Telemetry Configuration ===
+Traces Enabled: True
+Service Name: my-app
+OTLP Endpoint: http://localhost:8200
+Protocol: grpc
+Log Forwarding Enabled: True
+Log Level: WARNING
+Log Loggers: kibana, my-app
+Headers:
+  authorization: Bearer you...oken
+✅ Local .env file found: /path/to/kibana-py/elastic-start-local/.env
+================================
 ```
 
-### Common Status Messages
+These are the settings that the examples read, not a check that data arrives. Logs are
+forwarded only when `Traces Enabled` is `True` too.
 
-| Status | Meaning | Action Required |
+### Common Messages
+
+The warnings come from the `kibana` loggers, which print nothing until your application
+configures logging, for example with `logging.basicConfig()`.
+
+| Message | Meaning | Action Required |
 |--------|---------|-----------------|
-| `✅ Logs: Enabled` | Log forwarding is working | None |
-| `❌ Logs: Disabled` | Log forwarding is disabled | Enable with `KIBANA_OTEL_ENABLED=true` and `KIBANA_OTEL_LOGS_ENABLED=true` |
-| `⚠️ Logs: Partial` | Some loggers configured | Check logger names |
-| `❌ APM server not available` | Cannot connect to APM server | Check APM server and network |
+| `Traces Enabled: False` | Telemetry is off, and no logs are forwarded either | Set `KIBANA_OTEL_ENABLED=true` |
+| `Log Forwarding Enabled: False` | The settings leave log forwarding off | Set `KIBANA_OTEL_ENABLED=true` and `KIBANA_OTEL_LOGS_ENABLED=true` |
+| `APM server connectivity validation failed for …, continuing without telemetry` | Nothing answers at the endpoint, so telemetry was not configured | Check APM server and network |
 
 ## Configuration Issues
 
 ### Log Forwarding Not Enabled
 
-**Symptom**: `❌ Logs: Disabled` in status output
+**Symptom**: `Log Forwarding Enabled: False` or `Traces Enabled: False` in the output of an example, or
+the warning `OpenTelemetry not available. Install with: pip install kibana-py[observability]`
 
 **Causes**:
 - `KIBANA_OTEL_ENABLED` or `KIBANA_OTEL_LOGS_ENABLED` not set to `true`
-- Missing OpenTelemetry logs dependencies
+- Missing OpenTelemetry packages (the warning)
 - Configuration precedence issues
 
 **Solutions**:
@@ -146,7 +159,7 @@ The examples that support telemetry display its status at startup. Look for this
 
 ### APM Server Not Available
 
-**Symptom**: `❌ APM server not available, telemetry disabled`
+**Symptom**: `APM server connectivity validation failed for http://localhost:8200, continuing without telemetry`
 
 **Causes**:
 - APM server not running
@@ -201,7 +214,8 @@ The examples that support telemetry display its status at startup. Look for this
 
 ### Authentication Failures
 
-**Symptom**: `❌ APM authentication failed`
+**Symptom**: Telemetry is on, but nothing arrives in APM. With `http/protobuf`, the exporter
+logs `Failed to export spans batch code: 401, reason: Unauthorized`
 
 **Causes**:
 - Invalid or expired APM secret token

@@ -1,6 +1,7 @@
 """Tests for examples/utils.py configuration detection."""
 
 import importlib.util
+import logging
 import os
 import sys
 from pathlib import Path
@@ -9,6 +10,8 @@ from unittest.mock import Mock, patch
 import pytest
 
 import kibana.observability
+
+from .conftest import restored_logger_levels
 
 # Load examples/utils.py explicitly by file path so that the integration
 # tests' own utils.py (tests/integration/utils.py) does not shadow it when
@@ -45,7 +48,10 @@ def _configure_for_real(**kwargs):
     """
     from kibana.observability._config import configure_opentelemetry
 
-    configure_opentelemetry(**{**kwargs, "exporter": "console"})
+    # Log records go nowhere: they are written in the background, when pytest may
+    # have closed the stdout that the exporter took.
+    with patch("kibana.observability._imports.ConsoleLogRecordExporter"):
+        configure_opentelemetry(**{**kwargs, "exporter": "console"})
 
 
 needs_otel = pytest.mark.skipif(
@@ -416,7 +422,7 @@ class TestGetOtelConfig:
                 assert config["headers"] == {}
                 # Test log forwarding defaults
                 assert config["logs_enabled"] is False
-                assert config["logs_loggers"] == ["kibana", "kibana.examples"]
+                assert config["logs_loggers"] == ["kibana"]
 
     def test_environment_variable_precedence(self):
         """Test that environment variables take precedence over .env file."""
@@ -550,6 +556,13 @@ class TestGetOtelConfig:
 
                 assert config["logs_enabled"] is True  # From env var
                 assert config["logs_level"] == "ERROR"  # From env var
+
+    @pytest.mark.parametrize("level", ["info", "Info", "INFO"])
+    def test_log_level_in_any_case(self, level):
+        """The level is read in upper case, the only form the library takes."""
+        with patch.dict(os.environ, {"KIBANA_OTEL_LOGS_LEVEL": level}, clear=True):
+            with patch("utils.load_local_env", return_value={}):
+                assert get_otel_config()["logs_level"] == "INFO"
 
     def test_log_loggers_parsing(self):
         """Test parsing of comma-separated logger names."""
@@ -1089,50 +1102,86 @@ class TestStructuredLoggingExamples:
             "Configured loggers for forwarding: kibana, kibana.examples" in captured.out
         )
 
-    def test_run_structured_logging_examples_enabled(self, capsys):
-        """Test running all structured logging examples with log forwarding enabled."""
+    @pytest.mark.parametrize(
+        ("configured", "forwarded"),
+        [
+            (["kibana"], {"kibana", "kibana.examples", "kibana.actions"}),
+            (["root"], {"kibana", "kibana.examples", "my_app", "my_app.module"}),
+            (["my_app"], {"my_app", "my_app.module"}),
+            (["my_app.module"], {"my_app.module"}),
+            (["my_"], set()),  # not a parent of my_app
+            ([], set()),
+        ],
+    )
+    def test_demonstrate_logger_selection_names_forwarded_loggers(
+        self, capsys, configured, forwarded
+    ):
+        """A logger is forwarded with its own name, a parent's, or the root's."""
+        from utils import demonstrate_logger_selection
+
+        with patch("utils.get_otel_config", return_value={"logs_loggers": configured}):
+            demonstrate_logger_selection()
+
+        lines = capsys.readouterr().out.splitlines()
+        for name in ("kibana", "kibana.examples", "my_app", "my_app.module"):
+            (line,) = [x for x in lines if x.startswith(f"  {name}: ")]
+            assert ("NOT FORWARDED" not in line) == (name in forwarded), line
+
+    def _run_structured_logging_examples(self):
+        """Run it without its demonstrations, which have tests of their own."""
         from utils import run_structured_logging_examples
 
-        mock_config = {
-            "logs_enabled": True,
-            "endpoint": "http://localhost:8200",
-            "logs_level": "WARNING",
-            "logs_loggers": ["kibana"],
-        }
+        with (
+            patch("utils.demonstrate_structured_logging"),
+            patch("utils.demonstrate_log_level_filtering"),
+            patch("utils.demonstrate_logger_selection"),
+            patch("utils.demonstrate_log_trace_correlation"),
+        ):
+            run_structured_logging_examples()
 
-        with patch("utils.get_otel_config", return_value=mock_config):
-            with patch("utils.demonstrate_structured_logging"):
-                with patch("utils.demonstrate_log_level_filtering"):
-                    with patch("utils.demonstrate_logger_selection"):
-                        with patch("utils.demonstrate_log_trace_correlation"):
-                            run_structured_logging_examples()
+    @needs_otel
+    def test_run_structured_logging_examples_enabled(self, capsys):
+        """The status shows the settings in effect, not those of the environment."""
+        env_vars = {"KIBANA_OTEL_LOGS_LEVEL": "ERROR"}
+
+        with (
+            patch.dict(os.environ, env_vars, clear=True),
+            patch("utils.load_local_env", return_value={}),
+            patch("utils._test_apm_connectivity", return_value=True),
+            patch(
+                "kibana.observability.configure_opentelemetry",
+                autospec=True,
+                side_effect=_configure_for_real,
+            ),
+        ):
+            assert configure_example_telemetry(enabled=True, logs_enabled=True) == (
+                True,
+                True,
+            )
+            os.environ["KIBANA_OTEL_LOGS_LEVEL"] = "DEBUG"
+            self._run_structured_logging_examples()
 
         captured = capsys.readouterr()
         assert "Log forwarding is ENABLED" in captured.out
-        assert "OTLP Endpoint: http://localhost:8200" in captured.out
+        assert "Log Level: ERROR" in captured.out
+        assert "Loggers: kibana\n" in captured.out
         assert "All structured logging examples completed!" in captured.out
 
     def test_run_structured_logging_examples_disabled(self, capsys):
-        """Test running all structured logging examples with log forwarding disabled."""
-        from utils import run_structured_logging_examples
+        """Log forwarding needs telemetry too, so the status and the hint say so."""
+        env_vars = {"KIBANA_OTEL_LOGS_ENABLED": "true"}
 
-        mock_config = {
-            "logs_enabled": False,
-            "endpoint": "http://localhost:8200",
-            "logs_level": "WARNING",
-            "logs_loggers": ["kibana"],
-        }
-
-        with patch("utils.get_otel_config", return_value=mock_config):
-            with patch("utils.demonstrate_structured_logging"):
-                with patch("utils.demonstrate_log_level_filtering"):
-                    with patch("utils.demonstrate_logger_selection"):
-                        with patch("utils.demonstrate_log_trace_correlation"):
-                            run_structured_logging_examples()
+        with (
+            patch.dict(os.environ, env_vars, clear=True),
+            patch("utils.load_local_env", return_value={}),
+        ):
+            assert configure_example_telemetry() == (False, False)
+            self._run_structured_logging_examples()
 
         captured = capsys.readouterr()
         assert "Log forwarding is DISABLED" in captured.out
-        assert "Set KIBANA_OTEL_LOGS_ENABLED=true" in captured.out
+        assert "KIBANA_OTEL_ENABLED=true" in captured.out
+        assert "KIBANA_OTEL_LOGS_ENABLED=true" in captured.out
 
 
 class TestEnhancedTelemetryConfiguration:
@@ -1335,3 +1384,79 @@ class TestEnhancedTelemetryConfiguration:
                         # Should return False for both on error
                         assert traces_configured is False
                         assert logs_configured is False
+
+    @needs_otel
+    def test_configure_example_telemetry_forwards_each_record_once(self):
+        """By default, a record of an example reaches one log handler, not two."""
+        from kibana.observability import OTelLogHandler
+
+        with (
+            patch.dict(os.environ, {"KIBANA_OTEL_ENABLED": "true"}, clear=True),
+            patch("utils.load_local_env", return_value={}),
+            patch("utils._test_apm_connectivity", return_value=True),
+            patch(
+                "kibana.observability.configure_opentelemetry",
+                autospec=True,
+                side_effect=_configure_for_real,
+            ),
+        ):
+            assert configure_example_telemetry() == (True, True)
+
+        with patch.object(OTelLogHandler, "emit", autospec=True) as emit:
+            logging.getLogger("kibana.examples.demo").info("one record")
+
+        assert emit.call_count == 1
+
+    @needs_otel
+    def test_configure_example_telemetry_does_not_name_an_unused_endpoint(self, caplog):
+        """When a second call is not applied, spans still go to the first endpoint."""
+        env_vars = {"KIBANA_OTEL_ENABLED": "true"}
+
+        with (
+            patch.dict(os.environ, env_vars, clear=True),
+            patch("utils.load_local_env", return_value={}),
+            patch("utils._test_apm_connectivity", return_value=True),
+        ):
+            with patch(
+                "kibana.observability.configure_opentelemetry",
+                autospec=True,
+                side_effect=_configure_for_real,
+            ):
+                assert configure_example_telemetry() == (True, True)
+
+            os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = "http://unused.example:8200"
+            with (
+                patch(
+                    "kibana.observability._validate_apm_connectivity",
+                    return_value=False,
+                ),
+                caplog.at_level(logging.INFO, logger="kibana.examples"),
+            ):
+                caplog.clear()
+                assert configure_example_telemetry() == (True, True)
+
+        (message,) = [
+            r.getMessage() for r in caplog.records if r.name == "kibana.examples"
+        ]
+        assert "traces and logs" in message
+        assert "unused.example" not in message
+
+
+class TestRestoredLoggerLevels:
+    """conftest.py undoes the levels that a real configuration sets."""
+
+    def test_levels_are_put_back(self):
+        """Those of the root logger, a logger that existed and one that is new."""
+        root = logging.getLogger()
+        existing = logging.getLogger("conftest_probe.existing")
+        existing.setLevel(logging.ERROR)
+        root_level = root.level
+
+        with restored_logger_levels():
+            root.setLevel(root_level + 1)
+            existing.setLevel(logging.DEBUG)
+            logging.getLogger("conftest_probe.new").setLevel(logging.DEBUG)
+
+        assert root.level == root_level
+        assert existing.level == logging.ERROR
+        assert logging.getLogger("conftest_probe.new").level == logging.NOTSET

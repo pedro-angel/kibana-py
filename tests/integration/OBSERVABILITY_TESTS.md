@@ -168,7 +168,7 @@ OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer M5oz7Hl8M5oz7Hl8"
 ```bash
 KIBANA_OTEL_LOGS_ENABLED=true
 KIBANA_OTEL_LOGS_LEVEL=INFO
-KIBANA_OTEL_LOGS_LOGGERS=kibana,kibana.observability
+KIBANA_OTEL_LOGS_LOGGERS=kibana
 ```
 
 ## Viewing Observability Data in Kibana

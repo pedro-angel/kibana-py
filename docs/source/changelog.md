@@ -92,6 +92,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`configure_example_telemetry(logs_enabled=False)` in `examples/utils.py` turns log forwarding off.** With `KIBANA_OTEL_LOGS_ENABLED=true` set, the variable won and logs were still forwarded.
 
+- **The examples no longer forward a log record twice by default, and accept `KIBANA_OTEL_LOGS_LEVEL` in lower case.** Their default loggers were `kibana` and `kibana.examples`; a record of the second also reaches the first, so what an example logged under `kibana.examples` was sent twice. The default is now `kibana`, which covers both. A level such as `info` was taken for an invalid one, and only warnings and above were forwarded; it now works like `INFO`.
+
 - **`examples/spaces_management.py` works with a blank `ES_LOCAL_API_KEY`.** It sent the empty key instead of the user name and password, and got a 401. It now creates its client like the other examples.
 
 (v0.11.0)=

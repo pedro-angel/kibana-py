@@ -245,13 +245,17 @@ def get_otel_config() -> dict[str, Any]:
     else:
         logs_enabled = enabled
 
+    # Upper case, because configure_opentelemetry() takes "info" as an argument for
+    # an invalid level and uses WARNING
     logs_level = get_config_value(
         "KIBANA_OTEL_LOGS_LEVEL", "KIBANA_OTEL_LOGS_LEVEL", "INFO"
-    )
+    ).upper()
 
-    # Parse logger names from comma-separated string
+    # Parse logger names from comma-separated string. "kibana" covers every logger
+    # under "kibana.examples": naming a logger and its parent forwards each record
+    # of the child twice.
     logs_loggers_str = get_config_value(
-        "KIBANA_OTEL_LOGS_LOGGERS", "KIBANA_OTEL_LOGS_LOGGERS", "kibana,kibana.examples"
+        "KIBANA_OTEL_LOGS_LOGGERS", "KIBANA_OTEL_LOGS_LOGGERS", "kibana"
     )
     logs_loggers = [
         name.strip() for name in logs_loggers_str.split(",") if name.strip()
@@ -417,14 +421,13 @@ def configure_example_telemetry(
         if not traces_configured:
             return traces_configured, logs_configured
 
+        # Without the endpoint: when this call was not applied, an earlier
+        # configuration is still on, with its own endpoint. The library logs the
+        # endpoint of each exporter it creates.
         if logs_configured:
-            logger.info(
-                f"OpenTelemetry configured with traces and logs for OTLP endpoint: {config['endpoint']}"
-            )
+            logger.info("OpenTelemetry is on with traces and logs")
         else:
-            logger.info(
-                f"OpenTelemetry configured with traces only for OTLP endpoint: {config['endpoint']}"
-            )
+            logger.info("OpenTelemetry is on with traces only")
 
         return traces_configured, logs_configured
 
@@ -944,8 +947,11 @@ def demonstrate_logger_selection():
 
     for logger_name, description in loggers_to_test:
         test_logger = logging.getLogger(logger_name)
-        forwarded = logger_name in configured_loggers or any(
-            logger_name.startswith(configured) for configured in configured_loggers
+        # Records reach the handlers of the logger, of its parents and of the root
+        forwarded = any(
+            configured in ("root", logger_name)
+            or logger_name.startswith(f"{configured}.")
+            for configured in configured_loggers
         )
 
         status = "✅ FORWARDED" if forwarded else "❌ NOT FORWARDED"
@@ -980,16 +986,21 @@ def run_structured_logging_examples():
     print("=" * 50)
     print()
 
-    # Check if log forwarding is enabled
-    config = get_otel_config()
-    if config["logs_enabled"]:
+    # Ask what is on: the environment can ask for log forwarding while telemetry,
+    # which it needs, is off
+    from kibana.observability import get_log_forwarding_status
+
+    status = get_log_forwarding_status()
+    if status["active_loggers"]:
         print("✅ Log forwarding is ENABLED - logs will be sent to OTLP endpoint")
-        print(f"📊 OTLP Endpoint: {config['endpoint']}")
-        print(f"📈 Log Level: {config['logs_level']}")
-        print(f"📝 Loggers: {', '.join(config['logs_loggers'])}")
+        print(f"📈 Log Level: {status['configuration']['logs_level']}")
+        print(f"📝 Loggers: {', '.join(x['name'] for x in status['active_loggers'])}")
     else:
         print("⚠️  Log forwarding is DISABLED - logs will only appear locally")
-        print("💡 Set KIBANA_OTEL_LOGS_ENABLED=true to enable log forwarding")
+        print(
+            "💡 Set KIBANA_OTEL_ENABLED=true and KIBANA_OTEL_LOGS_ENABLED=true, and call "
+            "configure_example_telemetry() first, to enable log forwarding"
+        )
 
     print()
 
