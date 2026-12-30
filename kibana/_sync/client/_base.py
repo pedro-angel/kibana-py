@@ -518,10 +518,10 @@ class BaseClient:
             >>>
             >>> # Make a request with different auth
             >>> special_client = client.options(api_key="special_key")
-            >>> response = special_client.actions.get_all()
+            >>> response = special_client.connectors.get_all()
             >>>
             >>> # Original client still uses default auth
-            >>> response = client.actions.get_all()
+            >>> response = client.connectors.get_all()
             >>>
             >>> # Use custom headers for a single request
             >>> custom_client = client.options(

@@ -131,7 +131,7 @@ used to implement multi-tenancy in Kibana.
       team_a_client = client.space("team-a")
 
       # Create connector in Team A's space
-      connector = team_a_client.actions.create(
+      connector = team_a_client.connectors.create(
           name="Team A Webhook",
           connector_type_id=".webhook",
           config={"url": "https://team-a.example.com/webhook"}

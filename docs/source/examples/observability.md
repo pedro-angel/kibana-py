@@ -30,7 +30,7 @@ logger = logging.getLogger("kibana.my-app")
 client = Kibana("http://localhost:5601")
 
 # Operations are automatically traced
-connector = client.actions.create(
+connector = client.connectors.create(
     name="My Connector",
     connector_type_id=".index",
     config={"index": "my-index"}

@@ -160,7 +160,7 @@ Pass `space_id` to individual operations:
 
 ```python
 # Create connector in specific space
-connector = client.actions.create(
+connector = client.connectors.create(
     name="Marketing Connector",
     connector_type_id=".index",
     config={"index": "marketing-data"},
@@ -184,7 +184,7 @@ Create a client scoped to a specific space:
 marketing_client = client.space("marketing-team")
 
 # All operations use the marketing space
-connector = marketing_client.actions.create(
+connector = marketing_client.connectors.create(
     name="Marketing Connector",
     connector_type_id=".index",
     config={"index": "marketing-data"}
@@ -241,7 +241,7 @@ except NotFoundError:
 
 try:
     # Create resource in nonexistent space
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="Test",
         connector_type_id=".index",
         config={},
@@ -257,7 +257,7 @@ By default, space existence is validated and cached:
 
 ```python
 # Validation enabled (default)
-connector = client.actions.create(
+connector = client.connectors.create(
     name="Test",
     connector_type_id=".index",
     config={},
@@ -266,7 +266,7 @@ connector = client.actions.create(
 
 # Disable validation for performance
 fast_client = client.space("marketing", validate=False)
-connector = fast_client.actions.create(
+connector = fast_client.connectors.create(
     name="Test",
     connector_type_id=".index",
     config={}

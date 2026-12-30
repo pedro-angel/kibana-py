@@ -47,7 +47,7 @@ class AsyncSpacesClient(AsyncNamespaceClient):
         >>>
         >>> # Work within a specific space
         >>> marketing_client = client.space("marketing")
-        >>> connectors = await marketing_client.actions.get_all()
+        >>> connectors = await marketing_client.connectors.get_all()
     """
 
     async def create(

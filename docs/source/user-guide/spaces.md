@@ -14,7 +14,7 @@ Spaces allow you to:
 
 All the following APIs support space-scoped operations:
 
-- **Actions API**: Connectors and actions
+- **Connectors API**: Connectors
 - **Saved Objects API**: Dashboards, visualizations, index patterns, etc.
 - **Spaces API**: Space management (inherently space-aware)
 
@@ -116,7 +116,7 @@ from kibana import Kibana
 client = Kibana("http://localhost:5601", api_key="your_api_key")
 
 # Create connector in specific space
-connector = client.actions.create(
+connector = client.connectors.create(
     name="Marketing Webhook",
     connector_type_id=".webhook",
     config={"url": "https://marketing.example.com/webhook"},
@@ -131,7 +131,7 @@ dashboard = client.saved_objects.create(
 )
 
 # Operations without space_id use the default space
-global_connector = client.actions.create(
+global_connector = client.connectors.create(
     name="Global Webhook",
     connector_type_id=".webhook",
     config={"url": "https://global.example.com/webhook"}
@@ -155,7 +155,7 @@ client = Kibana("http://localhost:5601", api_key="your_api_key")
 marketing_client = client.space("marketing")
 
 # All operations automatically use the marketing space
-connector = marketing_client.actions.create(
+connector = marketing_client.connectors.create(
     name="Marketing Webhook",
     connector_type_id=".webhook",
     config={"url": "https://marketing.example.com/webhook"}
@@ -179,14 +179,14 @@ Even with space-scoped clients, you can override the space for specific operatio
 marketing_client = client.space("marketing")
 
 # This connector goes to marketing space (default)
-marketing_connector = marketing_client.actions.create(
+marketing_connector = marketing_client.connectors.create(
     name="Marketing Webhook",
     connector_type_id=".webhook",
     config={"url": "https://marketing.example.com/webhook"}
 )
 
 # Override to use sales space for this operation
-sales_connector = marketing_client.actions.create(
+sales_connector = marketing_client.connectors.create(
     name="Sales Webhook",
     connector_type_id=".webhook",
     config={"url": "https://sales.example.com/webhook"},
@@ -194,7 +194,7 @@ sales_connector = marketing_client.actions.create(
 )
 
 # Use default space for this operation
-global_connector = marketing_client.actions.create(
+global_connector = marketing_client.connectors.create(
     name="Global Webhook",
     connector_type_id=".webhook",
     config={"url": "https://global.example.com/webhook"},
@@ -210,7 +210,7 @@ By default, the client validates that spaces exist before performing operations:
 
 ```python
 # This will validate that 'marketing' space exists
-connector = client.actions.create(
+connector = client.connectors.create(
     name="Test Connector",
     connector_type_id=".index",
     config={"index": "test"},
@@ -221,7 +221,7 @@ connector = client.actions.create(
 from kibana.exceptions import SpaceNotFoundError
 
 try:
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="Test Connector",
         connector_type_id=".index",
         config={"index": "test"},
@@ -237,7 +237,7 @@ Space validation results are cached for 5 minutes by default to improve performa
 
 ```python
 # First call validates space (API call to /api/spaces/space/marketing)
-connector1 = client.actions.create(
+connector1 = client.connectors.create(
     name="Connector 1",
     connector_type_id=".index",
     config={"index": "test1"},
@@ -245,7 +245,7 @@ connector1 = client.actions.create(
 )
 
 # Second call uses cached result (no additional API call)
-connector2 = client.actions.create(
+connector2 = client.connectors.create(
     name="Connector 2",
     connector_type_id=".index",
     config={"index": "test2"},
@@ -254,7 +254,7 @@ connector2 = client.actions.create(
 ```
 
 The cache is shared by every namespace of a client, so the lookup above is paid
-once no matter how many namespaces (`actions`, `dashboards`, `saved_objects`, …)
+once no matter how many namespaces (`connectors`, `dashboards`, `saved_objects`, …)
 target the same space. `client.space("marketing")` also seeds it: that call
 always checks the space against the server, and its namespaces then reuse the
 result. Creating or deleting a space through the same client
@@ -275,7 +275,7 @@ For performance-critical scenarios, you can disable validation:
 ```python
 # Disable validation when creating space-scoped client
 fast_client = client.space("marketing", validate=False)
-connector = fast_client.actions.create(
+connector = fast_client.connectors.create(
     name="Fast Connector",
     connector_type_id=".index",
     config={"index": "test"}
@@ -283,7 +283,7 @@ connector = fast_client.actions.create(
 )
 
 # Disable validation for specific operation
-connector = client.actions.create(
+connector = client.connectors.create(
     name="Fast Connector",
     connector_type_id=".index",
     config={"index": "test"},
@@ -316,7 +316,7 @@ for team in teams:
 
 # Create team-specific resources
 engineering_client = client.space("engineering")
-engineering_connector = engineering_client.actions.create(
+engineering_connector = engineering_client.connectors.create(
     name="Engineering Alerts",
     connector_type_id=".slack",
     secrets={"webhookUrl": "https://hooks.slack.com/engineering"}
@@ -353,14 +353,14 @@ dev_client = client.space("development")
 prod_client = client.space("production")
 
 # Development resources
-dev_connector = dev_client.actions.create(
+dev_connector = dev_client.connectors.create(
     name="Dev Webhook",
     connector_type_id=".webhook",
     config={"url": "https://dev.example.com/webhook"}
 )
 
 # Production resources (isolated from dev)
-prod_connector = prod_client.actions.create(
+prod_connector = prod_client.connectors.create(
     name="Prod Webhook",
     connector_type_id=".webhook",
     config={"url": "https://prod.example.com/webhook"}
@@ -384,7 +384,7 @@ project_space = client.spaces.create(
 project_client = client.space("project-alpha")
 
 # All project resources in isolated space
-project_connector = project_client.actions.create(
+project_connector = project_client.connectors.create(
     name="Project Alpha Alerts",
     connector_type_id=".slack",
     secrets={"webhookUrl": "https://hooks.slack.com/project-alpha"}
@@ -419,7 +419,7 @@ Consider disabling validation in these scenarios:
 # High-frequency scenario
 fast_client = client.space("marketing", validate=False)
 for i in range(1000):
-    connector = fast_client.actions.create(
+    connector = fast_client.connectors.create(
         name=f"Connector {i}",
         connector_type_id=".index",
         config={"index": f"test-{i}"}
@@ -435,7 +435,7 @@ for i in range(1000):
 from kibana.exceptions import SpaceNotFoundError, InvalidSpaceIdError
 
 try:
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="Test Connector",
         connector_type_id=".index",
         config={"index": "test"},
@@ -455,7 +455,7 @@ All API errors include space context when relevant:
 
 ```python
 try:
-    connector = client.actions.get(
+    connector = client.connectors.get(
         id="nonexistent-connector",
         space_id="marketing"
     )
@@ -475,9 +475,9 @@ except NotFoundError as e:
 
 ```python
 # Good for mixed operations
-global_connector = client.actions.create(name="Global", ...)
-marketing_connector = client.actions.create(name="Marketing", ..., space_id="marketing")
-sales_connector = client.actions.create(name="Sales", ..., space_id="sales")
+global_connector = client.connectors.create(name="Global", ...)
+marketing_connector = client.connectors.create(name="Marketing", ..., space_id="marketing")
+sales_connector = client.connectors.create(name="Sales", ..., space_id="sales")
 ```
 
 **Use Space-Scoped Clients When:**
@@ -488,7 +488,7 @@ sales_connector = client.actions.create(name="Sales", ..., space_id="sales")
 ```python
 # Good for space-focused operations
 marketing_client = client.space("marketing")
-connector = marketing_client.actions.create(name="Webhook", ...)
+connector = marketing_client.connectors.create(name="Webhook", ...)
 dashboard = marketing_client.saved_objects.create(type="dashboard", ...)
 visualization = marketing_client.saved_objects.create(type="visualization", ...)
 ```
@@ -515,7 +515,7 @@ def create_and_cleanup_demo():
     # Create resources in specific space
     marketing_client = client.space("marketing")
 
-    connector = marketing_client.actions.create(
+    connector = marketing_client.connectors.create(
         name="Demo Connector",
         connector_type_id=".index",
         config={"index": "demo"}
@@ -528,14 +528,14 @@ def create_and_cleanup_demo():
 
     try:
         # Use resources
-        result = marketing_client.actions.execute(
+        result = marketing_client.connectors.execute(
             id=connector.body["id"],
             params={"documents": [{"message": "demo"}]}
         )
         return result
     finally:
         # Clean up in same space
-        marketing_client.actions.delete(id=connector.body["id"])
+        marketing_client.connectors.delete(id=connector.body["id"])
         marketing_client.saved_objects.delete(
             type="dashboard",
             id=dashboard.body["id"]
@@ -618,7 +618,7 @@ marketing_client = client.space("marketing")
 sales_client = client.space("sales")
 
 # Create in marketing space
-connector = marketing_client.actions.create(
+connector = marketing_client.connectors.create(
     name="Marketing Connector",
     connector_type_id=".index",
     config={"index": "marketing"}
@@ -626,12 +626,12 @@ connector = marketing_client.actions.create(
 
 # Won't be found in sales space
 try:
-    sales_connector = sales_client.actions.get(id=connector.body["id"])
+    sales_connector = sales_client.connectors.get(id=connector.body["id"])
 except NotFoundError:
     print("Connector not found in sales space (expected)")
 
 # Will be found in marketing space
-marketing_connector = marketing_client.actions.get(id=connector.body["id"])
+marketing_connector = marketing_client.connectors.get(id=connector.body["id"])
 print(f"Found in marketing space: {marketing_connector.body['name']}")
 ```
 

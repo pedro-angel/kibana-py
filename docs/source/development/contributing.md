@@ -235,7 +235,7 @@ def create(
 
     Example:
         >>> client = Kibana("http://localhost:5601")
-        >>> connector = client.actions.create(
+        >>> connector = client.connectors.create(
         ...     name="My Webhook",
         ...     connector_type_id=".webhook",
         ...     config={"url": "https://example.com/webhook"}

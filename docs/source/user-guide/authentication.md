@@ -162,7 +162,7 @@ client = Kibana(
 # Use different authentication for specific request
 response = client.options(
     api_key="different_api_key"
-).actions.get_all()
+).connectors.get_all()
 
 # Or use basic auth for a specific request
 response = client.options(

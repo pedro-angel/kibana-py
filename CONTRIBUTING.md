@@ -215,7 +215,7 @@ export KIBANA_PASSWORD="your_password"
 pytest tests/integration/
 
 # Run specific integration test
-pytest tests/integration/test_actions_integration.py
+pytest tests/integration/test_connectors_integration.py
 ```
 
 Integration tests are automatically skipped if `KIBANA_URL` is not set.
@@ -237,7 +237,7 @@ import pytest
 from kibana import Kibana
 from kibana.exceptions import NotFoundError
 
-class TestActionsClient:
+class TestConnectorsClient:
     def test_get_connector_success(self, mock_transport):
         """Test successful connector retrieval."""
         # Arrange
@@ -248,7 +248,7 @@ class TestActionsClient:
         client = Kibana(_transport=mock_transport)
 
         # Act
-        result = client.actions.get(id="test-id")
+        result = client.connectors.get(id="test-id")
 
         # Assert
         assert result.body["id"] == "test-id"
@@ -266,7 +266,7 @@ class TestActionsClient:
 
         # Act & Assert
         with pytest.raises(NotFoundError):
-            client.actions.get(id="non-existent")
+            client.connectors.get(id="non-existent")
 ```
 
 ### Test Coverage
@@ -411,7 +411,7 @@ def create(
 
     Example:
         >>> client = Kibana("http://localhost:5601")
-        >>> connector = client.actions.create(
+        >>> connector = client.connectors.create(
         ...     name="My Webhook",
         ...     connector_type_id=".webhook",
         ...     config={"url": "https://example.com/webhook"}
@@ -496,7 +496,7 @@ See {ref}`authentication-api-key` for API key setup.
 
 # Link to API documentation
 See {class}`kibana.Kibana` for the main client class.
-See {meth}`kibana.ActionsClient.create` for creating connectors.
+See {meth}`kibana._sync.client.connectors.ConnectorsClient.create` for creating connectors.
 ```
 
 ### Documentation Coverage Requirements

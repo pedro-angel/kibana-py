@@ -361,7 +361,7 @@ if not is_kibana_healthy(client):
     return
 
 # Proceed with operation
-result = client.actions.create(...)
+result = client.connectors.create(...)
 ```
 
 ### 2. Monitor Key Metrics

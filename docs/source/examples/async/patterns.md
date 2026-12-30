@@ -30,7 +30,7 @@ async def fetch_all(client):
     results = await asyncio.gather(
         client.status.get_status(),
         client.spaces.get_all(),
-        client.actions.list_types()
+        client.connectors.list_types()
     )
 
     status, spaces, types = results
@@ -44,7 +44,7 @@ async def fetch_with_error_handling(client):
     results = await asyncio.gather(
         client.status.get_status(),
         client.spaces.get_all(),
-        client.actions.list_types(),
+        client.connectors.list_types(),
         return_exceptions=True  # Don't fail on first error
     )
 
@@ -85,7 +85,7 @@ async def demonstrate_async_operations():
 
         # Create connector
         print("Creating connector...")
-        connector = await client.actions.create(
+        connector = await client.connectors.create(
             name="Async Example Connector",
             connector_type_id=".server-log",
             config={}
@@ -95,14 +95,14 @@ async def demonstrate_async_operations():
 
         # Execute connector
         print("Executing connector...")
-        result = await client.actions.execute(
+        result = await client.connectors.execute(
             id=connector_id,
             params={"message": "Test", "level": "info"}
         )
         print(f"Execution status: {result.body['status']}")
 
         # Cleanup
-        await client.actions.delete(id=connector_id)
+        await client.connectors.delete(id=connector_id)
         print("Connector deleted")
 
 asyncio.run(demonstrate_async_operations())

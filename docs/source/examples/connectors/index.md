@@ -111,14 +111,14 @@ document = {
 Write application logs to Elasticsearch for centralized logging:
 
 ```python
-connector = client.actions.create(
+connector = client.connectors.create(
     name="App Logs Connector",
     connector_type_id=".index",
     config={"index": "app-logs", "refresh": True}
 )
 
 # Write log entry
-client.actions.execute(
+client.connectors.execute(
     id=connector.body["id"],
     params={"documents": [{
         "@timestamp": datetime.now(UTC).isoformat(),
@@ -134,14 +134,14 @@ client.actions.execute(
 Forward metrics to Elasticsearch:
 
 ```python
-connector = client.actions.create(
+connector = client.connectors.create(
     name="Metrics Connector",
     connector_type_id=".index",
     config={"index": "app-metrics", "refresh": False}
 )
 
 # Write metrics
-client.actions.execute(
+client.connectors.execute(
     id=connector.body["id"],
     params={"documents": [{
         "@timestamp": datetime.now(UTC).isoformat(),
@@ -158,14 +158,14 @@ client.actions.execute(
 Track application events:
 
 ```python
-connector = client.actions.create(
+connector = client.connectors.create(
     name="Events Connector",
     connector_type_id=".index",
     config={"index": "app-events", "refresh": True}
 )
 
 # Track event
-client.actions.execute(
+client.connectors.execute(
     id=connector.body["id"],
     params={"documents": [{
         "@timestamp": datetime.now(UTC).isoformat(),
@@ -183,7 +183,7 @@ Connectors can be created in specific Kibana spaces for multi-tenancy:
 
 ```python
 # Create connector in a specific space
-connector = client.actions.create(
+connector = client.connectors.create(
     name="Marketing Team Connector",
     connector_type_id=".index",
     config={"index": "marketing-data"},
@@ -192,7 +192,7 @@ connector = client.actions.create(
 
 # Or use a space-scoped client
 marketing_client = client.space("marketing-team")
-connector = marketing_client.actions.create(
+connector = marketing_client.connectors.create(
     name="Marketing Team Connector",
     connector_type_id=".index",
     config={"index": "marketing-data"}
@@ -209,7 +209,7 @@ All connector operations can raise exceptions:
 from kibana.exceptions import ConflictError, BadRequestError, NotFoundError
 
 try:
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="My Connector",
         connector_type_id=".index",
         config={"index": "my-index"}
@@ -231,12 +231,12 @@ All examples include interactive cleanup to prevent connector accumulation:
 cleanup = input("Delete the connector? (y/N): ").lower().strip()
 if cleanup == 'y':
     try:
-        client.actions.delete(id=connector_id)
+        client.connectors.delete(id=connector_id)
         print("✓ Connector deleted")
     except Exception as e:
         # Verify deletion
         try:
-            client.actions.get(id=connector_id)
+            client.connectors.get(id=connector_id)
             print(f"❌ Failed to delete: {e}")
         except NotFoundError:
             print("✓ Connector deleted (confirmed)")
@@ -258,7 +258,7 @@ Beyond index connectors, Kibana supports many connector types:
 List available types:
 
 ```python
-types = client.actions.list_types()
+types = client.connectors.list_types()
 for connector_type in types.body:
     print(f"{connector_type['id']}: {connector_type['name']}")
 ```
@@ -273,7 +273,7 @@ for connector_type in types.body:
 
 ## Related Documentation
 
-- [Actions API Reference](../../api-reference/actions.rst)
+- [Connectors API Reference](../../api-reference/connectors.rst)
 - [Error Handling Guide](../../user-guide/error-handling.md)
 - [Space Support](../../user-guide/spaces.md)
 - [Observability Integration](../../user-guide/observability.md)

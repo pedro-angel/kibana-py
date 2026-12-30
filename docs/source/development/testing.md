@@ -19,7 +19,7 @@ kibana-py follows a comprehensive testing strategy:
 tests/unit/
 ├── test_base_client.py          # Core client functionality
 ├── test_async_base_client.py    # Async client functionality
-├── test_actions_client.py       # Actions API client
+├── test_connectors_client.py    # Connectors API client
 ├── test_saved_objects_client.py # Saved Objects API client
 ├── test_spaces_client.py        # Spaces API client
 ├── test_status_client.py        # Status API client
@@ -34,7 +34,7 @@ tests/unit/
 tests/integration/
 ├── conftest.py                  # Shared fixtures and utilities
 ├── utils.py                     # Integration test utilities
-├── test_actions_integration.py  # Actions API integration
+├── test_connectors_integration.py  # Connectors API integration
 ├── test_saved_objects_integration.py # Saved Objects integration
 ├── test_spaces_integration.py   # Spaces API integration
 └── test_status_integration.py   # Status API integration
@@ -74,7 +74,7 @@ from unittest.mock import Mock
 from kibana import Kibana
 from kibana.exceptions import NotFoundError
 
-class TestActionsClient:
+class TestConnectorsClient:
     def test_get_connector_success(self, mock_transport):
         """Test successful connector retrieval."""
         # Arrange
@@ -85,7 +85,7 @@ class TestActionsClient:
         client = Kibana(_transport=mock_transport)
 
         # Act
-        result = client.actions.get(id="test-id")
+        result = client.connectors.get(id="test-id")
 
         # Assert
         assert result.body["id"] == "test-id"
@@ -105,7 +105,7 @@ def test_create_with_space_id(self, mock_transport):
         Mock(body={"id": "conn-1", "name": "Test"}),  # Connector creation
     ]
 
-    result = client.actions.create(
+    result = client.connectors.create(
         name="Test",
         connector_type_id=".index",
         config={"index": "test"},
@@ -133,7 +133,7 @@ def test_space_not_found_error(self, mock_transport):
     )
 
     with pytest.raises(SpaceNotFoundError) as exc_info:
-        client.actions.create(
+        client.connectors.create(
             name="Test",
             connector_type_id=".index",
             config={},
@@ -158,7 +158,7 @@ def test_space_validation_caching(self, mock_transport):
     ]
 
     # First call should validate space
-    client.actions.create(
+    client.connectors.create(
         name="Test1",
         connector_type_id=".index",
         config={},
@@ -166,7 +166,7 @@ def test_space_validation_caching(self, mock_transport):
     )
 
     # Second call should use cache
-    client.actions.create(
+    client.connectors.create(
         name="Test2",
         connector_type_id=".index",
         config={},
@@ -214,7 +214,7 @@ This creates a `.env` file with credentials that integration tests automatically
 pytest tests/integration/
 
 # Run specific integration test
-pytest tests/integration/test_actions_integration.py
+pytest tests/integration/test_connectors_integration.py
 
 # Skip integration tests
 pytest tests/unit/  # Only run unit tests
@@ -284,7 +284,7 @@ class TestActionsIntegration:
     def test_create_and_delete_connector(self, kibana_client, created_connectors):
         """Test connector lifecycle."""
         # Create connector
-        response = kibana_client.actions.create(
+        response = kibana_client.connectors.create(
             name="Integration Test Connector",
             connector_type_id=".index",
             config={"index": "integration-test"}
@@ -294,7 +294,7 @@ class TestActionsIntegration:
         created_connectors.append(connector["id"])  # Track for cleanup
 
         # Verify connector exists
-        retrieved = kibana_client.actions.get(id=connector["id"])
+        retrieved = kibana_client.connectors.get(id=connector["id"])
         assert retrieved.body["name"] == "Integration Test Connector"
 
         # Cleanup is handled by fixture
@@ -306,7 +306,7 @@ class TestActionsIntegration:
 def test_space_scoped_connector_operations(self, kibana_client, test_space, created_connectors):
     """Test connector operations in a real space."""
     # Create connector in test space
-    response = kibana_client.actions.create(
+    response = kibana_client.connectors.create(
         name="Space Test Connector",
         connector_type_id=".index",
         config={"index": "space-test"},
@@ -317,7 +317,7 @@ def test_space_scoped_connector_operations(self, kibana_client, test_space, crea
     created_connectors.append((connector["id"], test_space["id"]))
 
     # Verify connector exists in space
-    retrieved = kibana_client.actions.get(
+    retrieved = kibana_client.connectors.get(
         id=connector["id"],
         space_id=test_space["id"]
     )
@@ -326,7 +326,7 @@ def test_space_scoped_connector_operations(self, kibana_client, test_space, crea
     # Verify connector doesn't exist in default space
     from kibana.exceptions import NotFoundError
     with pytest.raises(NotFoundError):
-        kibana_client.actions.get(id=connector["id"])
+        kibana_client.connectors.get(id=connector["id"])
 ```
 
 ### Resource Management
@@ -343,7 +343,7 @@ def created_connectors(kibana_client):
     # Cleanup all created connectors
     for connector_id in connector_ids:
         try:
-            kibana_client.actions.delete(id=connector_id)
+            kibana_client.connectors.delete(id=connector_id)
         except Exception:
             pass  # Connector might already be deleted
 
@@ -421,7 +421,7 @@ def test_space_validation_performance(kibana_client, benchmark):
     """Benchmark space validation with and without caching."""
 
     def create_with_validation():
-        return kibana_client.actions.create(
+        return kibana_client.connectors.create(
             name="Perf Test",
             connector_type_id=".index",
             config={"index": "perf-test"},

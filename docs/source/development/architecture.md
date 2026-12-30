@@ -31,7 +31,7 @@ kibana/                      # Main package
 │   └── client/
 │       ├── __init__.py     # Kibana client exports
 │       ├── _base.py        # BaseClient implementation
-│       ├── actions.py      # ActionsClient
+│       ├── connectors.py   # ConnectorsClient
 │       ├── spaces.py       # SpacesClient
 │       ├── saved_objects.py # SavedObjectsClient
 │       ├── status.py       # StatusClient
@@ -41,7 +41,7 @@ kibana/                      # Main package
     └── client/
         ├── __init__.py
         ├── _base.py        # AsyncBaseClient
-        ├── actions.py      # AsyncActionsClient
+        ├── connectors.py   # AsyncConnectorsClient
         ├── spaces.py       # AsyncSpacesClient
         ├── saved_objects.py # AsyncSavedObjectsClient
         ├── status.py       # AsyncStatusClient
@@ -105,14 +105,14 @@ classDiagram
         _build_space_path()
         perform_request()
     }
-    class ActionsClient
+    class ConnectorsClient
     class SpacesClient
     class SpaceScopedKibana {
         same API surface, space-scoped
     }
     BaseClient <|-- Kibana : inherits
     Kibana "1" *-- "many" NamespaceClient : instantiates in __init__
-    NamespaceClient <|-- ActionsClient
+    NamespaceClient <|-- ConnectorsClient
     NamespaceClient <|-- SpacesClient
     NamespaceClient ..> BaseClient : delegates requests via _client
     SpaceScopedKibana ..> Kibana : wraps with space context
@@ -121,7 +121,7 @@ classDiagram
 | Edge | Meaning |
 |------|---------|
 | `Kibana` → `BaseClient` | Inheritance — `class Kibana(BaseClient)` owns transport, auth, serialization. |
-| `Kibana` → namespace clients | Composition — all of them are instantiated eagerly in `Kibana.__init__` (`self.actions = ActionsClient(self)`, …). |
+| `Kibana` → namespace clients | Composition — all of them are instantiated eagerly in `Kibana.__init__` (`self.connectors = ConnectorsClient(self)`, …). |
 | namespace client → `BaseClient` | Delegation — `NamespaceClient` holds `_client` and forwards `perform_request` to it; it does **not** subclass `BaseClient`. |
 | `SpaceScopedKibana` → `Kibana` | Wrapper — the same API surface with every operation scoped to one space. |
 
@@ -195,8 +195,8 @@ class NamespaceClient:
 Individual API clients inherit from `NamespaceClient`:
 
 ```python
-class ActionsClient(NamespaceClient):
-    """Client for Kibana Actions API."""
+class ConnectorsClient(NamespaceClient):
+    """Client for the Kibana Connectors API."""
 
     def create(self, *, name: str, ..., space_id: str | None = None):
         path = self._build_space_path("/api/actions/connector", space_id)
@@ -220,7 +220,7 @@ space per TTL window):
 ```{mermaid}
 sequenceDiagram
     participant App as Caller
-    participant NS as ActionsClient
+    participant NS as ConnectorsClient
     participant Base as Kibana (BaseClient)
     participant Srv as Kibana server
     App->>NS: create(name=..., space_id="marketing")
@@ -366,16 +366,16 @@ Per-request configuration via the `options()` method:
 
 ```python
 # Override request timeout
-response = client.options(request_timeout=30).actions.get(id="connector-id")
+response = client.options(request_timeout=30).connectors.get(id="connector-id")
 
 # Add custom headers
-response = client.options(headers={"X-Custom": "value"}).actions.get(id="connector-id")
+response = client.options(headers={"X-Custom": "value"}).connectors.get(id="connector-id")
 
 # Combine multiple options
 response = client.options(
     request_timeout=30,
     headers={"X-Custom": "value"}
-).actions.get(id="connector-id")
+).connectors.get(id="connector-id")
 ```
 
 ## Sync/Async Architecture
@@ -592,7 +592,7 @@ class CustomSerializer(Serializer):
 **Implementation**:
 ```python
 def _wire_namespaces(self) -> None:
-    self.actions = ActionsClient(self)
+    self.connectors = ConnectorsClient(self)
     self.spaces = SpacesClient(self)
     # ... one line per namespace
 ```

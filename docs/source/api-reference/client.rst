@@ -56,7 +56,7 @@ The main synchronous client for interacting with Kibana's REST API.
 
    The Kibana client provides access to various API namespaces through properties:
 
-   - :attr:`~Kibana.actions` - Actions API for managing connectors
+   - :attr:`~Kibana.connectors` - Connectors API for managing connectors
    - :attr:`~Kibana.spaces` - Spaces API for managing Kibana Spaces
    - :attr:`~Kibana.saved_objects` - Saved Objects API for managing saved objects
    - :attr:`~Kibana.status` - Status API for monitoring server health
@@ -71,7 +71,7 @@ The main synchronous client for interacting with Kibana's REST API.
       marketing_client = client.space("marketing")
 
       # All operations are automatically scoped to the "marketing" space
-      connector = marketing_client.actions.create(
+      connector = marketing_client.connectors.create(
           name="Marketing Webhook",
           connector_type_id=".webhook",
           config={"url": "https://example.com/webhook"}
@@ -100,7 +100,7 @@ A space-scoped client that automatically operates within a specific space contex
       marketing_client = client.space("marketing")
 
       # All operations inherit the space context
-      connector = marketing_client.actions.create(
+      connector = marketing_client.connectors.create(
           name="Test Connector",
           connector_type_id=".index",
           config={"index": "test"}

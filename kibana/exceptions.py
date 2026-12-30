@@ -47,7 +47,7 @@ class KibanaException(Exception):
         >>>
         >>> client = Kibana("http://localhost:5601")
         >>> try:
-        ...     client.actions.get(id="nonexistent")
+        ...     client.connectors.get(id="nonexistent")
         ... except KibanaException as e:
         ...     print(f"Kibana error: {e}")
     """
@@ -75,7 +75,7 @@ class ApiError(KibanaException):
 
     Example:
         >>> try:
-        ...     client.actions.create(name="", connector_type_id=".webhook", config={})
+        ...     client.connectors.create(name="", connector_type_id=".webhook", config={})
         ... except ApiError as e:
         ...     print(f"API Error: {e.message}")
         ...     print(f"Status Code: {e.status_code}")
@@ -150,7 +150,7 @@ class ConnectionTimeout(ConnectionError):
     Example:
         >>> client = Kibana("http://localhost:5601", request_timeout=1.0)
         >>> try:
-        ...     client.actions.get_all()  # Slow operation
+        ...     client.connectors.get_all()  # Slow operation
         ... except ConnectionTimeout as e:
         ...     print(f"Request timed out: {e}")
     """
@@ -220,7 +220,7 @@ class NotFoundError(ApiError):
 
     Example:
         >>> try:
-        ...     client.actions.get(id="nonexistent-connector")
+        ...     client.connectors.get(id="nonexistent-connector")
         ... except NotFoundError as e:
         ...     print(f"Resource not found: {e.message}")
         ...     print("The connector may have been deleted")
@@ -262,7 +262,7 @@ class BadRequestError(ApiError):
 
     Example:
         >>> try:
-        ...     client.actions.create(
+        ...     client.connectors.create(
         ...         name="",  # Empty name
         ...         connector_type_id=".webhook",
         ...         config={}
@@ -284,7 +284,7 @@ class SerializationError(KibanaException):
     Example:
         >>> try:
         ...     # Attempting to serialize non-serializable object
-        ...     client.actions.create(
+        ...     client.connectors.create(
         ...         name="Test",
         ...         connector_type_id=".webhook",
         ...         config={"callback": lambda x: x}  # Functions can't be serialized
@@ -323,7 +323,7 @@ class SpaceNotFoundError(SpaceError):
 
     Example:
         >>> try:
-        ...     client.actions.create(
+        ...     client.connectors.create(
         ...         name="Test",
         ...         connector_type_id=".webhook",
         ...         config={},

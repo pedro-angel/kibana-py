@@ -59,7 +59,7 @@ def create_index_connector(self) -> dict[str, Any]:
             "executionTimeField": "@timestamp",
         }
 
-        response = self.client.actions.create(
+        response = self.client.connectors.create(
             name=self.connector_name,
             connector_type_id=".index",
             config=config,
@@ -102,7 +102,7 @@ def execute_connector(self, document: dict[str, Any]) -> dict[str, Any]:
     params = {"documents": [document]}
 
     try:
-        response = self.client.actions.execute(
+        response = self.client.connectors.execute(
             id=self.connector_id,
             params=params
         )
@@ -175,7 +175,7 @@ def update_connector(self, new_config: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Connector not created")
 
     try:
-        response = self.client.actions.update(
+        response = self.client.connectors.update(
             id=self.connector_id,
             name=self.connector_name,
             config=new_config
@@ -203,7 +203,7 @@ def delete_connector(self) -> None:
         raise ValueError("Connector not created")
 
     try:
-        self.client.actions.delete(id=self.connector_id)
+        self.client.connectors.delete(id=self.connector_id)
         logger.info("Connector deleted")
         self.connector_id = None
     except NotFoundError:
@@ -254,7 +254,7 @@ class ConnectorPool:
         )
 
     def write_document(self, connector_id, document):
-        return self.client.actions.execute(
+        return self.client.connectors.execute(
             id=connector_id,
             params={"documents": [document]}
         )
@@ -273,7 +273,7 @@ class ResilientConnector:
         wait=wait_exponential(multiplier=1, min=2, max=10)
     )
     def execute_with_retry(self, connector_id, document):
-        return self.client.actions.execute(
+        return self.client.connectors.execute(
             id=connector_id,
             params={"documents": [document]}
         )
@@ -291,7 +291,7 @@ class AsyncConnectorWriter:
     async def write_batch(self, connector_id, documents):
         async with AsyncKibana("http://localhost:5601") as client:
             tasks = [
-                client.actions.execute(
+                client.connectors.execute(
                     id=connector_id,
                     params={"documents": [doc]}
                 )
@@ -361,7 +361,7 @@ class DeadLetterQueue:
 
     def write_with_dlq(self, connector_id, document):
         try:
-            return self.client.actions.execute(
+            return self.client.connectors.execute(
                 id=connector_id,
                 params={"documents": [document]}
             )
@@ -377,7 +377,7 @@ class DeadLetterQueue:
         """Retry all failed documents."""
         for item in self.failed_documents[:]:
             try:
-                self.client.actions.execute(
+                self.client.connectors.execute(
                     id=connector_id,
                     params={"documents": [item["document"]]}
                 )
@@ -421,7 +421,7 @@ configure_opentelemetry(
 )
 
 # All connector operations are now traced
-connector = client.actions.create(...)
+connector = client.connectors.create(...)
 ```
 
 ### Metrics Collection
@@ -612,7 +612,7 @@ def check_connector_health(self):
 
 ## Related Documentation
 
-- [Actions API Reference](../../api-reference/actions.rst)
+- [Connectors API Reference](../../api-reference/connectors.rst)
 - [Connectors User Guide](../../user-guide/connectors.md)
 - [Error Handling](../../user-guide/error-handling.md)
 - [Observability](../../user-guide/observability.md)
