@@ -35,7 +35,7 @@ from kibana.exceptions import NotFoundError
 client = Kibana("http://localhost:5601", api_key="your_api_key")
 
 try:
-    connector = client.actions.get(id="nonexistent-id")
+    connector = client.connectors.get(id="nonexistent-id")
 except NotFoundError as e:
     print(f"Connector not found: {e.message}")
     print(f"Status code: {e.status_code}")
@@ -82,7 +82,7 @@ Raised when the request is malformed or invalid.
 from kibana.exceptions import BadRequestError
 
 try:
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="Test",
         connector_type_id=".invalid-type",  # Invalid type
         config={}
@@ -120,7 +120,7 @@ Raised when a specified space doesn't exist.
 from kibana.exceptions import SpaceNotFoundError
 
 try:
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="Test",
         connector_type_id=".index",
         config={"index": "test"},
@@ -157,7 +157,7 @@ from kibana.exceptions import KibanaException
 client = Kibana("http://localhost:5601", api_key="your_api_key")
 
 try:
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="My Connector",
         connector_type_id=".index",
         config={"index": "my-index"}
@@ -183,7 +183,7 @@ from kibana.exceptions import (
 )
 
 try:
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="Test Connector",
         connector_type_id=".index",
         config={"index": "test"},
@@ -223,7 +223,7 @@ def create_connector_with_retry(client, max_retries=3):
     """Create connector with retry logic."""
     for attempt in range(max_retries):
         try:
-            connector = client.actions.create(
+            connector = client.connectors.create(
                 name="My Connector",
                 connector_type_id=".index",
                 config={"index": "my-index"}
@@ -265,12 +265,12 @@ def get_connector_with_fallback(client, connector_id, space_id=None):
     """Get connector with fallback to default space."""
     try:
         # Try to get from specified space
-        return client.actions.get(id=connector_id, space_id=space_id)
+        return client.connectors.get(id=connector_id, space_id=space_id)
 
     except SpaceNotFoundError:
         print(f"Space '{space_id}' not found, trying default space")
         # Fallback to default space
-        return client.actions.get(id=connector_id)
+        return client.connectors.get(id=connector_id)
 
     except NotFoundError:
         print(f"Connector '{connector_id}' not found in any space")
@@ -308,7 +308,7 @@ def kibana_operation(client, operation_name):
 
 # Usage
 with kibana_operation(client, "Create connector"):
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="My Connector",
         connector_type_id=".index",
         config={"index": "my-index"}
@@ -349,7 +349,7 @@ def retry_on_error(max_retries=3, backoff_factor=2):
 # Usage
 @retry_on_error(max_retries=3)
 def create_connector(client):
-    return client.actions.create(
+    return client.connectors.create(
         name="My Connector",
         connector_type_id=".index",
         config={"index": "my-index"}
@@ -406,7 +406,7 @@ breaker = CircuitBreaker(failure_threshold=5, timeout=60)
 
 try:
     connector = breaker.call(
-        client.actions.create,
+        client.connectors.create,
         name="My Connector",
         connector_type_id=".index",
         config={"index": "my-index"}
@@ -425,7 +425,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 try:
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="My Connector",
         connector_type_id=".index",
         config={"index": "my-index"}
@@ -473,7 +473,7 @@ def log_error(operation, error, context=None):
 
 # Usage
 try:
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="My Connector",
         connector_type_id=".index",
         config={"index": "my-index"},
@@ -499,7 +499,7 @@ except KibanaException as e:
 ```python
 # Good: Specific exception handling
 try:
-    connector = client.actions.get(id="conn-1")
+    connector = client.connectors.get(id="conn-1")
 except NotFoundError:
     # Handle not found
     pass
@@ -509,7 +509,7 @@ except AuthorizationException:
 
 # Avoid: Catching all exceptions
 try:
-    connector = client.actions.get(id="conn-1")
+    connector = client.connectors.get(id="conn-1")
 except Exception:
     # Too broad
     pass
@@ -520,7 +520,7 @@ except Exception:
 ```python
 # Good: Contextual error handling
 try:
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="My Connector",
         connector_type_id=".index",
         config={"index": "my-index"},
@@ -538,13 +538,13 @@ except ConflictError as e:
 # Good: Always clean up
 connector = None
 try:
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="Temp Connector",
         connector_type_id=".index",
         config={"index": "temp"}
     )
     # Use connector
-    result = client.actions.execute(
+    result = client.connectors.execute(
         id=connector.body["id"],
         params={"documents": [{"test": "data"}]}
     )
@@ -552,7 +552,7 @@ finally:
     # Clean up even if error occurs
     if connector:
         try:
-            client.actions.delete(id=connector.body["id"])
+            client.connectors.delete(id=connector.body["id"])
         except Exception:
             pass
 ```
@@ -562,7 +562,7 @@ finally:
 ```python
 # Good: Automatic cleanup
 with Kibana("http://localhost:5601", api_key="your_api_key") as client:
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="My Connector",
         connector_type_id=".index",
         config={"index": "my-index"}
@@ -586,7 +586,7 @@ logger.setLevel(logging.DEBUG)
 
 # Now you'll see detailed request/response information
 try:
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="Debug Connector",
         connector_type_id=".index",
         config={"index": "debug"}

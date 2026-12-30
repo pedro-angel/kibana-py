@@ -53,7 +53,7 @@ KibanaException
 
       try:
           # Perform operations
-          connector = client.actions.create(
+          connector = client.connectors.create(
               name="Test",
               connector_type_id=".webhook",
               config={"url": "https://example.com"}
@@ -85,7 +85,7 @@ ApiError
       from kibana.exceptions import ApiError
 
       try:
-          result = client.actions.get(id="nonexistent")
+          result = client.connectors.get(id="nonexistent")
       except ApiError as e:
           print(f"API error: {e.message}")
           print(f"Status code: {e.status_code}")
@@ -108,7 +108,7 @@ BadRequestError
 
       try:
           # Invalid connector configuration
-          connector = client.actions.create(
+          connector = client.connectors.create(
               name="Test",
               connector_type_id=".webhook",
               config={}  # Missing required 'url' field
@@ -159,7 +159,7 @@ AuthorizationException
 
       try:
           # User doesn't have permission to create connectors
-          connector = client.actions.create(
+          connector = client.connectors.create(
               name="Test",
               connector_type_id=".webhook",
               config={"url": "https://example.com"}
@@ -182,7 +182,7 @@ NotFoundError
       from kibana.exceptions import NotFoundError
 
       try:
-          connector = client.actions.get(id="nonexistent-id")
+          connector = client.connectors.get(id="nonexistent-id")
       except NotFoundError as e:
           print(f"Resource not found: {e.message}")
 
@@ -317,7 +317,7 @@ SerializationError
 
       try:
           # This would raise SerializationError if response is invalid JSON
-          result = client.actions.get_all()
+          result = client.connectors.get_all()
       except SerializationError as e:
           print(f"Serialization error: {e}")
 
@@ -338,7 +338,7 @@ SpaceError
       from kibana.exceptions import SpaceError
 
       try:
-          connector = client.actions.create(
+          connector = client.connectors.create(
               name="Test",
               connector_type_id=".webhook",
               config={"url": "https://example.com"},
@@ -365,7 +365,7 @@ SpaceNotFoundError
       from kibana.exceptions import SpaceNotFoundError
 
       try:
-          connector = client.actions.create(
+          connector = client.connectors.create(
               name="Test",
               connector_type_id=".webhook",
               config={"url": "https://example.com"},
@@ -423,7 +423,7 @@ Handle specific exceptions for fine-grained error handling:
    client = Kibana("http://localhost:5601")
 
    try:
-       connector = client.actions.create(
+       connector = client.connectors.create(
            name="My Connector",
            connector_type_id=".webhook",
            config={"url": "https://example.com"},
@@ -455,7 +455,7 @@ Use base exceptions for broader error handling:
 
    try:
        # Perform operations
-       result = client.actions.get_all()
+       result = client.connectors.get_all()
    except ApiError as e:
        # Handle all API-level errors
        print(f"API error ({e.status_code}): {e.message}")

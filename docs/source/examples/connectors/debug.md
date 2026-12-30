@@ -27,7 +27,7 @@ The debug example walks through each step with detailed output:
 ### 1. List Existing Connectors
 
 ```python
-connectors_response = client.actions.get_all()
+connectors_response = client.connectors.get_all()
 connectors = connectors_response.body
 print(f"✓ Found {len(connectors)} existing connectors")
 for conn in connectors:
@@ -42,7 +42,7 @@ for conn in connectors:
 ### 2. List Available Connector Types
 
 ```python
-types_response = client.actions.list_types()
+types_response = client.connectors.list_types()
 types = types_response.body
 print(f"✓ Found {len(types)} connector types")
 for conn_type in types:
@@ -59,7 +59,7 @@ for conn_type in types:
 ### 3. Create Connector with Verbose Output
 
 ```python
-response = client.actions.create(
+response = client.connectors.create(
     name="Debug Index Connector",
     connector_type_id=".index",
     config={
@@ -166,7 +166,7 @@ Each connector type has:
 ### 1. Check Connector Availability
 
 ```python
-types = client.actions.list_types().body
+types = client.connectors.list_types().body
 index_type = next((t for t in types if t['id'] == '.index'), None)
 
 if not index_type:
@@ -181,7 +181,7 @@ else:
 ### 2. Inspect API Responses
 
 ```python
-response = client.actions.create(...)
+response = client.connectors.create(...)
 
 # Check HTTP status
 print(f"HTTP Status: {response.meta.status}")
@@ -196,7 +196,7 @@ print(f"Body: {json.dumps(response.body, indent=2)}")
 ### 3. Verify Configuration
 
 ```python
-connector = client.actions.get(id=connector_id).body
+connector = client.connectors.get(id=connector_id).body
 
 print("Connector Configuration:")
 print(f"  Name: {connector['name']}")
@@ -218,7 +218,7 @@ print(f"  Missing secrets: {connector.get('is_missing_secrets', False)}")
 4. Check license requirements
 
 ```python
-types = client.actions.list_types().body
+types = client.connectors.list_types().body
 for t in types:
     if t['id'] == '.index':
         print(f"Enabled: {t['enabled']}")
@@ -237,7 +237,7 @@ for t in types:
 
 ```python
 try:
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="Test",
         connector_type_id=".index",
         config={"index": "test"}  # Minimal config
@@ -259,7 +259,7 @@ except BadRequestError as e:
 
 ```python
 try:
-    connectors = client.actions.get_all()
+    connectors = client.connectors.get_all()
 except AuthorizationException as e:
     print("❌ Insufficient permissions")
     print("   Required: actions:read, actions:create")
@@ -328,7 +328,7 @@ Review the output file to analyze API responses.
 ```python
 import pdb
 
-response = client.actions.create(...)
+response = client.connectors.create(...)
 pdb.set_trace()  # Inspect response interactively
 ```
 
@@ -387,6 +387,6 @@ After debugging:
 
 ## Related Documentation
 
-- [Actions API Reference](../../api-reference/actions.rst)
+- [Connectors API Reference](../../api-reference/connectors.rst)
 - [Connectors User Guide](../../user-guide/connectors.md)
 - [Troubleshooting](../../troubleshooting/common-issues.md)

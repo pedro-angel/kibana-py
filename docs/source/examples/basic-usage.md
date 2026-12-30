@@ -61,7 +61,7 @@ from kibana import Kibana
 
 with Kibana("http://localhost:5601", basic_auth=("elastic", "password")) as client:
     # Use the client
-    types = client.actions.list_types()
+    types = client.connectors.list_types()
     print(f"Found {len(types.body)} connector types")
 # Client is automatically closed here
 ```
@@ -78,7 +78,7 @@ All API methods return an `ObjectApiResponse` object. Always access the `.body` 
 
 ```python
 # Correct: Access .body attribute
-response = client.actions.list_types()
+response = client.connectors.list_types()
 types = response.body  # This is the actual data
 print(f"Found {len(types)} types")
 
@@ -96,18 +96,18 @@ Use the `options()` method to configure individual requests without affecting th
 
 ```python
 # Set a longer timeout for a specific request
-response = client.options(request_timeout=60).actions.list_types()
+response = client.options(request_timeout=60).connectors.list_types()
 
 # Add custom headers
 response = client.options(
     headers={"X-Custom-Header": "value"}
-).actions.list_types()
+).connectors.list_types()
 
 # Chain multiple options
 response = client.options(
     request_timeout=30,
     headers={"X-Request-ID": "12345"}
-).actions.list_types()
+).connectors.list_types()
 ```
 
 ### Advanced Configuration

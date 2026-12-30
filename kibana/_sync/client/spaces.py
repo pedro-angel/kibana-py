@@ -47,7 +47,7 @@ class SpacesClient(NamespaceClient):
         >>>
         >>> # Work within a specific space
         >>> marketing_client = client.space("marketing")
-        >>> connectors = marketing_client.actions.get_all()
+        >>> connectors = marketing_client.connectors.get_all()
     """
 
     def create(

@@ -20,7 +20,7 @@ client = Kibana(
 )
 
 # Use longer timeout for potentially slow operation
-result = client.options(request_timeout=60.0).actions.get_all()
+result = client.options(request_timeout=60.0).connectors.get_all()
 
 # Use shorter timeout for quick health check
 status = client.options(request_timeout=5.0).status.get_status()
@@ -37,7 +37,7 @@ result = client.options(
         "X-Request-ID": "unique-request-id",
         "X-Custom-Header": "custom-value"
     }
-).actions.get_all()
+).connectors.get_all()
 
 # Add headers for debugging
 result = client.options(
@@ -59,7 +59,7 @@ client = Kibana(
 # Use different API key for specific request
 result = client.options(
     api_key="admin_api_key"
-).actions.create(
+).connectors.create(
     name="Admin Connector",
     connector_type_id=".index",
     config={"index": "admin-logs"}
@@ -85,7 +85,7 @@ result = client.options(
     headers={"X-Request-ID": "123"}
 ).options(
     api_key="different_key"
-).actions.get_all()
+).connectors.get_all()
 ```
 
 :::{note}
@@ -208,7 +208,7 @@ client = Kibana("http://localhost:5601", api_key="your_api_key")
 
 result = execute_with_retry(
     client,
-    lambda: client.actions.create(
+    lambda: client.connectors.create(
         name="My Connector",
         connector_type_id=".index",
         config={"index": "logs"}
@@ -323,7 +323,7 @@ asyncio.run(main())
 async def main():
     async with AsyncKibana("http://localhost:5601", api_key="your_api_key") as client:
         status = await client.status.get_status()
-        connectors = await client.actions.get_all()
+        connectors = await client.connectors.get_all()
         # Client is automatically closed
 ```
 
@@ -341,7 +341,7 @@ async def main():
         status, spaces, connectors = await asyncio.gather(
             client.status.get_status(),
             client.spaces.get_all(),
-            client.actions.get_all()
+            client.connectors.get_all()
         )
 
         print(f"Status: {status.body['status']['overall']['level']}")
@@ -360,7 +360,7 @@ async def main():
         results = await asyncio.gather(
             client.status.get_status(),
             client.spaces.get_all(),
-            client.actions.get_all(),
+            client.connectors.get_all(),
             return_exceptions=True  # Don't fail on first exception
         )
 
@@ -379,7 +379,7 @@ Process items in batches asynchronously:
 async def process_connectors_batch(client, connector_ids):
     """Process a batch of connectors concurrently."""
     tasks = [
-        client.actions.get(id=connector_id)
+        client.connectors.get(id=connector_id)
         for connector_id in connector_ids
     ]
     return await asyncio.gather(*tasks, return_exceptions=True)
@@ -387,7 +387,7 @@ async def process_connectors_batch(client, connector_ids):
 async def main():
     async with AsyncKibana("http://localhost:5601", api_key="your_api_key") as client:
         # Get all connector IDs
-        all_connectors = await client.actions.get_all()
+        all_connectors = await client.connectors.get_all()
         connector_ids = [c["id"] for c in all_connectors.body]
 
         # Process in batches of 10
@@ -409,14 +409,14 @@ from asyncio import Semaphore
 async def rate_limited_operation(client, semaphore, connector_id):
     """Execute operation with rate limiting."""
     async with semaphore:
-        return await client.actions.get(id=connector_id)
+        return await client.connectors.get(id=connector_id)
 
 async def main():
     async with AsyncKibana("http://localhost:5601", api_key="your_api_key") as client:
         # Limit to 5 concurrent requests
         semaphore = Semaphore(5)
 
-        all_connectors = await client.actions.get_all()
+        all_connectors = await client.connectors.get_all()
         connector_ids = [c["id"] for c in all_connectors.body]
 
         # Execute with rate limiting
@@ -439,7 +439,7 @@ Reuse client instances to benefit from connection pooling:
 client = Kibana("http://localhost:5601", api_key="your_api_key")
 
 for i in range(100):
-    result = client.actions.get_all()
+    result = client.connectors.get_all()
     # Process result
 
 client.close()
@@ -447,7 +447,7 @@ client.close()
 # Avoid: Creating new client for each request
 for i in range(100):
     client = Kibana("http://localhost:5601", api_key="your_api_key")
-    result = client.actions.get_all()
+    result = client.connectors.get_all()
     client.close()  # Inefficient!
 ```
 
@@ -480,7 +480,7 @@ For performance-critical scenarios, disable automatic space validation:
 fast_client = client.space("marketing", validate=False)
 
 # Validation is skipped for all operations
-connector = fast_client.actions.create(
+connector = fast_client.connectors.create(
     name="Fast Connector",
     connector_type_id=".index",
     config={"index": "logs"}
@@ -506,7 +506,7 @@ class CachedKibanaClient:
     @lru_cache(maxsize=128)
     def get_connector(self, connector_id):
         """Get connector with caching."""
-        response = self.client.actions.get(id=connector_id)
+        response = self.client.connectors.get(id=connector_id)
         return response.body
 
     @lru_cache(maxsize=32)
@@ -539,7 +539,7 @@ async def fetch_all_data(client):
     return await asyncio.gather(
         client.status.get_status(),
         client.spaces.get_all(),
-        client.actions.get_all(),
+        client.connectors.get_all(),
         client.saved_objects.find(type="dashboard")
     )
 
@@ -625,7 +625,7 @@ from kibana import Kibana
 client = Kibana("http://localhost:5601", api_key="your_api_key")
 
 # Make request
-response = client.actions.get_all()
+response = client.connectors.get_all()
 
 # Inspect response metadata
 print(f"Status: {response.meta.status}")
@@ -661,7 +661,7 @@ def retry_with_backoff(func, max_attempts=3, base_delay=1):
 client = Kibana("http://localhost:5601", api_key="your_api_key")
 
 result = retry_with_backoff(
-    lambda: client.actions.get_all()
+    lambda: client.connectors.get_all()
 )
 ```
 
@@ -675,7 +675,7 @@ client = Kibana("http://localhost:5601", api_key="your_api_key")
 
 try:
     # Try to get connectors
-    connectors = client.actions.get_all()
+    connectors = client.connectors.get_all()
     print(f"Found {len(connectors.body)} connectors")
 except ApiError as e:
     # Fall back to empty list
@@ -730,7 +730,7 @@ client = Kibana("http://localhost:5601", api_key="your_api_key")
 breaker = CircuitBreaker()
 
 try:
-    result = breaker.call(lambda: client.actions.get_all())
+    result = breaker.call(lambda: client.connectors.get_all())
 except Exception as e:
     print(f"Request failed: {e}")
 ```
@@ -744,11 +744,11 @@ Always use context managers to ensure proper cleanup:
 ```python
 # Good
 with Kibana("http://localhost:5601", api_key="your_api_key") as client:
-    result = client.actions.get_all()
+    result = client.connectors.get_all()
 
 # Avoid
 client = Kibana("http://localhost:5601", api_key="your_api_key")
-result = client.actions.get_all()
+result = client.connectors.get_all()
 # Forgot to call client.close()!
 ```
 
@@ -760,13 +760,13 @@ Create one client instance and reuse it:
 # Good
 client = Kibana("http://localhost:5601", api_key="your_api_key")
 for i in range(100):
-    result = client.actions.get_all()
+    result = client.connectors.get_all()
 client.close()
 
 # Avoid
 for i in range(100):
     client = Kibana("http://localhost:5601", api_key="your_api_key")
-    result = client.actions.get_all()
+    result = client.connectors.get_all()
     client.close()
 ```
 
@@ -778,14 +778,14 @@ Use async client when you need to perform multiple operations:
 # Good: Concurrent async operations
 async with AsyncKibana("http://localhost:5601", api_key="your_api_key") as client:
     results = await asyncio.gather(
-        client.actions.get_all(),
+        client.connectors.get_all(),
         client.spaces.get_all(),
         client.status.get_status()
     )
 
 # Avoid: Sequential sync operations
 with Kibana("http://localhost:5601", api_key="your_api_key") as client:
-    actions = client.actions.get_all()
+    connectors = client.connectors.get_all()
     spaces = client.spaces.get_all()
     status = client.status.get_status()
 ```
@@ -800,10 +800,10 @@ from kibana.exceptions import NotFoundError, AuthenticationException
 
 with Kibana("http://localhost:5601", api_key="your_api_key") as client:
     try:
-        connector = client.actions.get(id="connector-id")
+        connector = client.connectors.get(id="connector-id")
     except NotFoundError:
         # Handle missing connector
-        connector = client.actions.create(
+        connector = client.connectors.create(
             name="New Connector",
             connector_type_id=".index",
             config={"index": "logs"}

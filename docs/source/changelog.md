@@ -96,6 +96,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`examples/spaces_management.py` works with a blank `ES_LOCAL_API_KEY`.** It sent the empty key instead of the user name and password, and got a 401. It now creates its client like the other examples.
 
+- **The guides, the examples pages of the documentation, the API reference and the docstrings call `client.connectors`.** Many of their snippets still called the deprecated alias `client.actions`, which keeps working. They now show a call of it only where they describe the alias itself.
+
 (v0.11.0)=
 ## [0.11.0] - 2026-12-24
 

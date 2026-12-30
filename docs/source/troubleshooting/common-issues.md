@@ -376,7 +376,7 @@ This guide covers common issues you may encounter when using kibana-py and their
 
    # No validation on subsequent calls
    connectors = marketing_client.connectors.get_all()
-   connector = marketing_client.actions.get(id="connector-id")
+   connector = marketing_client.connectors.get(id="connector-id")
    ```
 
 2. Disable validation if space is known to exist:
@@ -390,7 +390,7 @@ This guide covers common issues you may encounter when using kibana-py and their
    # Space validation results are cached for 5 minutes by default
    # Multiple operations to same space use cached validation
    response1 = client.connectors.get_all(space_id="marketing")  # Validates
-   response2 = client.actions.get(id="id", space_id="marketing")  # Uses cache
+   response2 = client.connectors.get(id="id", space_id="marketing")  # Uses cache
    ```
 
 ## Connector Issues
@@ -414,7 +414,7 @@ This guide covers common issues you may encounter when using kibana-py and their
    client = Kibana("http://localhost:5601")
 
    # Get all connector types
-   types = client.actions.list_types()
+   types = client.connectors.list_types()
    for connector_type in types.body:
        print(f"Type: {connector_type['id']}")
        print(f"Name: {connector_type['name']}")
@@ -424,7 +424,7 @@ This guide covers common issues you may encounter when using kibana-py and their
 2. Check required configuration:
    ```python
    # Index connector example
-   connector = client.actions.create(
+   connector = client.connectors.create(
        name="My Index Connector",
        connector_type_id=".index",
        config={
@@ -438,7 +438,7 @@ This guide covers common issues you may encounter when using kibana-py and their
 3. Verify secrets format:
    ```python
    # Webhook connector with secrets
-   connector = client.actions.create(
+   connector = client.connectors.create(
        name="My Webhook",
        connector_type_id=".webhook",
        config={
@@ -472,7 +472,7 @@ This guide covers common issues you may encounter when using kibana-py and their
    client = Kibana("http://localhost:5601")
 
    # Get connector details
-   connector = client.actions.get(id="connector-id")
+   connector = client.connectors.get(id="connector-id")
    print(f"Config: {connector.body['config']}")
    print(f"Type: {connector.body['connector_type_id']}")
    ```
@@ -480,7 +480,7 @@ This guide covers common issues you may encounter when using kibana-py and their
 2. Check execution parameters:
    ```python
    # Index connector execution
-   result = client.actions.execute(
+   result = client.connectors.execute(
        id="connector-id",
        params={
            "documents": [
@@ -742,7 +742,7 @@ from kibana.exceptions import (
 client = Kibana("http://localhost:5601")
 
 try:
-    response = client.actions.get(id="nonexistent")
+    response = client.connectors.get(id="nonexistent")
 except NotFoundError as e:
     print(f"Resource not found: {e}")
     print(f"Status code: {e.status_code}")

@@ -55,7 +55,7 @@ async def main():
         print(status.body["status"]["overall"]["level"])
 
         # Create connector
-        connector = await client.actions.create(
+        connector = await client.connectors.create(
             name="Async Connector",
             connector_type_id=".server-log",
             config={}
@@ -72,7 +72,7 @@ async def fetch_all_data(client):
     results = await asyncio.gather(
         client.status.get_status(),
         client.spaces.get_all(),
-        client.actions.list_types()
+        client.connectors.list_types()
     )
 
     status, spaces, types = results

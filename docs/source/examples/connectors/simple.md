@@ -25,7 +25,7 @@ The example follows a simple three-step workflow:
 ### 1. Create the Connector
 
 ```python
-connector_response = client.actions.create(
+connector_response = client.connectors.create(
     name="My Connected Index Connector",
     connector_type_id=".index",
     config={
@@ -55,7 +55,7 @@ document = {
     "@timestamp": datetime.now(UTC).isoformat(),
 }
 
-result_response = client.actions.execute(
+result_response = client.connectors.execute(
     id=connector_id,
     params={"documents": [document]}
 )
@@ -76,12 +76,12 @@ print(f"Status: {result.get('status', 'unknown')}")
 cleanup = input("Delete the connector? (y/N): ").lower().strip()
 if cleanup == 'y':
     try:
-        client.actions.delete(id=connector_id)
+        client.connectors.delete(id=connector_id)
         print("✓ Connector deleted")
     except Exception as e:
         # Verify deletion
         try:
-            client.actions.get(id=connector_id)
+            client.connectors.get(id=connector_id)
             print(f"❌ Failed to delete: {e}")
         except NotFoundError:
             print("✓ Connector deleted (confirmed)")
@@ -296,6 +296,6 @@ After mastering the simple example:
 
 ## Related Documentation
 
-- [Actions API Reference](../../api-reference/actions.rst)
+- [Connectors API Reference](../../api-reference/connectors.rst)
 - [Connectors User Guide](../../user-guide/connectors.md)
 - [Error Handling](../../user-guide/error-handling.md)

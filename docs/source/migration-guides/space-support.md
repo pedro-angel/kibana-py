@@ -32,7 +32,7 @@ from kibana import Kibana
 client = Kibana("http://localhost:5601", api_key="your-api-key")
 
 # This works exactly as before - uses default space
-connector = client.actions.create(
+connector = client.connectors.create(
     name="My Connector",
     connector_type_id=".index",
     config={"index": "logs"}
@@ -51,14 +51,14 @@ from kibana import Kibana
 client = Kibana("http://localhost:5601", api_key="your-api-key")
 
 # Before: Default space only
-connector = client.actions.create(
+connector = client.connectors.create(
     name="My Connector",
     connector_type_id=".index",
     config={"index": "logs"}
 )
 
 # After: Specify space
-connector = client.actions.create(
+connector = client.connectors.create(
     name="My Connector",
     connector_type_id=".index",
     config={"index": "logs"},
@@ -78,14 +78,14 @@ from kibana import Kibana
 client = Kibana("http://localhost:5601", api_key="your-api-key")
 
 # Before: Repeat space_id for each operation
-connector1 = client.actions.create(
+connector1 = client.connectors.create(
     name="Connector 1",
     connector_type_id=".index",
     config={"index": "logs1"},
     space_id="marketing"
 )
 
-connector2 = client.actions.create(
+connector2 = client.connectors.create(
     name="Connector 2",
     connector_type_id=".index",
     config={"index": "logs2"},
@@ -95,14 +95,14 @@ connector2 = client.actions.create(
 # After: Use space-scoped client
 marketing_client = client.space("marketing")  # Validates once
 
-connector1 = marketing_client.actions.create(
+connector1 = marketing_client.connectors.create(
     name="Connector 1",
     connector_type_id=".index",
     config={"index": "logs1"}
     # space_id not needed - automatically uses "marketing"
 )
 
-connector2 = marketing_client.actions.create(
+connector2 = marketing_client.connectors.create(
     name="Connector 2",
     connector_type_id=".index",
     config={"index": "logs2"}
@@ -120,12 +120,12 @@ Review your code for operations that should be space-scoped:
 
 ```python
 # Space-aware operations (support space_id parameter):
-client.actions.create(...)
-client.actions.get(...)
-client.actions.get_all(...)
-client.actions.update(...)
-client.actions.delete(...)
-client.actions.execute(...)
+client.connectors.create(...)
+client.connectors.get(...)
+client.connectors.get_all(...)
+client.connectors.update(...)
+client.connectors.delete(...)
+client.connectors.execute(...)
 
 client.saved_objects.create(...)
 client.saved_objects.get(...)
@@ -151,7 +151,7 @@ client.spaces.delete(...)
 
 ```python
 # Good for: Occasional operations in different spaces
-connector = client.actions.create(
+connector = client.connectors.create(
     name="Marketing Connector",
     connector_type_id=".index",
     config={"index": "marketing-logs"},
@@ -171,7 +171,7 @@ saved_obj = client.saved_objects.create(
 # Good for: Multiple operations in the same space
 marketing_client = client.space("marketing")
 
-connector = marketing_client.actions.create(
+connector = marketing_client.connectors.create(
     name="Marketing Connector",
     connector_type_id=".index",
     config={"index": "marketing-logs"}
@@ -199,7 +199,7 @@ from kibana.exceptions import SpaceNotFoundError, ConflictError
 client = Kibana("http://localhost:5601", api_key="your-api-key")
 
 try:
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="My Connector",
         connector_type_id=".index",
         config={"index": "logs"},
@@ -226,7 +226,7 @@ from kibana import Kibana
 client = Kibana("http://localhost:5601", api_key="your-api-key")
 
 # Create connector in marketing space
-marketing_connector = client.actions.create(
+marketing_connector = client.connectors.create(
     name="Test Connector",
     connector_type_id=".index",
     config={"index": "test"},
@@ -234,7 +234,7 @@ marketing_connector = client.actions.create(
 )
 
 # Verify it exists in marketing space
-retrieved = client.actions.get(
+retrieved = client.connectors.get(
     id=marketing_connector.body["id"],
     space_id="marketing"
 )
@@ -242,14 +242,14 @@ print(f"✓ Found in marketing space: {retrieved.body['name']}")
 
 # Verify it doesn't exist in default space
 try:
-    client.actions.get(id=marketing_connector.body["id"])
+    client.connectors.get(id=marketing_connector.body["id"])
     print("❌ ERROR: Connector should not be in default space!")
 except Exception:
     print("✓ Correctly isolated from default space")
 
 # Verify it doesn't exist in sales space
 try:
-    client.actions.get(
+    client.connectors.get(
         id=marketing_connector.body["id"],
         space_id="sales"
     )
@@ -266,7 +266,7 @@ By default, space existence is validated before operations:
 
 ```python
 # Default: Validates space exists (recommended)
-connector = client.actions.create(
+connector = client.connectors.create(
     name="My Connector",
     connector_type_id=".index",
     config={"index": "logs"},
@@ -275,7 +275,7 @@ connector = client.actions.create(
 
 # Disable validation for performance-critical code
 fast_client = client.space("marketing", validate=False)
-connector = fast_client.actions.create(
+connector = fast_client.connectors.create(
     name="My Connector",
     connector_type_id=".index",
     config={"index": "logs"}
@@ -289,7 +289,7 @@ Space validation results are cached for 5 minutes by default:
 
 ```python
 # First call: Validates space exists (API call)
-connector1 = client.actions.create(
+connector1 = client.connectors.create(
     name="Connector 1",
     connector_type_id=".index",
     config={"index": "logs1"},
@@ -297,7 +297,7 @@ connector1 = client.actions.create(
 )
 
 # Second call: Uses cached validation (no API call)
-connector2 = client.actions.create(
+connector2 = client.connectors.create(
     name="Connector 2",
     connector_type_id=".index",
     config={"index": "logs2"},
@@ -336,7 +336,7 @@ def setup_tenant_resources(tenant_id: str):
     tenant_client = client.space(f"tenant-{tenant_id}")
 
     # Create tenant-specific resources
-    connector = tenant_client.actions.create(
+    connector = tenant_client.connectors.create(
         name=f"Tenant {tenant_id} Connector",
         connector_type_id=".index",
         config={"index": f"tenant-{tenant_id}-logs"}
@@ -379,7 +379,7 @@ def get_environment_client():
 env_client = get_environment_client()
 
 # All operations automatically use the correct environment space
-connector = env_client.actions.create(
+connector = env_client.connectors.create(
     name="App Connector",
     connector_type_id=".index",
     config={"index": "app-logs"}
@@ -399,13 +399,13 @@ def copy_connector_to_space(
 ):
     """Copy a connector from one space to another."""
     # Get connector from source space
-    source_connector = client.actions.get(
+    source_connector = client.connectors.get(
         id=connector_id,
         space_id=source_space
     ).body
 
     # Create in target space
-    new_connector = client.actions.create(
+    new_connector = client.connectors.create(
         name=source_connector["name"],
         connector_type_id=source_connector["connector_type_id"],
         config=source_connector["config"],
@@ -480,7 +480,7 @@ NotFoundError: Connector not found
 1. **Verify resource space**:
    ```python
    # List all connectors in space
-   connectors = client.actions.get_all(space_id="marketing")
+   connectors = client.connectors.get_all(space_id="marketing")
    print(f"Connectors in marketing: {[c['name'] for c in connectors.body]}")
    ```
 
@@ -488,7 +488,7 @@ NotFoundError: Connector not found
    ```python
    # Resource might be in default space
    try:
-       connector = client.actions.get(id=connector_id)
+       connector = client.connectors.get(id=connector_id)
        print("Found in default space")
    except NotFoundError:
        print("Not in default space")
@@ -502,7 +502,7 @@ NotFoundError: Connector not found
 
        for space in spaces.body:
            try:
-               client.actions.get(
+               client.connectors.get(
                    id=connector_id,
                    space_id=space["id"]
                )
@@ -528,7 +528,7 @@ NotFoundError: Connector not found
    ```python
    # Slow: Validates for each operation
    for i in range(100):
-       client.actions.create(
+       client.connectors.create(
            name=f"Connector {i}",
            connector_type_id=".index",
            config={"index": f"logs-{i}"},
@@ -538,7 +538,7 @@ NotFoundError: Connector not found
    # Fast: Validates once
    marketing_client = client.space("marketing")
    for i in range(100):
-       marketing_client.actions.create(
+       marketing_client.connectors.create(
            name=f"Connector {i}",
            connector_type_id=".index",
            config={"index": f"logs-{i}"}
@@ -551,7 +551,7 @@ NotFoundError: Connector not found
    fast_client = client.space("marketing", validate=False)
 
    # No validation overhead
-   connector = fast_client.actions.create(
+   connector = fast_client.connectors.create(
        name="Fast Connector",
        connector_type_id=".index",
        config={"index": "logs"}
@@ -568,7 +568,7 @@ NotFoundError: Connector not found
    # Now every namespace of this client reuses those verdicts for the cache
    # TTL (5 minutes) instead of re-validating
    for space_id in spaces:
-       client.actions.create(
+       client.connectors.create(
            name=f"Connector for {space_id}",
            connector_type_id=".index",
            config={"index": f"{space_id}-logs"},
@@ -589,7 +589,7 @@ from kibana import Kibana
 client = Kibana("http://localhost:5601", api_key="your-api-key")
 
 # This should work exactly as before
-connector = client.actions.create(
+connector = client.connectors.create(
     name="Backward Compat Test",
     connector_type_id=".index",
     config={"index": "test"}
@@ -599,7 +599,7 @@ connector = client.actions.create(
 print(f"✅ Backward compatibility: Created connector {connector.body['id']}")
 
 # Cleanup
-client.actions.delete(id=connector.body["id"])
+client.connectors.delete(id=connector.body["id"])
 ```
 
 ### 2. Space Isolation Test
@@ -625,7 +625,7 @@ for space_id in ["test-space-1", "test-space-2"]:
         pass
 
 # Create connector in space 1
-connector = client.actions.create(
+connector = client.connectors.create(
     name="Isolation Test",
     connector_type_id=".index",
     config={"index": "test"},
@@ -635,20 +635,20 @@ connector_id = connector.body["id"]
 
 # Verify it exists in space 1
 try:
-    client.actions.get(id=connector_id, space_id="test-space-1")
+    client.connectors.get(id=connector_id, space_id="test-space-1")
     print("✅ Found in test-space-1")
 except NotFoundError:
     print("❌ Not found in test-space-1")
 
 # Verify it doesn't exist in space 2
 try:
-    client.actions.get(id=connector_id, space_id="test-space-2")
+    client.connectors.get(id=connector_id, space_id="test-space-2")
     print("❌ Should not be in test-space-2")
 except NotFoundError:
     print("✅ Correctly isolated from test-space-2")
 
 # Cleanup
-client.actions.delete(id=connector_id, space_id="test-space-1")
+client.connectors.delete(id=connector_id, space_id="test-space-1")
 for space_id in ["test-space-1", "test-space-2"]:
     try:
         client.spaces.delete(id=space_id)
@@ -680,37 +680,37 @@ except:
 # Test 1: Individual space_id parameters (with caching)
 start = time.time()
 for i in range(10):
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name=f"Perf Test {i}",
         connector_type_id=".index",
         config={"index": f"test-{i}"},
         space_id="perf-test"
     )
-    client.actions.delete(id=connector.body["id"], space_id="perf-test")
+    client.connectors.delete(id=connector.body["id"], space_id="perf-test")
 time_individual = time.time() - start
 
 # Test 2: Space-scoped client
 start = time.time()
 perf_client = client.space("perf-test")
 for i in range(10):
-    connector = perf_client.actions.create(
+    connector = perf_client.connectors.create(
         name=f"Perf Test {i}",
         connector_type_id=".index",
         config={"index": f"test-{i}"}
     )
-    perf_client.actions.delete(id=connector.body["id"])
+    perf_client.connectors.delete(id=connector.body["id"])
 time_scoped = time.time() - start
 
 # Test 3: No validation
 start = time.time()
 fast_client = client.space("perf-test", validate=False)
 for i in range(10):
-    connector = fast_client.actions.create(
+    connector = fast_client.connectors.create(
         name=f"Perf Test {i}",
         connector_type_id=".index",
         config={"index": f"test-{i}"}
     )
-    fast_client.actions.delete(id=connector.body["id"])
+    fast_client.connectors.delete(id=connector.body["id"])
 time_no_validation = time.time() - start
 
 print(f"Individual space_id: {time_individual:.3f}s")
@@ -731,12 +731,12 @@ except:
 ```python
 # Good: Single validation, cleaner code
 marketing_client = client.space("marketing")
-connector = marketing_client.actions.create(...)
+connector = marketing_client.connectors.create(...)
 dashboard = marketing_client.saved_objects.create(...)
 visualization = marketing_client.saved_objects.create(...)
 
 # Avoid: Multiple validations, repetitive code
-connector = client.actions.create(..., space_id="marketing")
+connector = client.connectors.create(..., space_id="marketing")
 dashboard = client.saved_objects.create(..., space_id="marketing")
 visualization = client.saved_objects.create(..., space_id="marketing")
 ```
@@ -747,7 +747,7 @@ visualization = client.saved_objects.create(..., space_id="marketing")
 from kibana.exceptions import SpaceNotFoundError, ConflictError
 
 try:
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="My Connector",
         connector_type_id=".index",
         config={"index": "logs"},
@@ -761,7 +761,7 @@ except SpaceNotFoundError as e:
         description=f"Auto-created space for {e.space_id}"
     )
     # Retry operation
-    connector = client.actions.create(
+    connector = client.connectors.create(
         name="My Connector",
         connector_type_id=".index",
         config={"index": "logs"},
@@ -828,7 +828,7 @@ Simply remove `space_id` parameters:
 
 ```python
 # With space support
-connector = client.actions.create(
+connector = client.connectors.create(
     name="My Connector",
     connector_type_id=".index",
     config={"index": "logs"},
@@ -836,7 +836,7 @@ connector = client.actions.create(
 )
 
 # Rollback: Remove space_id
-connector = client.actions.create(
+connector = client.connectors.create(
     name="My Connector",
     connector_type_id=".index",
     config={"index": "logs"}
@@ -853,12 +853,12 @@ def migrate_to_default_space(
 ):
     """Migrate all connectors from a space to default space."""
     # Get all connectors in source space
-    connectors = client.actions.get_all(space_id=source_space)
+    connectors = client.connectors.get_all(space_id=source_space)
 
     migrated = []
     for connector in connectors.body:
         # Create in default space
-        new_connector = client.actions.create(
+        new_connector = client.connectors.create(
             name=connector["name"],
             connector_type_id=connector["connector_type_id"],
             config=connector["config"],
@@ -867,7 +867,7 @@ def migrate_to_default_space(
         )
 
         # Delete from source space
-        client.actions.delete(
+        client.connectors.delete(
             id=connector["id"],
             space_id=source_space
         )

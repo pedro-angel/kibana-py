@@ -59,11 +59,11 @@ The main asynchronous client for interacting with Kibana's REST API using async/
           async with AsyncKibana("http://localhost:5601") as client:
               # Execute multiple operations concurrently
               results = await asyncio.gather(
-                  client.actions.get_all(),
+                  client.connectors.get_all(),
                   client.spaces.get_all(),
                   client.status.get_status()
               )
-              actions, spaces, status = results
+              connectors, spaces, status = results
 
       asyncio.run(main())
 
@@ -71,7 +71,7 @@ The main asynchronous client for interacting with Kibana's REST API using async/
 
    The AsyncKibana client provides access to various API namespaces through properties:
 
-   - :attr:`~AsyncKibana.actions` - Async Actions API for managing connectors
+   - :attr:`~AsyncKibana.connectors` - Async Connectors API for managing connectors
    - :attr:`~AsyncKibana.spaces` - Async Spaces API for managing Kibana Spaces
    - :attr:`~AsyncKibana.saved_objects` - Async Saved Objects API for managing saved objects
    - :attr:`~AsyncKibana.status` - Async Status API for monitoring server health
@@ -88,7 +88,7 @@ The main asynchronous client for interacting with Kibana's REST API using async/
       marketing_client = client.space("marketing")
 
       # All operations are automatically scoped to the "marketing" space
-      connector = await marketing_client.actions.create(
+      connector = await marketing_client.connectors.create(
           name="Marketing Webhook",
           connector_type_id=".webhook",
           config={"url": "https://example.com/webhook"}
@@ -117,7 +117,7 @@ A space-scoped async client that automatically operates within a specific space 
       marketing_client = client.space("marketing")
 
       # All operations inherit the space context and must be awaited
-      connector = await marketing_client.actions.create(
+      connector = await marketing_client.connectors.create(
           name="Test Connector",
           connector_type_id=".index",
           config={"index": "test"}
@@ -134,7 +134,7 @@ A space-scoped async client that automatically operates within a specific space 
 
       async with client.space("marketing") as marketing_client:
           # Perform operations in the marketing space
-          connector = await marketing_client.actions.create(
+          connector = await marketing_client.connectors.create(
               name="Test Connector",
               connector_type_id=".index",
               config={"index": "test"}
