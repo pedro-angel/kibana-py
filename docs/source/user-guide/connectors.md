@@ -10,7 +10,7 @@ Connectors (formerly known as *Actions* in Kibana) enable you to integrate with 
 client.connectors.list_types()
 
 # Deprecated, but still works
-client.connectors.list_types()
+client.actions.list_types()
 ```
 :::
 

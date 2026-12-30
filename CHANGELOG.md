@@ -97,7 +97,7 @@ see [CONTRIBUTING.md § Changelog Policy](CONTRIBUTING.md#changelog-policy).
 
 - **`examples/spaces_management.py` works with a blank `ES_LOCAL_API_KEY`.** It sent the empty key instead of the user name and password, and got a 401. It now creates its client like the other examples.
 
-- **The guides, the API reference and the docstrings use `client.connectors`.** Many of their snippets still called the deprecated alias `client.actions`, which keeps working. In them, only the alias's own page and docstrings still show a call of it.
+- **The guides, the examples pages of the documentation, the API reference and the docstrings call `client.connectors`.** Many of their snippets still called the deprecated alias `client.actions`, which keeps working. They now show a call of it only where they describe the alias itself.
 
 ## [0.11.0] - 2026-12-24
 

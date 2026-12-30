@@ -280,7 +280,7 @@ pytestmark = pytest.mark.skipif(
     reason="Kibana not available. Set KIBANA_URL or start elastic-start-local stack.",
 )
 
-class TestActionsIntegration:
+class TestConnectorsIntegration:
     def test_create_and_delete_connector(self, kibana_client, created_connectors):
         """Test connector lifecycle."""
         # Create connector
