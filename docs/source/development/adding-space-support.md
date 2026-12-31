@@ -349,9 +349,10 @@ class TestNewAPIClientSpaceSupport:
         client = Kibana(_transport=mock_transport)
 
         # Mock space validation and creation
+        ok = Mock(status=200, headers={}, http_version="1.1")
         mock_transport.perform_request.side_effect = [
-            Mock(body={"id": "marketing", "name": "Marketing"}),  # Validation
-            Mock(body={"id": "res-1", "name": "Test"}),  # Creation
+            Mock(body={"id": "marketing", "name": "Marketing"}, meta=ok),  # Validation
+            Mock(body={"id": "res-1", "name": "Test"}, meta=ok),  # Creation
         ]
 
         result = client.new_api.create(
@@ -362,17 +363,18 @@ class TestNewAPIClientSpaceSupport:
 
         # Verify space-scoped path was used
         calls = mock_transport.perform_request.call_args_list
-        assert "/s/marketing/api/new-api/resource" in calls[1][1]["path"]
+        assert "/s/marketing/api/new-api/resource" in calls[1][1]["target"]
 
     def test_space_validation_caching(self, mock_transport):
         """Test that space validation results are cached."""
         client = Kibana(_transport=mock_transport)
 
         # Mock responses
+        ok = Mock(status=200, headers={}, http_version="1.1")
         mock_transport.perform_request.side_effect = [
-            Mock(body={"id": "marketing"}),  # First validation
-            Mock(body={"id": "res-1"}),      # First operation
-            Mock(body={"id": "res-2"}),      # Second operation (no validation)
+            Mock(body={"id": "marketing"}, meta=ok),  # First validation
+            Mock(body={"id": "res-1"}, meta=ok),  # First operation
+            Mock(body={"id": "res-2"}, meta=ok),  # Second operation (no validation)
         ]
 
         # First call validates space

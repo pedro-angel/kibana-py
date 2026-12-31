@@ -51,7 +51,7 @@ class AsyncConnectorsClient(AsyncNamespaceClient):
         ... )
         >>>
         >>> # Work with space-scoped connectors
-        >>> marketing = client.space("marketing")
+        >>> marketing = await client.space("marketing")
         >>> connector = await marketing.connectors.create(
         ...     name="Marketing Log",
         ...     connector_type_id=".server-log",

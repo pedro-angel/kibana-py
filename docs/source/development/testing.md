@@ -100,9 +100,10 @@ def test_create_with_space_id(self, mock_transport):
     client = Kibana(_transport=mock_transport)
 
     # Mock space validation
+    ok = Mock(status=200, headers={}, http_version="1.1")
     mock_transport.perform_request.side_effect = [
-        Mock(body={"id": "marketing", "name": "Marketing"}),  # Space validation
-        Mock(body={"id": "conn-1", "name": "Test"}),  # Connector creation
+        Mock(body={"id": "marketing", "name": "Marketing"}, meta=ok),  # Space validation
+        Mock(body={"id": "conn-1", "name": "Test"}, meta=ok),  # Connector creation
     ]
 
     result = client.connectors.create(
@@ -114,7 +115,7 @@ def test_create_with_space_id(self, mock_transport):
 
     # Verify space-scoped path was used
     calls = mock_transport.perform_request.call_args_list
-    assert "/s/marketing/api/actions/connector" in calls[1][1]["path"]
+    assert "/s/marketing/api/actions/connector" in calls[1][1]["target"]
 ```
 
 #### Testing Error Handling
@@ -151,10 +152,11 @@ def test_space_validation_caching(self, mock_transport):
     client = Kibana(_transport=mock_transport)
 
     # Mock space validation and operations
+    ok = Mock(status=200, headers={}, http_version="1.1")
     mock_transport.perform_request.side_effect = [
-        Mock(body={"id": "marketing"}),  # First validation
-        Mock(body={"id": "conn-1"}),     # First operation
-        Mock(body={"id": "conn-2"}),     # Second operation (no validation)
+        Mock(body={"id": "marketing"}, meta=ok),  # First validation
+        Mock(body={"id": "conn-1"}, meta=ok),  # First operation
+        Mock(body={"id": "conn-2"}, meta=ok),  # Second operation (no validation)
     ]
 
     # First call should validate space

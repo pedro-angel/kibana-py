@@ -316,24 +316,26 @@ class NotFoundError(ApiError):
 class BadRequestError(ApiError):
     """400 Bad Request."""
 
-class SpaceNotFoundError(NotFoundError):
+class SpaceError(KibanaException):
+    """Base class for space-related errors."""
+
+class SpaceNotFoundError(SpaceError):
     """Space not found error."""
 
-    def __init__(self, space_id: str, *args, **kwargs):
+    def __init__(self, space_id: str):
         self.space_id = space_id
-        super().__init__(*args, **kwargs)
+        super().__init__(f"Space not found: {space_id}")
 ```
 
-HTTP status codes are mapped to specific exceptions:
+HTTP status codes are mapped to specific exceptions; any other error status raises `ApiError`:
 
 ```python
 HTTP_EXCEPTIONS = {
     400: BadRequestError,
-    401: UnauthorizedError,
-    403: ForbiddenError,
+    401: AuthenticationException,
+    403: AuthorizationException,
     404: NotFoundError,
     409: ConflictError,
-    # ...
 }
 ```
 
