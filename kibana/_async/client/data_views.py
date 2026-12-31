@@ -19,7 +19,8 @@ class AsyncDataViewsClient(AsyncNamespaceClient):
     object reference swapping.
 
     All operations are space-aware: pass ``space_id`` to target a specific
-    Kibana space, or use ``client.space("my-space").data_views``.
+    Kibana space, or use the ``data_views`` of a space-scoped client created with
+    ``await client.space("my-space")``.
 
     Example:
         >>> from kibana import AsyncKibana

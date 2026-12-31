@@ -49,7 +49,7 @@ class AsyncVisualizationsClient(AsyncNamespaceClient):
     timestamps and version information.
 
     All operations support Kibana spaces via the ``space_id`` parameter or a
-    space-scoped client created with ``client.space("my-space")``.
+    space-scoped client created with ``await client.space("my-space")``.
 
     Example:
         >>> from kibana import AsyncKibana
