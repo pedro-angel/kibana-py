@@ -643,15 +643,16 @@ print(f"Body: {response.body}")
 ```python
 import time
 from kibana import Kibana
-from kibana.exceptions import ApiError, ServerError
+from kibana.exceptions import ApiError
 
 def retry_with_backoff(func, max_attempts=3, base_delay=1):
     """Retry function with exponential backoff."""
     for attempt in range(max_attempts):
         try:
             return func()
-        except ServerError as e:
-            if attempt == max_attempts - 1:
+        except ApiError as e:
+            # Retry server errors (5xx) only
+            if e.status_code < 500 or attempt == max_attempts - 1:
                 raise
 
             delay = base_delay * (2 ** attempt)

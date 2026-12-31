@@ -85,7 +85,7 @@ The main asynchronous client for interacting with Kibana's REST API using async/
    .. code-block:: python
 
       # Create space-scoped client with validation
-      marketing_client = client.space("marketing")
+      marketing_client = await client.space("marketing")
 
       # All operations are automatically scoped to the "marketing" space
       connector = await marketing_client.connectors.create(
@@ -95,7 +95,7 @@ The main asynchronous client for interacting with Kibana's REST API using async/
       )
 
       # Create space-scoped client without validation (for performance)
-      fast_client = client.space("marketing", validate=False)
+      fast_client = await client.space("marketing", validate=False)
 
 AsyncSpaceScopedKibana
 ----------------------
@@ -114,7 +114,7 @@ A space-scoped async client that automatically operates within a specific space 
    .. code-block:: python
 
       # Create space-scoped client
-      marketing_client = client.space("marketing")
+      marketing_client = await client.space("marketing")
 
       # All operations inherit the space context and must be awaited
       connector = await marketing_client.connectors.create(
@@ -132,7 +132,7 @@ A space-scoped async client that automatically operates within a specific space 
 
    .. code-block:: python
 
-      async with client.space("marketing") as marketing_client:
+      async with await client.space("marketing") as marketing_client:
           # Perform operations in the marketing space
           connector = await marketing_client.connectors.create(
               name="Test Connector",
@@ -143,13 +143,14 @@ A space-scoped async client that automatically operates within a specific space 
 
    .. rubric:: Validation
 
-   By default, space-scoped clients validate that the space exists. For async clients,
-   validation happens on first use rather than at creation time:
+   ``AsyncKibana.space()`` is a coroutine, so await it. By default it checks that the space
+   exists before it returns the client, and raises
+   :class:`~kibana.exceptions.SpaceNotFoundError` if it does not:
 
    .. code-block:: python
 
-      # With validation (default) - validated on first operation
-      client_with_validation = client.space("marketing")
+      # With validation (default) - checked by this call
+      client_with_validation = await client.space("marketing")
 
       # Without validation (faster, but may fail on operations if space doesn't exist)
-      client_without_validation = client.space("marketing", validate=False)
+      client_without_validation = await client.space("marketing", validate=False)

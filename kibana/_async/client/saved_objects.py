@@ -75,7 +75,7 @@ class AsyncSavedObjectsClient(AsyncNamespaceClient):
         ... )
         >>>
         >>> # Work with space-scoped saved objects
-        >>> marketing_client = client.space("marketing")
+        >>> marketing_client = await client.space("marketing")
         >>> dashboards = await marketing_client.saved_objects.find(type="dashboard")
     """
 

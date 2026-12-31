@@ -225,7 +225,12 @@ Common features to disable:
 ## Error Handling
 
 ```python
-from kibana.exceptions import ConflictError, NotFoundError, SpaceNotFoundError
+from kibana.exceptions import (
+    BadRequestError,
+    ConflictError,
+    NotFoundError,
+    SpaceNotFoundError,
+)
 
 try:
     space = client.spaces.create(id="my-space", name="My Space")

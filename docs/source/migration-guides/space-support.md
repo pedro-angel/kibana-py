@@ -440,7 +440,7 @@ SpaceNotFoundError: Space 'marketing' not found
    ```python
    # List all spaces
    spaces = client.spaces.get_all()
-   space_ids = [s.body["id"] for s in spaces.body]
+   space_ids = [s["id"] for s in spaces.body]
    print(f"Available spaces: {space_ids}")
    ```
 

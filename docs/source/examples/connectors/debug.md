@@ -250,7 +250,7 @@ except BadRequestError as e:
 
 ### Scenario 3: Permission Issues
 
-**Symptom**: `AuthorizationException` or `ForbiddenError`
+**Symptom**: `AuthorizationException`
 
 **Debug Steps**:
 1. Check user permissions

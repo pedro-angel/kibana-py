@@ -198,7 +198,7 @@ global_connector = marketing_client.connectors.create(
     name="Global Webhook",
     connector_type_id=".webhook",
     config={"url": "https://global.example.com/webhook"},
-    space_id=None  # Explicitly use default space
+    space_id="default"  # None would keep the client's own space
 )
 ```
 

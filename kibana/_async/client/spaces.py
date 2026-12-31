@@ -46,7 +46,7 @@ class AsyncSpacesClient(AsyncNamespaceClient):
         ...     print(f"{space['name']} ({space['id']})")
         >>>
         >>> # Work within a specific space
-        >>> marketing_client = client.space("marketing")
+        >>> marketing_client = await client.space("marketing")
         >>> connectors = await marketing_client.connectors.get_all()
     """
 
