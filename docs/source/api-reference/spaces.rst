@@ -98,6 +98,7 @@ used to implement multi-tenancy in Kibana.
       # Update disabled features
       updated = client.spaces.update(
           id="marketing",
+          name="Marketing Department",
           disabled_features=["dev_tools", "advancedSettings", "indexPatterns"]
       )
 

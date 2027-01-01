@@ -261,6 +261,8 @@ except Exception as e:
 ### Fallback Pattern
 
 ```python
+from kibana.exceptions import NotFoundError, SpaceNotFoundError
+
 def get_connector_with_fallback(client, connector_id, space_id=None):
     """Get connector with fallback to default space."""
     try:
@@ -281,6 +283,8 @@ def get_connector_with_fallback(client, connector_id, space_id=None):
 
 ```python
 from contextlib import contextmanager
+
+from kibana.exceptions import ApiError, ConflictError, NotFoundError
 
 @contextmanager
 def kibana_operation(client, operation_name):
@@ -322,6 +326,8 @@ with kibana_operation(client, "Create connector"):
 ```python
 import time
 from functools import wraps
+
+from kibana.exceptions import ApiError, ConnectionError
 
 def retry_on_error(max_retries=3, backoff_factor=2):
     """Decorator for automatic retry with exponential backoff."""
@@ -422,6 +428,8 @@ except Exception as e:
 ```python
 import logging
 
+from kibana.exceptions import KibanaException
+
 logger = logging.getLogger(__name__)
 
 try:
@@ -448,6 +456,8 @@ except KibanaException as e:
 ```python
 import logging
 import traceback
+
+from kibana.exceptions import KibanaException
 
 logger = logging.getLogger(__name__)
 
@@ -497,6 +507,8 @@ except KibanaException as e:
 ### 1. Always Use Specific Exceptions
 
 ```python
+from kibana.exceptions import AuthorizationException, NotFoundError
+
 # Good: Specific exception handling
 try:
     connector = client.connectors.get(id="conn-1")
@@ -518,6 +530,8 @@ except Exception:
 ### 2. Provide Context in Error Messages
 
 ```python
+from kibana.exceptions import ConflictError, SpaceNotFoundError
+
 # Good: Contextual error handling
 try:
     connector = client.connectors.create(

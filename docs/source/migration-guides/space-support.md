@@ -316,6 +316,7 @@ The cache is automatically cleared when:
 
 ```python
 from kibana import Kibana
+from kibana.exceptions import ConflictError
 
 def setup_tenant_resources(tenant_id: str):
     """Set up resources for a tenant in their dedicated space."""
@@ -431,7 +432,7 @@ new_id = copy_connector_to_space(
 
 **Symptoms**:
 ```python
-SpaceNotFoundError: Space 'marketing' not found
+SpaceNotFoundError: Space not found: marketing
 ```
 
 **Solutions**:
@@ -446,6 +447,8 @@ SpaceNotFoundError: Space 'marketing' not found
 
 2. **Create space if needed**:
    ```python
+   from kibana.exceptions import ConflictError
+
    try:
        client.spaces.create(
            id="marketing",
@@ -486,6 +489,8 @@ NotFoundError: Connector not found
 
 2. **Check default space**:
    ```python
+   from kibana.exceptions import NotFoundError
+
    # Resource might be in default space
    try:
        connector = client.connectors.get(id=connector_id)
@@ -496,6 +501,8 @@ NotFoundError: Connector not found
 
 3. **Search across all spaces**:
    ```python
+   from kibana.exceptions import NotFoundError
+
    def find_connector_space(client, connector_id):
        """Find which space contains a connector."""
        spaces = client.spaces.get_all()

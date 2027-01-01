@@ -454,6 +454,8 @@ except InvalidSpaceIdError as e:
 All API errors include space context when relevant:
 
 ```python
+from kibana.exceptions import NotFoundError
+
 try:
     connector = client.connectors.get(
         id="nonexistent-connector",
@@ -577,6 +579,8 @@ internal_space = client.spaces.create(
 
 **Solutions**:
 ```python
+from kibana.exceptions import NotFoundError
+
 # Check if space exists
 try:
     space = client.spaces.get(id="marketing")
@@ -596,6 +600,8 @@ except NotFoundError:
 
 **Solutions**:
 ```python
+from kibana.exceptions import AuthorizationException
+
 # Check your permissions
 try:
     spaces = client.spaces.get_all()
@@ -613,6 +619,8 @@ except AuthorizationException:
 
 **Solution**:
 ```python
+from kibana.exceptions import NotFoundError
+
 # Resources are isolated by space
 marketing_client = client.space("marketing")
 sales_client = client.space("sales")
