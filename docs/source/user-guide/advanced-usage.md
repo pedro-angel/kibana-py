@@ -461,7 +461,7 @@ objects = [
     {"type": "config", "attributes": {"title": f"Config {i}"}}
     for i in range(100)
 ]
-result = client.saved_objects.bulk_create(objects)
+result = client.saved_objects.bulk_create(objects=objects)
 
 # Avoid: Individual creates
 for i in range(100):
@@ -560,7 +560,7 @@ client = Kibana("http://localhost:5601", api_key="your_api_key")
 status = client.options(request_timeout=5.0).status.get_status()
 
 # Bulk operations: longer timeout
-result = client.options(request_timeout=60.0).saved_objects.bulk_create(objects)
+result = client.options(request_timeout=60.0).saved_objects.bulk_create(objects=objects)
 
 # Export operations: very long timeout
 export = client.options(request_timeout=300.0).saved_objects.export(
@@ -830,7 +830,7 @@ client = Kibana(
 status = client.options(request_timeout=5.0).status.get_status()
 
 # Long timeout for bulk operations
-result = client.options(request_timeout=120.0).saved_objects.bulk_create(objects)
+result = client.options(request_timeout=120.0).saved_objects.bulk_create(objects=objects)
 ```
 
 ## Next Steps

@@ -574,6 +574,8 @@ connector = factory.create_index_connector("App Logs", "application-logs")
 ### Connector Manager Pattern
 
 ```python
+from kibana.exceptions import NotFoundError
+
 class ConnectorManager:
     def __init__(self, client):
         self.client = client

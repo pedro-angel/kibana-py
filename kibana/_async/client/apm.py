@@ -822,8 +822,7 @@ class AsyncApmClient(AsyncNamespaceClient):
         Raises:
             AuthenticationException: If authentication fails.
             AuthorizationException: If the user lacks APM read privileges.
-            InternalServerError: If the Fleet artifacts store is
-                unavailable.
+            ApiError: If the Fleet artifacts store is unavailable.
             SpaceNotFoundError: If the space doesn't exist and validation is
                 enabled.
 
@@ -888,8 +887,7 @@ class AsyncApmClient(AsyncNamespaceClient):
             AuthenticationException: If authentication fails.
             AuthorizationException: If the user lacks APM settings write
                 privileges.
-            InternalServerError: If the Fleet artifacts store is
-                unavailable.
+            ApiError: If the Fleet artifacts store is unavailable.
             SpaceNotFoundError: If the space doesn't exist and validation is
                 enabled.
 
@@ -952,8 +950,9 @@ class AsyncApmClient(AsyncNamespaceClient):
             AuthenticationException: If authentication fails.
             AuthorizationException: If the user lacks APM settings write
                 privileges.
-            InternalServerError: If the artifact cannot be deleted (e.g.
-                unknown ID).
+            ApiError: If Kibana reports that it cannot delete the artifact.
+                An unknown ID does not always raise: Kibana 9.6.0 can answer
+                it with 200.
             SpaceNotFoundError: If the space doesn't exist and validation is
                 enabled.
 

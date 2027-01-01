@@ -400,6 +400,10 @@ Log and monitor authentication failures:
 
 ```python
 import logging
+import os
+
+from kibana import Kibana
+from kibana.exceptions import AuthenticationException
 
 logger = logging.getLogger(__name__)
 

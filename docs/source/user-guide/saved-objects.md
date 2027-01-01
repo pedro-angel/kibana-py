@@ -121,8 +121,7 @@ for obj in results.body['saved_objects']:
 results = client.saved_objects.find(
     type="dashboard",
     filter="dashboard.attributes.title:*sales*",
-    sort_field="updated_at",
-    sort_order="desc"
+    sort_field="updated_at"
 )
 ```
 
@@ -142,6 +141,8 @@ updated = client.saved_objects.update(
 ### Update with Version Control
 
 ```python
+from kibana.exceptions import ConflictError
+
 # Get current version
 obj = client.saved_objects.get(type="visualization", id="my-viz-id")
 current_version = obj.body["version"]
