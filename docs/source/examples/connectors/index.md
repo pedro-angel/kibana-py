@@ -227,6 +227,8 @@ except NotFoundError:
 All examples include interactive cleanup to prevent connector accumulation:
 
 ```python
+from kibana.exceptions import NotFoundError
+
 # At the end of your script
 cleanup = input("Delete the connector? (y/N): ").lower().strip()
 if cleanup == 'y':

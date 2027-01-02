@@ -236,6 +236,8 @@ for t in types:
 3. Review error message details
 
 ```python
+from kibana.exceptions import BadRequestError
+
 try:
     connector = client.connectors.create(
         name="Test",
@@ -258,6 +260,8 @@ except BadRequestError as e:
 3. Review required privileges
 
 ```python
+from kibana.exceptions import AuthorizationException
+
 try:
     connectors = client.connectors.get_all()
 except AuthorizationException as e:

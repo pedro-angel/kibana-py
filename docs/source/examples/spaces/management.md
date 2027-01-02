@@ -28,6 +28,8 @@ class SpaceManager:
 ### Create Space
 
 ```python
+from kibana.exceptions import ConflictError
+
 def create_space(
     self,
     space_id: str,
@@ -82,6 +84,8 @@ def update_space(
 ### Delete Space
 
 ```python
+from kibana.exceptions import NotFoundError
+
 def delete_space(self, space_id: str) -> None:
     """Delete a space with verification."""
     try:
