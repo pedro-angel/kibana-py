@@ -303,6 +303,9 @@ SSLError
           print(f"SSL error: {e}")
           print("Check SSL certificate configuration")
 
+Serialization Exceptions
+------------------------
+
 SerializationError
 ^^^^^^^^^^^^^^^^^^
 
