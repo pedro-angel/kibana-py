@@ -16,10 +16,11 @@ KibanaException (base)
 │   ├── SpaceNotFoundError (space doesn't exist)
 │   └── InvalidSpaceIdError (invalid space ID format)
 ├── TransportError (transport-level error)
-│   ├── ConnectionError (connection failed)
-│   ├── ConnectionTimeout (connection timeout)
-│   └── SSLError (SSL/TLS error)
-└── SerializationError (serialization failed)
+│   └── ConnectionError (connection failed)
+│       ├── ConnectionTimeout (connection timeout)
+│       └── SSLError (SSL/TLS error)
+├── SerializationError (serialization failed)
+└── KibanaVersionError (method not available on the connected Kibana)
 ```
 
 ## Common Exceptions

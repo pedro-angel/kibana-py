@@ -415,8 +415,7 @@ try:
     status = client.status.get_status()
 except AuthenticationException as e:
     logger.error(f"Authentication failed: {e.message}")
-    # Alert security team
-    send_security_alert("Kibana authentication failure")
+    # Alert your security team here
     raise
 ```
 

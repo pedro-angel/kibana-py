@@ -257,6 +257,8 @@ results = client.saved_objects.bulk_update(
 ### Exporting Objects
 
 ```python
+import json
+
 # Export specific objects
 export_data = client.saved_objects.export(
     objects=[
@@ -267,9 +269,10 @@ export_data = client.saved_objects.export(
     exclude_export_details=False
 )
 
-# Save to file
-with open("export.ndjson", "wb") as f:
-    f.write(export_data.body)
+# Save to file: the body is a list of dicts, and NDJSON has one of them per line
+with open("export.ndjson", "w", encoding="utf-8") as f:
+    for obj in export_data.body:
+        f.write(json.dumps(obj) + "\n")
 ```
 
 ### Exporting by Type
@@ -421,6 +424,8 @@ results = client.saved_objects.bulk_create(
 ### 4. Implement Backup Workflows
 
 ```python
+import json
+
 def backup_space(client, space_id, backup_file):
     """Backup all objects from a space."""
     export_data = client.saved_objects.export(
@@ -429,8 +434,9 @@ def backup_space(client, space_id, backup_file):
         include_references_deep=True
     )
 
-    with open(backup_file, "wb") as f:
-        f.write(export_data.body)
+    with open(backup_file, "w", encoding="utf-8") as f:
+        for obj in export_data.body:
+            f.write(json.dumps(obj) + "\n")
 
     print(f"Backed up space '{space_id}' to {backup_file}")
 

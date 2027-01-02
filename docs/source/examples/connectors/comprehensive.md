@@ -50,6 +50,8 @@ class IndexConnectorExample:
 ### 1. Robust Connector Creation
 
 ```python
+from kibana.exceptions import BadRequestError, ConflictError, KibanaException
+
 def create_index_connector(self) -> dict[str, Any]:
     """Create an index connector with error handling."""
     try:
@@ -90,6 +92,8 @@ def create_index_connector(self) -> dict[str, Any]:
 ### 2. Document Execution
 
 ```python
+from kibana.exceptions import BadRequestError, KibanaException
+
 def execute_connector(self, document: dict[str, Any]) -> dict[str, Any]:
     """Execute connector to write a document."""
     if not self.connector_id:
@@ -169,6 +173,8 @@ def write_sample_data(self) -> None:
 ### 4. Connector Updates
 
 ```python
+from kibana.exceptions import KibanaException
+
 def update_connector(self, new_config: dict[str, Any]) -> dict[str, Any]:
     """Update connector configuration."""
     if not self.connector_id:
@@ -197,6 +203,8 @@ def update_connector(self, new_config: dict[str, Any]) -> dict[str, Any]:
 ### 5. Connector Deletion
 
 ```python
+from kibana.exceptions import KibanaException, NotFoundError
+
 def delete_connector(self) -> None:
     """Delete the connector."""
     if not self.connector_id:

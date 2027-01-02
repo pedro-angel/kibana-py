@@ -13,13 +13,14 @@ Exception Hierarchy:
     │   ├── NotFoundError (404)
     │   └── ConflictError (409)
     ├── TransportError (connection errors)
-    │   ├── ConnectionError
-    │   │   ├── ConnectionTimeout
-    │   │   └── SSLError
+    │   └── ConnectionError
+    │       ├── ConnectionTimeout
+    │       └── SSLError
     ├── SerializationError (JSON serialization errors)
-    └── SpaceError (space-related errors)
-        ├── SpaceNotFoundError
-        └── InvalidSpaceIdError
+    ├── SpaceError (space-related errors)
+    │   ├── SpaceNotFoundError
+    │   └── InvalidSpaceIdError
+    └── KibanaVersionError (method not available on the connected Kibana)
 """
 
 from __future__ import annotations

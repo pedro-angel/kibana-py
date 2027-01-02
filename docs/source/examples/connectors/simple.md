@@ -73,6 +73,8 @@ print(f"Status: {result.get('status', 'unknown')}")
 ### 3. Clean Up
 
 ```python
+from kibana.exceptions import NotFoundError
+
 cleanup = input("Delete the connector? (y/N): ").lower().strip()
 if cleanup == 'y':
     try:

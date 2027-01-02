@@ -23,13 +23,14 @@ All exceptions inherit from the base :class:`KibanaException` class:
    │   ├── NotFoundError (404)
    │   └── ConflictError (409)
    ├── TransportError
-   │   ├── ConnectionError
-   │   │   ├── ConnectionTimeout
-   │   │   └── SSLError
-   │   └── SerializationError
-   └── SpaceError
-       ├── SpaceNotFoundError
-       └── InvalidSpaceIdError
+   │   └── ConnectionError
+   │       ├── ConnectionTimeout
+   │       └── SSLError
+   ├── SerializationError
+   ├── SpaceError
+   │   ├── SpaceNotFoundError
+   │   └── InvalidSpaceIdError
+   └── KibanaVersionError
 
 Base Exceptions
 ---------------
@@ -400,6 +401,16 @@ InvalidSpaceIdError
       except InvalidSpaceIdError as e:
           print(f"Invalid space ID: {e.space_id}")
           print("Space IDs must be lowercase alphanumeric with hyphens/underscores")
+
+Version Exceptions
+------------------
+
+KibanaVersionError
+^^^^^^^^^^^^^^^^^^
+
+.. autoclass:: KibanaVersionError
+   :members:
+   :show-inheritance:
 
 Error Handling Patterns
 -----------------------

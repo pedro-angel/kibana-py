@@ -202,6 +202,10 @@ def create_multiple_visualizations(titles):
 ### Pattern 3: Safe Updates
 
 ```python
+import time
+
+from kibana.exceptions import ConflictError
+
 def safe_update(obj_type, obj_id, new_attributes, max_retries=3):
     """Update with automatic retry on version conflict."""
     for attempt in range(max_retries):
